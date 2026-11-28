@@ -97,16 +97,9 @@ const UI = (() => {
   put('pass', 'button', 'hs', [405, 645, 940, 735], 'passPrem').setAttribute('aria-label', 'Passe Premium');
   put('pass', 'div', 'pwwrap', [14, 112, 1330, 744], 'pwWrap');
   // ---------- Réglages
-  put('settings', 'button', 'hs round', [1022, 72, 1105, 142], 'setClose').setAttribute('aria-label', 'Fermer');
-  [['setMus', [662, 178, 1048, 220]], ['setSfx', [662, 245, 1048, 287]], ['setBtn', [662, 447, 1048, 490]]].forEach(([id, r]) => {
-    const c = put('settings', 'div', 'slidebox', r); const s = document.createElement('input'); s.type = 'range'; s.min = 0; s.max = 100; s.id = id; s.className = 'slider'; c.appendChild(s);
-  });
-  const vb = put('settings', 'button', 'toggle', [918, 302, 1056, 358], 'setVib'); vb.innerHTML = '<span>On</span><i></i>';
-  const gx = put('settings', 'div', 'seg', [658, 368, 1058, 424], 'setGfx');
-  gx.innerHTML = '<button data-g="0">Bas</button><button data-g="1">Moyen</button><button data-g="2">Élevé</button>';
-  put('settings', 'button', 'hs', [288, 598, 680, 672], 'setParent').setAttribute('aria-label', 'Contrôle parental');
-  put('settings', 'button', 'hs', [710, 598, 1060, 672], 'setAccount').setAttribute('aria-label', 'Compte');
-  put('settings', 'button', 'hs', [1000, 520, 1205, 568], 'setLang').setAttribute('aria-label', 'Langue');
+  put('settings', 'button', 'pillbtn navy', [28, 18, 190, 82], 'setClose', '‹ RETOUR');
+  put('settings', 'div', 't big ptitle', [420, 12, 930, 92], 'setTitle', 'RÉGLAGES');
+  put('settings', 'div', 'swrap', [28, 104, 1316, 736], 'setWrap');
   // ---------- Célébration (podium)
   put('victory', 'div', 't status', [440, 156, 904, 206], 'vStatus', '');
   put('victory', 'div', 't dark', [500, 545, 690, 592], 'vName1', '');
@@ -128,6 +121,7 @@ const UI = (() => {
     cur = id || null;
     if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
+    bg.classList.toggle('plain', cur === 'settings');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {

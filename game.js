@@ -27,14 +27,14 @@ let coins = store.get('coins', 0);
 const host = $('game');
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
-const SET = Object.assign({ mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50 }, (() => { try { return JSON.parse(localStorage.getItem('zaki_set')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 }, (() => { try { return JSON.parse(localStorage.getItem('zaki_set')) || {}; } catch (e) { return {}; } })());
 // netteté : on vise la vraie résolution de l'écran, puis on baisse tout seul si le téléphone rame
 let pxTarget = 1, pxCur = 1;
 function applyGfx() { const d = window.devicePixelRatio || 1; pxTarget = SET.gfx === 0 ? Math.min(d, 1) : SET.gfx === 1 ? Math.min(d, 1.6) : Math.min(d, 2.2); pxCur = pxTarget; renderer.setPixelRatio(pxCur); }
 let fpsAcc = 0, fpsN = 0;
 function autoRes(dtReal) {
   if (state !== 'play') return; fpsAcc += dtReal; fpsN++;
-  if (fpsAcc < 2) return; const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0;
+  if (fpsAcc < 2) return; const fps = fpsN / fpsAcc * (SET.fps === 30 ? 2 : 1); fpsAcc = 0; fpsN = 0;
   if (fps < 45 && pxCur > 1) { pxCur = Math.max(1, pxCur - 0.25); renderer.setPixelRatio(pxCur); }
   else if (fps > 57 && pxCur < pxTarget) { pxCur = Math.min(pxTarget, pxCur + 0.25); renderer.setPixelRatio(pxCur); }
 }
@@ -1778,8 +1778,8 @@ let camYaw = 0, camPitch = 0; const camDrag = { id: null, x: 0, y: 0, lastTap: 0
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerId !== camDrag.id) return;
-    const k = 4.2 / Math.max(300, window.innerWidth || 900);
-    camYaw -= (e.clientX - camDrag.x) * k; camPitch = Math.max(-0.5, Math.min(0.8, camPitch + (e.clientY - camDrag.y) * k * 0.8));
+    const k = 4.2 / Math.max(300, window.innerWidth || 900) * (0.4 + SET.camSens / 100 * 1.2);
+    camYaw -= (e.clientX - camDrag.x) * k; camPitch = Math.max(-0.5, Math.min(0.8, camPitch + (e.clientY - camDrag.y) * k * 0.8 * (SET.camInv ? -1 : 1)));
     camDrag.x = e.clientX; camDrag.y = e.clientY;
   });
   const end = e => { if (e.pointerId === camDrag.id) camDrag.id = null; };
@@ -2162,9 +2162,6 @@ function parentPanel() {
     prow(b, 'Code parent', pbtn('Changer', '', () => { parent.pin = null; store.set('parent', parent); askPin(parentPanel); }));
   });
 }
-$('setParent').addEventListener('click', () => askPin(parentPanel));
-/* ---- langue ---- */
-$('setLang').addEventListener('click', () => panel('Langue', b => prow(b, '🇫🇷 Français', pval('✓'))));
 /* ---- compte ---- */
 function accountPanel() {
   panel('Mon compte', b => {
@@ -2180,7 +2177,6 @@ function accountPanel() {
     prow(b, 'Tout remettre à zéro', pbtn('Effacer', 'off', e => { if (!sure) { sure = true; e.target.textContent = 'Sûr ? Touche encore'; return; } try { Object.keys(localStorage).filter(k => k.indexOf('zaki_') === 0).forEach(k => localStorage.removeItem(k)); } catch (er) { } location.reload(); }));
   });
 }
-$('setAccount').addEventListener('click', accountPanel);
 let fsTried = false;
 function goFull() {
   if (fsTried) return; fsTried = true;
@@ -2189,20 +2185,57 @@ function goFull() {
 $('bPlay').addEventListener('click', () => { sfx('tap'); if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
 /* ---- réglages ---- */
 function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } }
-function applyBtn() { const z = 0.75 + SET.btn / 100 * 0.6; ['joy', 'bJump', 'bPunch', 'bEmo'].forEach(id => { $(id).style.zoom = z; }); }
-function syncSettings() {
-  [['setMus', 'mus'], ['setSfx', 'sfx'], ['setBtn', 'btn']].forEach(([id, k]) => { const e = $(id); e.value = SET[k]; e.style.setProperty('--v', SET[k] + '%'); });
-  $('setVib').classList.toggle('on', !!SET.vib); $('setVib').querySelector('span').textContent = SET.vib ? 'On' : 'Off';
-  $('setGfx').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.g === SET.gfx));
+const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 };
+let setTabK = 'general';
+const SETTABS = [['general', '⚙️', 'Général'], ['audio', '🔊', 'Audio'], ['gfx', '🖼️', 'Graphismes'], ['ui', '🧩', 'Interface'], ['ctl', '🎮', 'Commandes'], ['cam', '🎥', 'Caméra']];
+function applyFps() { let e = document.getElementById('fpsC'); if (SET.showFps && !e) { e = document.createElement('div'); e.id = 'fpsC'; e.textContent = '-- FPS'; document.body.appendChild(e); } if (e) e.style.display = SET.showFps ? 'block' : 'none'; }
+function syncSettings() { renderSettings(); }
+function renderSettings() {
+  const W = $('setWrap'); W.textContent = '';
+  const tabs = document.createElement('div'); tabs.className = 'stabs';
+  SETTABS.forEach(([k, ic, t]) => { const b = document.createElement('button'); b.className = 'stab' + (k === setTabK ? ' on' : ''); b.id = 'stab_' + k; b.innerHTML = '<i>' + ic + '</i>' + t; b.addEventListener('click', () => { setTabK = k; sfx('tap'); renderSettings(); }); tabs.appendChild(b); });
+  const P = document.createElement('div'); P.className = 'spanel'; P.id = 'setPanel';
+  const h = document.createElement('h3'); h.textContent = SETTABS.find(x => x[0] === setTabK)[2]; P.appendChild(h);
+  const row = (label, sub, ctl) => { const r = document.createElement('div'); r.className = 'srow'; const l = document.createElement('span'); l.innerHTML = label + (sub ? '<small>' + sub + '</small>' : ''); r.appendChild(l); if (ctl) r.appendChild(ctl); P.appendChild(r); return r; };
+  const slider = (k, onc, fmt) => { const w = document.createElement('span'); w.style.cssText = 'display:flex;align-items:center;gap:1.6cqh'; const s = document.createElement('input'); s.type = 'range'; s.min = 0; s.max = 100; s.className = 'slider'; s.id = 'set_' + k; s.value = SET[k]; s.style.setProperty('--v', SET[k] + '%'); const v = document.createElement('span'); v.className = 'val'; v.textContent = (fmt ? fmt(SET[k]) : SET[k] + '%'); s.addEventListener('input', () => { SET[k] = +s.value; s.style.setProperty('--v', SET[k] + '%'); v.textContent = fmt ? fmt(SET[k]) : SET[k] + '%'; saveSet(); if (onc) onc(); }); w.append(s, v); return w; };
+  const toggle = (k, onc) => { const b = document.createElement('button'); b.className = 'sbtn ' + (SET[k] ? 'on' : 'off'); b.id = 'set_' + k; b.textContent = SET[k] ? 'Activé' : 'Désactivé'; b.addEventListener('click', () => { SET[k] = !SET[k]; saveSet(); if (onc) onc(); sfx('tap'); renderSettings(); }); return b; };
+  const seg = (k, opts, onc) => { const d = document.createElement('div'); d.className = 'sseg'; opts.forEach(([v, t]) => { const b = document.createElement('button'); b.className = 'sbtn' + (SET[k] === v ? ' sel' : ''); b.id = 'set_' + k + '_' + v; b.textContent = t; b.addEventListener('click', () => { SET[k] = v; saveSet(); if (onc) onc(); sfx('tap'); renderSettings(); }); d.appendChild(b); }); return d; };
+  const btn = (t, fn, id) => { const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = t; if (id) b.id = id; b.addEventListener('click', fn); return b; };
+  const t = setTabK;
+  if (t === 'general') {
+    row('Pseudo', 'Visible par tes amis', pval(pname)).lastChild.style.color = '#6a2fd6';
+    row('Langue', 'Zaki est en français', pval('🇫🇷 Français')).lastChild.style.color = '#6a2fd6';
+    row('Vibrations', 'Sur les sauts, coups et victoires', toggle('vib', () => buzz(40)));
+    row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
+    row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
+    row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
+  } else if (t === 'audio') {
+    row('Musique', null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
+    row('Effets sonores', null, slider('sfx', () => sfx('tap')));
+  } else if (t === 'gfx') {
+    row('Qualité', 'Bas = plus fluide sur les petits téléphones', seg('gfx', [[0, 'Bas'], [1, 'Moyen'], [2, 'Élevé']], () => { applyGfx(); resize(); }));
+    row('Images par seconde', '30 = batterie qui dure plus longtemps', seg('fps', [[30, '30'], [60, '60']]));
+    row('Afficher les FPS', 'Compteur en bas à gauche', toggle('showFps', applyFps));
+  } else if (t === 'ui') {
+    row('Taille des boutons', null, slider('btn', applyBtn));
+    row('Transparence des boutons', 'Plus bas = plus discret', slider('bopa', applyBtn, v => (30 + Math.round(v * 0.7)) + '%'));
+    const pv = document.createElement('div'); pv.className = 'sprev'; pv.id = 'setPrev';
+    [['⬆', '#ffc21a', 15], ['👊', '#ff8a2a', 10], ['😀', '#8a5cff', 8]].forEach(([e, c, sz]) => { const b = document.createElement('b'); b.textContent = e; b.style.cssText = 'background:' + c + ';width:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;height:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;opacity:' + (0.3 + SET.bopa / 100 * 0.7); pv.appendChild(b); });
+    P.appendChild(pv);
+  } else if (t === 'ctl') {
+    row('Vibration des commandes', 'Un petit « bzz » quand tu appuies', toggle('vib', () => buzz(40)));
+    row('Taille des boutons', 'Joystick, saut, poing, émotes', slider('btn', applyBtn));
+    row('Déplacer', 'Joystick à gauche · Saut, poing et émotes à droite', pval('Tactile')).lastChild.style.color = '#6a2fd6';
+  } else if (t === 'cam') {
+    row('Sensibilité de la caméra', 'Glisse le doigt sur l’écran pour tourner', slider('camSens'));
+    row('Distance de la caméra', 'Plus loin = tu vois plus devant toi', slider('camDist', null, v => (v < 34 ? 'Près' : v > 66 ? 'Loin' : 'Normal')));
+    row('Inverser haut / bas', null, toggle('camInv'));
+    row('Recentrer', 'Double-touche l’écran pendant la partie', btn('Recentrer', () => { camYaw = 0; camPitch = 0; toast('Caméra recentrée'); }, 'setRecenter'));
+  }
+  W.append(tabs, P);
 }
-[['setMus', 'mus'], ['setSfx', 'sfx'], ['setBtn', 'btn']].forEach(([id, k]) => $(id).addEventListener('input', e => {
-  SET[k] = +e.target.value; e.target.style.setProperty('--v', SET[k] + '%'); saveSet();
-  if (k === 'mus') { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); }
-  if (k === 'btn') applyBtn();
-}));
-$('setVib').addEventListener('click', () => { SET.vib = !SET.vib; saveSet(); syncSettings(); buzz(40); });
-$('setGfx').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { SET.gfx = +b.dataset.g; saveSet(); syncSettings(); applyGfx(); resize(); }));
-applyBtn();
+function applyBtn() { const z = 0.75 + SET.btn / 100 * 0.6, o = 0.3 + SET.bopa / 100 * 0.7; ['joy', 'bJump', 'bPunch', 'bEmo'].forEach(id => { $(id).style.zoom = z; if (id !== 'joy') $(id).style.opacity = o; }); }
+applyBtn(); applyFps();
 /* ---- musique + effets ---- */
 const music = new Audio('audio/zaki.mp3'); music.loop = true; music.preload = 'auto'; music.volume = SET.mus / 100 * 0.7;
 let actx = null;
@@ -2869,7 +2902,10 @@ function updateWorld(dt) {
     m.position.z -= 7 * dt; b.spin.rotation.x -= 3.2 * dt; if (m.position.z < b.ze) { world.remove(m); balls.splice(i, 1); }
   }
 }
+let shN = 0, shT = 0;
 function loop(now) {
+  if (SET.fps === 30 && now - last < 30) { requestAnimationFrame(loop); return; }
+  if (SET.showFps) { shN++; if (now - shT > 500) { const e = document.getElementById('fpsC'); if (e) e.textContent = Math.round(shN * 1000 / (now - shT)) + ' FPS'; shN = 0; shT = now; } }
   checkSize(); // l'iPhone change la taille de l'écran après coup (barre Safari, rotation) : on recale à chaque image
   const dtR = (now - last) / 1000; if (dtR > 0 && dtR < 0.5) autoRes(dtR);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
@@ -2919,7 +2955,7 @@ function loop(now) {
     if (showSpec !== specOn) { specOn = showSpec; show('spec', showSpec); show('joy', !showSpec); show('bJump', !showSpec); show('bPunch', !showSpec && hasPunch); show('bEmo', !showSpec || true); }
     if (showSpec && cs) { const nm = 'Tu regardes : ' + cs.name; if ($('spName').textContent !== nm) $('spName').textContent = nm; }
     const py = Math.max(cs.pos.y, surv ? -22 : -40);
-    const D = surv ? 8.5 : 8, H = (surv ? 7 : 5.2) + camPitch * 6, fx = Math.sin(camYaw), fz = Math.cos(camYaw), free = Math.abs(camYaw) > 0.05;
+    const D = (surv ? 8.5 : 8) * (0.8 + SET.camDist / 100 * 0.4), H = (surv ? 7 : 5.2) + camPitch * 6, fx = Math.sin(camYaw), fz = Math.cos(camYaw), free = Math.abs(camYaw) > 0.05;
     const bx = free ? cs.pos.x : cs.pos.x * (surv ? 0.9 : 0.6), lx = free ? cs.pos.x : cs.pos.x * (surv ? 0.95 : 0.8);
     camT.set(bx - fx * D, py + H, cs.pos.z - fz * D);
     cam.position.lerp(camT, 1 - Math.exp(-(camDrag.id !== null ? 14 : 6) * dt));
