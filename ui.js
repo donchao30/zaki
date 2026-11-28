@@ -3,7 +3,7 @@ const UI = (() => {
   const PAGES = {
     lobby: ['img/lobby2.jpg', 1344, 752], chars: ['img/casier2.jpg', 1344, 752], maps: ['img/mapsel.jpg', 1280, 716],
     online: ['img/salon.jpg', 1344, 752], shop: ['img/boutique.jpg', 1344, 752], pass: ['img/passe.jpg', 1344, 752],
-    settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
+    settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], ranked: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
   };
   const stages = {};
   for (const id in PAGES) {
@@ -74,6 +74,11 @@ const UI = (() => {
   put('online', 'div', 'onlist', [140, 572, 1204, 628], 'onList');
   const bar = put('online', 'div', 'onbar', [334, 632, 1022, 718], 'onBar');
   bar.innerHTML = '<p id="onStatus">Crée un salon ou tape le code de ton ami</p><button class="minibtn hide" id="onStart">Tournoi</button><button class="minibtn ghost hide" id="onQuick">1 manche</button>';
+  // ---------- Classé (ligues de la saison)
+  put('ranked', 'div', 'phead', [0, 0, 1344, 92], 'rkHead');
+  put('ranked', 'button', 'backred', [28, 12, 150, 78], 'rkBack', '‹');
+  put('ranked', 'div', 't big ptitle', [420, 6, 930, 86], 'rkTitle', 'Classé');
+  put('ranked', 'div', 'rkwrap', [28, 112, 1316, 736], 'rkWrap');
   // ---------- Boutique (façon Stumble : menu à gauche, offres en grille, monnaies en haut)
   put('shop', 'div', 'phead', [0, 0, 1344, 92], 'shHead');
   put('shop', 'button', 'backred', [28, 12, 150, 78], 'shopBack', '‹');
@@ -138,7 +143,7 @@ const UI = (() => {
     cur = id || null;
     if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
-    bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop');
+    bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop' || cur === 'ranked');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {

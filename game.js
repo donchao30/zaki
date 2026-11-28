@@ -1971,6 +1971,7 @@ function openPage(id) {
   else if (id === 'maps') { buildMaps(); setShow([]); }
   else if (id !== 'victory') setShow([]);
   if (id === 'settings') syncSettings();
+  if (id === 'ranked') renderRanked();
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
   if (id === 'pass') renderPass();
   if (id === 'online') netStatus($('onStatus').textContent);
@@ -2211,9 +2212,20 @@ function renderProfile() {
   const r = rk(), t = tierOf(r.pts), bt = tierOf(r.best), nx = TIERS[t + 1];
   const se = el('div', 'pfseas');
   se.append(el('div', '', '<small>Rang de la saison en cours</small><b id="pfRank">' + TIERS[t][1] + ' ' + TIERS[t][0] + '</b>' + r.pts + ' pts' + (nx ? ' · ' + (nx[2] - r.pts) + ' pour ' + nx[0] : '') + '<small>La saison se finit dans : ' + seasonLeft() + '</small>'), el('div', '', '<small>Meilleur rang de la saison</small><b>' + TIERS[bt][1] + ' ' + TIERS[bt][0] + '</b>' + r.best + ' pts'));
-  B.appendChild(se);
+  se.style.cursor = 'pointer'; se.id = 'pfSeason'; se.addEventListener('click', () => { sfx('tap'); openPage('ranked'); }); B.appendChild(se);
   const sl = $('pfSlots'); sl.textContent = ''; for (let k = 0; k < 4; k++) { const e = EMOTES.find(x => x.id === myEmotes[k]); sl.appendChild(el('b', '', e ? e.e : '')); }
 }
+
+function renderRanked() {
+  const W = $('rkWrap'); W.textContent = ''; const r = rk(), t = tierOf(r.pts), nx = TIERS[t + 1];
+  const me = document.createElement('div'); me.className = 'rkme'; me.id = 'rkMe';
+  const pct = nx ? Math.round((r.pts - TIERS[t][2]) / (nx[2] - TIERS[t][2]) * 100) : 100;
+  me.innerHTML = '<small>Ton rang cette saison</small><i>' + TIERS[t][1] + '</i><b>' + TIERS[t][0] + '</b><div class="rkbar"><i style="width:' + pct + '%"></i></div><small>' + r.pts + ' pts' + (nx ? ' · encore ' + (nx[2] - r.pts) + ' pour ' + nx[0] : ' · rang maximum !') + '</small><small>Gagne des points : +8 par manche qualifiée, +40 avec une couronne</small><small>Fin de saison dans : ' + seasonLeft() + '</small>';
+  const L = document.createElement('div'); L.className = 'rkl';
+  TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt' + (i === t ? ' on' : ''); d.innerHTML = '<i>' + x[1] + '</i><span>' + x[0] + '</span><em>' + (i === t ? 'Toi · ' : '') + x[2] + ' pts</em>'; L.appendChild(d); });
+  W.append(me, L);
+}
+$('rkBack').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
 $('pfBack').addEventListener('click', () => { sfx('tap'); openPage('lobby'); });
 $('lbProfile').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
 $('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); });
