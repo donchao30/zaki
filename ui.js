@@ -3,7 +3,7 @@ const UI = (() => {
   const PAGES = {
     lobby: ['img/lobby2.jpg', 1344, 752], chars: ['img/casier2.jpg', 1344, 752], maps: ['img/mapsel.jpg', 1280, 716],
     online: ['img/salon.jpg', 1344, 752], shop: ['img/boutique.jpg', 1344, 752], pass: ['img/passe.jpg', 1344, 752],
-    settings: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
+    settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
   };
   const stages = {};
   for (const id in PAGES) {
@@ -38,6 +38,7 @@ const UI = (() => {
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
   put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');
+  put('lobby', 'button', 'hs', [24, 30, 415, 106], 'lbProfile').setAttribute('aria-label', 'Mon profil');
   put('lobby', 'span', 'hide', [0, 0, 1, 1], 'lcls');
   // ---------- Casier (persos)
   put('chars', 'button', 'hs', [22, 18, 95, 80], 'charsBack').setAttribute('aria-label', 'Retour');
@@ -100,7 +101,13 @@ const UI = (() => {
   put('settings', 'button', 'pillbtn navy', [28, 18, 190, 82], 'setClose', '‹ RETOUR');
   put('settings', 'div', 't big ptitle', [420, 12, 930, 92], 'setTitle', 'RÉGLAGES');
   put('settings', 'div', 'swrap', [28, 104, 1316, 736], 'setWrap');
-  // ---------- Célébration (podium)
+  // ---------- Profil (façon Stumble : barre de titre, perso à gauche, fiche à droite)
+  put('profile', 'div', 'phead', [0, 0, 1344, 92], 'pfHead');
+  put('profile', 'button', 'backred', [28, 12, 150, 78], 'pfBack', '‹');
+  put('profile', 'div', 't big ptitle', [420, 6, 930, 86], 'pfTitle', 'Profil');
+  put('profile', 'button', 'pfslots', [190, 618, 470, 704], 'pfSlots').setAttribute('aria-label', 'Mes émotes');
+  put('profile', 'div', 'pfcard', [610, 118, 1316, 736], 'pfCard');
+
   put('victory', 'div', 't status', [440, 156, 904, 206], 'vStatus', '');
   put('victory', 'div', 't dark', [500, 545, 690, 592], 'vName1', '');
   put('victory', 'div', 't namepill', [284, 300, 464, 336], 'vName2', '');
@@ -113,7 +120,7 @@ const UI = (() => {
   put('victory', 'button', 'hs', [545, 610, 1000, 730], 'vNext').setAttribute('aria-label', 'Continuer');
 
   // Ancres 3D (pieds du perso, hauteur en px de l'image)
-  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[285, 470, 285]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
+  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[285, 470, 285]], profile: [[330, 440, 270]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
   const bg = document.getElementById('bg'), bgImg = document.getElementById('bgImg'), bgFill = bg.querySelector('.bgfill');
   let cur = null;
   function open(id) {
@@ -121,7 +128,7 @@ const UI = (() => {
     cur = id || null;
     if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
-    bg.classList.toggle('plain', cur === 'settings');
+    bg.classList.toggle('plain', cur === 'settings' || cur === 'profile');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {

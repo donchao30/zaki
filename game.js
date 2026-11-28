@@ -1971,6 +1971,7 @@ function openPage(id) {
   else if (id === 'maps') { buildMaps(); setShow([]); }
   else if (id !== 'victory') setShow([]);
   if (id === 'settings') syncSettings();
+  if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
   if (id === 'pass') renderPass();
   if (id === 'online') netStatus($('onStatus').textContent);
 }
@@ -2183,6 +2184,36 @@ function goFull() {
   try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !document.fullscreenElement) { const p = f.call(d); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (_) { } }).catch(() => { }); } } catch (_) { }
 }
 $('bPlay').addEventListener('click', () => { sfx('tap'); if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
+
+/* ---- classement par saison (une saison = une semaine, du lundi au dimanche) ---- */
+const TIERS = [['Bronze', '🥉', 0], ['Argent', '🥈', 60], ['Or', '🥇', 160], ['Platine', '💠', 320], ['Diamant', '💎', 560], ['Champion', '👑', 900]];
+function seasonId() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function seasonEnd() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 8 - (d.getDay() || 7)); return d; }
+function rk() { let r = store.get('rk', { s: '', pts: 0, best: 0 }); const id = seasonId(); if (r.s !== id) { r = { s: id, pts: Math.floor(r.pts / 2), best: Math.max(r.best, r.pts) }; store.set('rk', r); } return r; }
+function tierOf(p) { let t = 0; TIERS.forEach((x, i) => { if (p >= x[2]) t = i; }); return t; }
+function rankAdd(v) { const r = rk(); r.pts += v; r.best = Math.max(r.best, r.pts); store.set('rk', r); }
+function seasonLeft() { const ms = Math.max(0, seasonEnd() - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4); return d + ' j ' + h + ' h ' + m + ' m'; }
+/* ---- profil ---- */
+function renderProfile() {
+  const C = $('pfCard'); C.textContent = '';
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const head = el('div', 'pfname'); const inp = document.createElement('input'); inp.id = 'pfName'; inp.value = pname; inp.maxLength = 14; inp.setAttribute('aria-label', 'Pseudo');
+  inp.addEventListener('change', () => { const n = inp.value.trim().slice(0, 14); if (n) { pname = n; store.set('name', n); refreshLobby(); toast('Pseudo enregistré'); } else inp.value = pname; });
+  head.append(el('b', '', '✏️'), inp); C.appendChild(head);
+  const B = el('div', 'pfbody'); C.appendChild(B);
+  const lv = el('div', 'pflv'); lv.append(el('div', 'pfhex', String(Math.floor(xp / 100) + 1)), el('div', 'pfxp', '<i style="width:' + (xp % 100) + '%"></i><span>' + (xp % 100) + '/100</span>')); B.appendChild(lv);
+  const cn = el('div', 'pfcnt'); cn.append(el('div', '', '🏅<span id="pfQ">' + store.get('quals', 0) + '<small>Manches qualifiées</small></span>'), el('div', '', '👑<span id="pfC">' + crowns + '<small>Couronnes</small></span>')); B.appendChild(cn);
+  const cl = el('button', 'pfclub'); cl.id = 'pfClub'; const inRoom = NET.role !== 'solo' && NET.code;
+  cl.innerHTML = '<span><small>Salon</small>' + (inRoom ? 'Salon ' + NET.code : 'Pas de salon') + '</span><i>›</i>'; cl.addEventListener('click', () => { sfx('tap'); openPage('online'); }); B.appendChild(cl);
+  const r = rk(), t = tierOf(r.pts), bt = tierOf(r.best), nx = TIERS[t + 1];
+  const se = el('div', 'pfseas');
+  se.append(el('div', '', '<small>Rang de la saison en cours</small><b id="pfRank">' + TIERS[t][1] + ' ' + TIERS[t][0] + '</b>' + r.pts + ' pts' + (nx ? ' · ' + (nx[2] - r.pts) + ' pour ' + nx[0] : '') + '<small>La saison se finit dans : ' + seasonLeft() + '</small>'), el('div', '', '<small>Meilleur rang de la saison</small><b>' + TIERS[bt][1] + ' ' + TIERS[bt][0] + '</b>' + r.best + ' pts'));
+  B.appendChild(se);
+  const sl = $('pfSlots'); sl.textContent = ''; for (let k = 0; k < 4; k++) { const e = EMOTES.find(x => x.id === myEmotes[k]); sl.appendChild(el('b', '', e ? e.e : '')); }
+}
+$('pfBack').addEventListener('click', () => { sfx('tap'); openPage('lobby'); });
+$('lbProfile').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
+$('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); });
 /* ---- réglages ---- */
 function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } }
 const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 };
@@ -2499,6 +2530,7 @@ function showResult(passed, last) {
   const xpGain = 2 + (won ? (FINAL ? 7 : 3) : 0); xp += xpGain; store.set('xp', xp); passAdd(xpGain);
   qAdd('play'); if (won) qAdd('qual'); if (FINAL) qAdd('final');
   if (won && FINAL) { crowns++; store.set('crowns', crowns); }
+  rankAdd((won ? 8 : 1) + (won && FINAL ? 40 : 0));
 
   const list = $('resList'); list.textContent = '';
   passed.slice(0, 8).forEach(r => { const li = document.createElement('li'); li.textContent = r.name; if (r === me) li.className = 'me'; list.appendChild(li); });
@@ -2977,7 +3009,7 @@ function loop(now) {
 }
 enterLobby();
 requestAnimationFrame(loop);
-window.__zaki = { maskGen, voidScan(z0, z1) {
+window.__zaki = { nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {
