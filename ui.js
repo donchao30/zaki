@@ -38,6 +38,11 @@ const UI = (() => {
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
   put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');
+  const party = put('lobby', 'div', 'lbparty hide', [470, 8, 874, 96], 'lbParty');
+  party.innerHTML = '<b id="lbPartyCode"></b><small id="lbPartyStatus"></small><button type="button" class="minibtn hide" id="lbPartyPlay">JOUER</button>';
+  put('lobby', 'div', 'lbptags', [0, 0, 1344, 752], 'lbPartyTags');
+  put('lobby', 'button', 'pillbtn navy hide', [1088, 318, 1326, 378], 'lbPartyBack', '‹ QUITTER');
+
   put('lobby', 'button', 'hs', [24, 30, 415, 106], 'lbProfile').setAttribute('aria-label', 'Mon profil');
   put('lobby', 'span', 'hide', [0, 0, 1, 1], 'lcls');
   // ---------- Casier / Apparences (grille à droite, perso 3D à gauche)
@@ -68,15 +73,24 @@ const UI = (() => {
   put('maps', 'button', 'hs', [312, 595, 575, 685], 'mapsRandom').setAttribute('aria-label', 'Aléatoire');
   put('maps', 'button', 'hs', [605, 590, 950, 690], 'mapsPlay').setAttribute('aria-label', 'Jouer');
   put('maps', 'div', 'hide', [0, 0, 1, 1], 'mapGrid');
-  // ---------- En ligne / salon
-  put('online', 'button', 'hs round', [18, 18, 95, 95], 'onClose').setAttribute('aria-label', 'Retour');
-  put('online', 'div', 't code', [318, 292, 662, 428], 'onCode', '');
-  put('online', 'button', 'hs', [318, 458, 662, 562], 'onCreate').setAttribute('aria-label', 'Créer un salon');
-  const inp = put('online', 'input', 'codein', [762, 322, 1108, 394], 'onInput');
+  // ---------- Groupe (entrée) puis salon sur l'île
+  put('online', 'button', 'backred', [22, 14, 118, 86], 'onClose', '‹').setAttribute('aria-label', 'Retour');
+  put('online', 'div', 't big ptitle left grtitle', [130, 10, 620, 92], 'onTitle', 'GROUPE');
+  put('online', 'div', 'grver', [980, 10, 1324, 92], 'onVer').innerHTML = '<span>Version : —</span><b>Serveur : EU</b>';
+  const portal = put('online', 'div', 'grportal', [532, 70, 812, 350], 'onPortal');
+  portal.innerHTML = '<i class="grring"></i><i class="grspin"></i><i class="grcore"></i>';
+  put('online', 'div', 'grh', [80, 400, 620, 460], 'onCreateL', 'CRÉER UN GROUPE');
+  put('online', 'button', 'grinfo', [24, 408, 76, 458], 'onInfo', 'i').setAttribute('aria-label', 'Comment créer un groupe');
+  put('online', 'button', 'grbtn', [200, 470, 500, 548], 'onCreate', 'NORMAL');
+  put('online', 'div', 'grh', [730, 400, 1260, 460], 'onJoinL', 'REJOINDRE UN GROUPE');
+  put('online', 'div', 'grsub', [730, 458, 1260, 498], 'onJoinS', 'Saisir le code du salon');
+  const inp = put('online', 'input', 'codein grcode', [780, 508, 1080, 574], 'onInput');
   Object.assign(inp, { maxLength: 4, placeholder: 'CODE', autocomplete: 'off' }); inp.setAttribute('autocapitalize', 'characters'); inp.setAttribute('aria-label', 'Code du salon');
-  put('online', 'button', 'hs', [765, 455, 1108, 562], 'onJoin').setAttribute('aria-label', 'Rejoindre');
-  put('online', 'div', 'onlist', [140, 572, 1204, 628], 'onList');
-  const bar = put('online', 'div', 'onbar', [334, 632, 1022, 718], 'onBar');
+  put('online', 'button', 'grpaste', [1094, 508, 1188, 574], 'onPaste', '📋').setAttribute('aria-label', 'Coller le code');
+  put('online', 'button', 'grbtn', [800, 590, 1140, 668], 'onJoin', 'REJOINDRE');
+  put('online', 'div', 'hide', [0, 0, 1, 1], 'onCode', '');
+  put('online', 'div', 'hide', [0, 0, 1, 1], 'onList');
+  const bar = put('online', 'div', 'hide', [0, 0, 1, 1], 'onBar');
   bar.innerHTML = '<p id="onStatus">Crée un salon ou tape le code de ton ami</p><button class="minibtn hide" id="onStart">Tournoi</button><button class="minibtn ghost hide" id="onQuick">1 manche</button>';
   // ---------- Classé (ligues de la saison)
   put('ranked', 'div', 'phead', [0, 0, 1344, 92], 'rkHead');
@@ -143,12 +157,13 @@ const UI = (() => {
   function open(id) {
     for (const k in PAGES) document.getElementById(k).classList.toggle('hide', k !== id);
     cur = id || null;
-    if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
+    if (cur) { const src = cur === 'online' ? 'img/shop/ciel.svg' : PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
     bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop' || cur === 'ranked' || cur === 'chars' || cur === 'pass');
-    bg.classList.toggle('sky', cur === 'shop' || cur === 'pass');
+    bg.classList.toggle('sky', cur === 'shop' || cur === 'pass' || cur === 'online');
     bg.classList.toggle('shopbg', cur === 'shop');
     bg.classList.toggle('passbg', cur === 'pass');
+    bg.classList.toggle('groupbg', cur === 'online');
     bg.classList.toggle('chbg', cur === 'chars');
     bg.classList.toggle('pwbg', cur === 'pass');
   }

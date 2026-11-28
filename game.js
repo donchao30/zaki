@@ -1823,23 +1823,115 @@ function refreshLobby() {
   const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+50 pièces';
 }
 let lobbyLook = null, podium = null, showLooks = [];
+const BUILD_VER = '20261129';
+const LOBBY_POS = [657, 548, 300];
+const PARTY_POS = [[657, 548, 260], [480, 565, 220], [830, 565, 220], [340, 575, 200], [970, 575, 200], [560, 500, 190], [750, 500, 190], [420, 500, 180]];
+const FLYERS = [2, 18, 3, 10, 14, 12, 16];
+function salonLive() { return (NET.role === 'host' || NET.role === 'guest') && !!NET.code && !NET.inGame; }
+function partyMembers() {
+  const l = NET.lob && NET.lob.length ? NET.lob : (NET.code ? [[myChar, NET.role === 'host' ? 'Hôte' : 'Toi']] : []);
+  return l.filter(x => CHARS[x[0]]).map((x, i) => ({ ci: x[0], name: CHARS[x[0]][0], host: i === 0, me: x[0] === myChar }));
+}
+function setFlyers() {
+  showPortal(true);
+  const ids = FLYERS.filter(i => CHARS[i]);
+  setShow(ids.map((ci, k) => [ci, k]));
+}
+function renderPartyTags(mems) {
+  const box = $('lbPartyTags'); if (!box) return; box.textContent = '';
+  const [, W, H] = UI.PAGES.lobby;
+  mems.forEach((m, i) => {
+    const a = PARTY_POS[i] || PARTY_POS[PARTY_POS.length - 1];
+    const t = document.createElement('div');
+    t.className = 'ptag' + (m.host ? ' host' : '');
+    t.innerHTML = (m.host ? '<i>👑</i>' : '') + '<b>' + (m.me ? 'Toi' : m.name) + '</b>';
+    const x = a[0], y = a[1] - a[2] * 0.72;
+    Object.assign(t.style, { left: (x / W * 100) + '%', top: (y / H * 100) + '%' });
+    box.appendChild(t);
+  });
+}
+function showParty() {
+  const live = salonLive();
+  document.body.classList.toggle('insalon', live);
+  if ($('lbParty')) $('lbParty').classList.toggle('hide', !live);
+  if ($('lbPartyBack')) $('lbPartyBack').classList.toggle('hide', !live);
+  if (!live) {
+    UI.ANCHORS.lobby = [LOBBY_POS];
+    if ($('lbPartyTags')) $('lbPartyTags').textContent = '';
+    if (UI.cur === 'lobby') setShow([[myChar, 0]]);
+    return;
+  }
+  if (UI.cur !== 'lobby') { openPage('lobby'); return; }
+  const mems = partyMembers();
+  UI.ANCHORS.lobby = mems.map((_, i) => PARTY_POS[i] || PARTY_POS[PARTY_POS.length - 1]);
+  setShow(mems.map((m, i) => [m.ci, i]));
+  renderPartyTags(mems);
+  if ($('lbPartyCode')) $('lbPartyCode').textContent = NET.code;
+  const n = mems.length;
+  if ($('lbPartyStatus')) $('lbPartyStatus').textContent = NET.role === 'host' ? (n < 2 ? 'Donne ce code à tes amis' : n + ' joueurs · prêt !') : 'Connecté ! Attends le lancement…';
+  if ($('lbPartyPlay')) $('lbPartyPlay').classList.toggle('hide', !(NET.role === 'host' && n >= 2));
+}
+
 // list: [[charIndex ou objet 3D, numéro d'ancre]]
 function setShow(list) {
   for (const o of showLooks) if (o.look.parent === showScene) showScene.remove(o.look);
   showLooks = [];
   const page = UI.cur;
   list.forEach(([w, k]) => {
-    const add = l => { if (UI.cur !== page) return; const o = { look: l, k, spin: 0 }; showLooks.push(o); showScene.add(l); l.position.set(0, -50, 0); };
+    const add = l => { if (UI.cur !== page) return; const o = { look: l, k, spin: k * 0.7 }; showLooks.push(o); showScene.add(l); l.position.set(0, -50, 0); };
     if (typeof w === 'number') {
       const want = w;
-      loadChar(want).then(l => { if (page === 'chars' && want !== chPick) return; if (page === 'lobby' && want !== myChar) return; add(l); });
+      loadChar(want).then(l => {
+        if (page === 'chars' && want !== chPick) return;
+        if (page === 'lobby' && !salonLive() && want !== myChar) return;
+        if (page === 'lobby' && salonLive() && !partyMembers().some(m => m.ci === want)) return;
+        if (page === 'online' && UI.cur !== 'online') return;
+        add(l);
+      });
     } else if (w) add(w);
   });
 }
 
+let portalMesh = null;
+function showPortal(on) {
+  if (on && !portalMesh) {
+    const g = new T.Group();
+    const ring = new T.Mesh(new T.TorusGeometry(1.2, 0.12, 12, 40), new T.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.65, roughness: 0.28, emissive: 0xaa6600, emissiveIntensity: 0.45 }));
+    const disc = new T.Mesh(new T.CircleGeometry(1.08, 32), new T.MeshBasicMaterial({ color: 0x14c8ff, transparent: true, opacity: 0.88 }));
+    disc.position.z = -0.02;
+    g.add(disc, ring);
+    portalMesh = g; showScene.add(g);
+  }
+  if (portalMesh) portalMesh.visible = !!on;
+}
 function placeShow() {
-  const A = UI.ANCHORS[UI.cur]; if (!A) return;
   const W = host.clientWidth || 1, H = host.clientHeight || 1, V = 2 * 10 * Math.tan(15 * Math.PI / 180), k = V / H;
+  if (UI.cur === 'online') {
+    showPortal(true);
+    const [cx, cy, sc] = UI.toScreen('online', 672, 210);
+    if (portalMesh) {
+      portalMesh.position.set((cx - W / 2) * k, -(cy - H / 2) * k, -2);
+      portalMesh.scale.setScalar(155 * sc * k);
+      portalMesh.rotation.set(0.12, 0, time * 0.4);
+    }
+    const n = Math.max(1, showLooks.length);
+    for (const o of showLooks) {
+      o.spin += 0.012;
+      const ang = o.spin + o.k * (Math.PI * 2 / n);
+      const rad = (190 + (o.k % 3) * 28) * sc;
+      const sx = cx + Math.cos(ang) * rad;
+      let sy = cy + Math.sin(ang) * rad * 0.42;
+      if (sy < cy - 70 * sc) sy = cy - 70 * sc;
+      o.look.position.set((sx - W / 2) * k, -(sy - H / 2) * k + Math.sin(time * 2.2 + o.k) * 0.12, Math.sin(ang) * 5);
+      o.look.scale.setScalar((88 + (o.k % 3) * 16) * sc * k / 1.35);
+      o.look.rotation.set(0.25, ang + Math.PI / 2, Math.sin(o.spin * 2) * 0.15);
+      o.look.visible = true;
+      animLook(o.look, time * 7, 0.85);
+    }
+    return;
+  }
+  showPortal(false);
+  const A = UI.ANCHORS[UI.cur]; if (!A) return;
   const vic = UI.cur === 'victory';
   for (const o of showLooks) {
     const a = A[o.k]; if (!a) continue;
@@ -1996,16 +2088,19 @@ function renderPass() {
 
 function openPage(id) {
   UI.open(id); refreshLobby();
-  if (id === 'lobby') { setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby') openDaily(); }, 700); } }
+  if (id === 'lobby') {
+    if (salonLive()) showParty();
+    else { UI.ANCHORS.lobby = [LOBBY_POS]; setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby' && !salonLive()) openDaily(); }, 700); } }
+  }
+  else if (id === 'online') { setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); if (v) v.innerHTML = '<span>Version : ' + BUILD_VER + '</span><b>Serveur : EU</b>'; }
   else if (id === 'chars') { chPick = myChar; tab = 'chars'; setTab('chars'); setShow([[chPick, 0]]); }
   else if (id === 'maps') { buildMaps(); setShow([]); }
-  else if (id !== 'victory') setShow([]);
+  else if (id !== 'victory') { showPortal(false); setShow([]); }
   if (id === 'settings') syncSettings();
   if (id === 'ranked') renderRanked();
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
   if (id === 'pass') { renderPass(); setShow([[PW_FEAT, 0]]); }
   if (id === 'shop') shopTab('gems');
-  if (id === 'online') netStatus($('onStatus').textContent);
 }
 function enterLobby() {
   if (NET.role === 'host') NET.inGame = false;
@@ -2019,7 +2114,7 @@ function enterLobby() {
   show('playui', false); show('result', false); show('intro', false); show('loading', false); countEl.textContent = '';
   openPage('lobby');
 }
-function setLobbyLook() { if (UI.cur === 'lobby') setShow([[myChar, 0]]); }
+function setLobbyLook() { if (UI.cur === 'lobby') { if (salonLive()) { if (NET.role === 'host') hostLobby(); else showParty(); } else setShow([[myChar, 0]]); } }
 let chPick = 18, chFilt = 'all';
 /* ---- Emotes et traînées (Casier) ---- */
 const EMOTES = [
@@ -2268,7 +2363,7 @@ function goFull() {
   if (fsTried) return; fsTried = true;
   try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !document.fullscreenElement) { const p = f.call(d); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (_) { } }).catch(() => { }); } } catch (_) { }
 }
-$('bPlay').addEventListener('click', () => { sfx('tap'); if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
+$('bPlay').addEventListener('click', () => { sfx('tap'); if (salonLive() && NET.role === 'guest') { toast('Attends que l\'hôte lance la partie'); return; } if (salonLive() && NET.role === 'host') { if (NET.peers.length) { UI.open(null); startGame(true); } else toast('Attends un ami'); return; } if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
 
 /* ---- classement par saison (une saison = une semaine, du lundi au dimanche) ---- */
 const TIERS = [['Bronze', '🥉', 0], ['Argent', '🥈', 60], ['Or', '🥇', 160], ['Platine', '💠', 320], ['Diamant', '💎', 560], ['Champion', '👑', 900]];
@@ -2449,7 +2544,7 @@ async function startGame(isTour, key) {
   show('panel', false);
   if (!timeLeftOk()) { openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
-  tour = isTour; roundIdx = 0;
+  tour = isTour; roundIdx = 0; runXp = []; xpAtStart = xp;
   const two = NET.role === 'host' && NET.peers.length > 0;
   const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
   const others = CHARS.map((_, i) => i).filter(i => !base.includes(i)).sort(() => Math.random() - 0.5).slice(0, 16 - base.length);
@@ -2596,7 +2691,7 @@ function celebrate(passed, won, gain, xpGain) {
   show('playui', false); show('result', false); countEl.textContent = '';
   startConfetti(); sfx(won ? 'win' : 'lose'); buzz(won ? 80 : 30);
 }
-$('vNext').addEventListener('click', () => { sfx('tap'); stopConfetti(); setShow([]); restoreVictoryLooks(); UI.open(null); show('result', true); });
+$('vNext').addEventListener('click', () => { sfx('tap'); stopConfetti(); setShow([]); restoreVictoryLooks(); UI.open(null); if (runXp && runXp.length) showXpScreen(); else show('result', true); });
 $('vReplay').addEventListener('click', () => {
   sfx('tap'); stopConfetti();
   const inTour = tour && !FINAL;
@@ -2616,14 +2711,60 @@ function drawConfetti(dt) {
   if (!confOn) return; const W = cfx.width, H = cfx.height; cctx.clearRect(0, 0, W, H);
   for (const p of conf) { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (p.y > H + 10) { p.y = -10; p.x = Math.random() * W; } cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.r); cctx.fillStyle = p.c; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r))); cctx.restore(); }
 }
+
+let runXp = [], xpAtStart = 0;
+function xpLines(passed, won) {
+  const lines = [];
+  if (FINAL) {
+    lines.push(['Finale atteinte', 8]);
+    if (won) lines.push(['Couronne remportée', 25]);
+    else lines.push(['Place en finale', 4]);
+  } else if (won) {
+    const place = passed.indexOf(me) + 1;
+    const v = place === 1 ? 12 : place <= 3 ? 10 : 8;
+    lines.push(['Manche ' + (roundIdx + 1) + ' · Qualifié' + (place ? ' · ' + place + (place === 1 ? 'er' : 'e') : ''), v]);
+  } else {
+    lines.push(['Manche ' + (roundIdx + 1) + ' · Participation', 3]);
+  }
+  return lines;
+}
+function showXpScreen() {
+  const w = $('xpScreen'); if (!w) { show('result', true); return; }
+  const tot = runXp.reduce((s, x) => s + x[1], 0);
+  $('xpTitle').textContent = 'Gains d\'XP';
+  $('xpLvl').textContent = 'Niv. ' + (Math.floor(xpAtStart / 100) + 1);
+  const barI = $('xpBarI'), barT = $('xpBarT'), ul = $('xpLines');
+  ul.textContent = '';
+  barI.style.width = (xpAtStart % 100) + '%';
+  barT.textContent = (xpAtStart % 100) + ' / 100 XP';
+  $('xpTotal').textContent = '+' + tot + ' XP';
+  show('result', false); show('victory', false); w.classList.remove('hide');
+  let acc = xpAtStart, delay = 200;
+  runXp.forEach((row, i) => {
+    setTimeout(() => {
+      const li = document.createElement('li'); li.innerHTML = '<span>' + row[0] + '</span><b>+' + row[1] + ' XP</b>'; ul.appendChild(li);
+      acc += row[1];
+      const lvl = Math.floor(acc / 100) + 1;
+      $('xpLvl').textContent = 'Niv. ' + lvl;
+      barI.style.width = (acc % 100) + '%';
+      barT.textContent = (acc % 100) + ' / 100 XP';
+    }, delay + i * 280);
+  });
+}
+if ($('xpOk')) $('xpOk').addEventListener('click', () => { sfx('tap'); $('xpScreen').classList.add('hide'); if (NET.role === 'host' || NET.role === 'guest') { enterLobby(); if (salonLive()) showParty(); } else enterLobby(); });
+
 function showResult(passed, last) {
   if (crown && crown.fly) { crown.fly.t = 1; crownFly(0); }
   state = 'result';
   const won = passed.includes(me);
   let gain = 0;
-  if (won) gain = FINAL ? 25 : 5; // gains réduits : débloquer prend du temps
+  if (won) gain = FINAL ? 25 : 5; // gains de pièces bas déjà validés
   coins += gain; store.set('coins', coins);
-  const xpGain = 2 + (won ? (FINAL ? 7 : 3) : 0); xp += xpGain; store.set('xp', xp); passAdd(xpGain);
+  const lines = xpLines(passed, won);
+  const xpGain = lines.reduce((s, x) => s + x[1], 0);
+  if (!runXp) runXp = [];
+  runXp.push.apply(runXp, lines);
+  xp += xpGain; store.set('xp', xp); passAdd(xpGain);
   qAdd('play'); if (won) qAdd('qual'); if (FINAL) qAdd('final');
   if (won && FINAL) { crowns++; store.set('crowns', crowns); }
   rankAdd((won ? 8 : 1) + (won && FINAL ? 40 : 0));
@@ -2632,12 +2773,14 @@ function showResult(passed, last) {
   passed.slice(0, 8).forEach(r => { const li = document.createElement('li'); li.textContent = r.name; if (r === me) li.className = 'me'; list.appendChild(li); });
   if (FINAL) {
     $('resTitle').textContent = won ? 'VICTOIRE !' : 'Perdu de peu';
-    $('resSub').textContent = won ? 'Tu as attrapé la couronne. +100 pièces.' : (passed[0] ? passed[0].name + ' a attrapé la couronne.' : 'Personne n\'a attrapé la couronne.');
+    $('resTitle').className = 'qstamp';
+    $('resSub').textContent = won ? 'Tu as attrapé la couronne. +' + gain + ' pièces.' : (passed[0] ? passed[0].name + ' a attrapé la couronne.' : 'Personne n\'a attrapé la couronne.');
   } else {
-    $('resTitle').textContent = won ? 'Qualifié !' : 'Éliminé';
-    $('resSub').textContent = won ? (last ? 'Bravo ! +20 pièces.' : '+20 pièces. Prochaine manche dans un instant…') : (MAP.type === 'race' ? 'Les places sont prises. Retente ta chance !' : 'Tu es tombé tout en bas. Retente ta chance !');
+    $('resTitle').textContent = won ? 'QUALIFIÉ !' : 'ÉLIMINÉ';
+    $('resTitle').className = 'qstamp' + (won ? '' : ' ko');
+    $('resSub').textContent = won ? (last ? 'Bravo ! +' + gain + ' pièces.' : '+' + gain + ' pièces. Prochaine manche dans un instant…') : (MAP.type === 'race' ? 'Les places sont prises. Retente ta chance !' : 'Tu es tombé tout en bas. Retente ta chance !');
   }
-  $('resTitle').style.color = won ? '#1d9e75' : '#e24b4a';
+  $('resTitle').style.color = '';
   if (NET.role === 'guest') { show('resNext', false); $('resSub').textContent += ' En attente de l\'hôte…'; }
   show('playui', false); show('bPunch', false);
   // comme Stumble Guys : bannière de fin sur le jeu, fondu, puis classement ; podium seulement à la toute fin
@@ -2648,7 +2791,7 @@ function showResult(passed, last) {
     fadeTo(() => {
       if (last) { celebrate(passed, won, gain, xpGain); return; }
       // comme Stumble : tout le monde sur la plateforme, le sol s'ouvre sous les éliminés
-      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { if (!won) show('result', true); goNext(np); } else if (!won) fadeTo(() => { sfx('lose'); show('result', true); }); });
+      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { if (!won) show('result', true); goNext(np); } else if (!won) fadeTo(() => { sfx('lose'); if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
     });
   }, 2300);
 }
@@ -2706,7 +2849,7 @@ function elimUpdate(dt) {
     if (r.look) animLook(r.look, time * 10 + r.ph, o.fall ? 0.6 : 0);
     if (o.y < -40) r.mesh.visible = false;
   }
-  if (!E.cheered && E.t > 3.6) { E.cheered = true; burst(E.base.x, E.base.y + 2, E.base.z, 40); const won = E.items.some(o => o.ok && o.r === me); if (me && field.includes(me)) { const t = $('elimTag'); t.textContent = won ? 'QUALIFIÉ ! ✔' : 'ÉLIMINÉ'; t.style.background = won ? 'rgba(29,158,117,.9)' : 'rgba(200,40,60,.9)'; show('elimTag', true); sfx(won ? 'win' : 'lose'); } }
+  if (!E.cheered && E.t > 3.6) { E.cheered = true; burst(E.base.x, E.base.y + 2, E.base.z, 40); const won = E.items.some(o => o.ok && o.r === me); if (me && field.includes(me)) { const t = $('elimTag'); t.className = 'qban' + (won ? '' : ' ko'); t.style.background = 'transparent'; t.textContent = won ? 'QUALIFIÉ !' : 'ÉLIMINÉ'; show('elimTag', true); sfx(won ? 'win' : 'lose'); } }
   cam.position.set(E.base.x + Math.sin(E.t * 0.25) * 1.5, E.base.y + 4.2, E.base.z + 10.5 - E.t * 0.25);
   cam.lookAt(E.base.x, E.base.y + 0.6, E.base.z);
   if (E.t >= ELIM_D) elimEnd();
@@ -2719,9 +2862,11 @@ function elimEnd() {
 }
 let resSeq = 0, bannerT = null;
 function bannerShow(big, small, ms) {
-  const b = $('banner'); b.textContent = big;
-  if (small) { const s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
-  b.classList.remove('hide', 'bpop'); void b.offsetWidth; b.classList.add('bpop');
+  const b = $('banner');
+  const kind = /QUALIFI/.test(big) ? 'ok' : /ÉLIMIN/.test(big) ? 'ko' : 'info';
+  b.className = 'qban ' + kind;
+  b.innerHTML = '<b>' + big + '</b>' + (small ? '<small>' + small + '</small>' : '') + '<i></i><i></i><i></i><i></i>';
+  void b.offsetWidth; b.classList.add('bpop');
   clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.add('hide'), ms || 1800);
 }
 function fadeTo(cb) {
@@ -2755,17 +2900,17 @@ function netConnect(onReady, opt) {
   };
   tryOne();
 }
-function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, snap: null, pendingRound: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); }
+function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, snap: null, pendingRound: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; }
 function newCode() { const L = 'ABCDEFGHJKMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[(Math.random() * L.length) | 0]; return c; }
-$('onClose').addEventListener('click', () => openPage('lobby'));
+$('onClose').addEventListener('click', () => { sfx('tap'); if (NET.role !== 'solo') netLeave(); openPage('lobby'); });
 $('onCreate').addEventListener('click', () => {
   netLeave(); NET.role = 'host'; NET.code = newCode(); NET.base = 'zakigame7/' + NET.code + '/';
   $('onCode').textContent = NET.code; netStatus('Connexion…');
-  netConnect(() => netStatus('Donne ce code à ton ami ✔'));
+  netConnect(() => { hostLobby(); showParty(); netStatus('Donne ce code à tes amis ✔'); });
 });
 $('onJoin').addEventListener('click', () => {
   const code = ($('onInput').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  if (code.length !== 4) { netStatus('Code de 4 lettres'); return; }
+  if (code.length !== 4) { toast('Code de 4 lettres'); netStatus('Code de 4 lettres'); return; }
   netLeave(); NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/';
   $('onCode').textContent = code; netStatus('Connexion…');
   netConnect(() => {
@@ -2775,6 +2920,20 @@ $('onJoin').addEventListener('click', () => {
   });
 });
 $('onStart').addEventListener('click', () => { UI.open(null); startGame(true); });
+if ($('lbPartyPlay')) $('lbPartyPlay').addEventListener('click', () => { sfx('tap'); if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); } else toast('Attends un ami'); });
+if ($('lbPartyBack')) $('lbPartyBack').addEventListener('click', () => { sfx('tap'); netLeave(); openPage('lobby'); });
+if ($('onPaste')) $('onPaste').addEventListener('click', () => {
+  sfx('tap');
+  const go = s => { const c = (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (c) $('onInput').value = c; };
+  if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(go).catch(() => toast('Colle le code avec le clavier'));
+  else toast('Colle le code avec le clavier');
+});
+if ($('onInfo')) $('onInfo').addEventListener('click', () => {
+  sfx('tap');
+  panel('Créer un groupe', b => {
+    prow(b, 'NORMAL', pval('Crée un salon. Tes amis le rejoignent avec le code, puis vous apparaissez ensemble sur l’île. L’hôte lance le tournoi.'));
+  });
+});
 // salon : jusqu'à 8 joueurs (l'hôte + 7 amis), chacun avec un perso différent
 function hostJoin(o, P) {
   const id = o.id || 'old';
@@ -2791,12 +2950,16 @@ function hostJoin(o, P) {
 }
 function hostLobby() {
   const l = [[myChar, 'Hôte']].concat(NET.peers.map((p, k) => [p.ci, 'Joueur ' + (k + 2)]));
+  NET.lob = l;
   netSend({ t: 'lob', l }); netList(l);
   const n = NET.peers.length; netStatus(n ? n + 1 + ' joueurs dans le salon ✔' : 'Donne ce code à tes amis ✔'); show('onStart', n > 0); show('onQuick', n > 0);
 }
 function netList(l) {
-  const el = $('onList'); if (!el) return; el.textContent = '';
-  (l || []).forEach(([ci, nm]) => { const c = CHARS[ci]; if (!c) return; const s = document.createElement('span'); const im = document.createElement('img'); im.src = thumb(ci); im.alt = ''; s.append(im, document.createTextNode(nm === 'Hôte' ? '👑 ' + c[0] : c[0])); el.appendChild(s); });
+  if (l) NET.lob = l;
+  const el = $('onList'); if (el) { el.textContent = '';
+    (l || NET.lob || []).forEach(([ci, nm]) => { const c = CHARS[ci]; if (!c) return; const s = document.createElement('span'); const im = document.createElement('img'); im.src = thumb(ci); im.alt = ''; s.append(im, document.createTextNode(nm === 'Hôte' ? '👑 ' + c[0] : c[0])); el.appendChild(s); });
+  }
+  if (salonLive()) showParty();
 }
 /* ---- Jouer : recherche de vrais joueurs en ligne (file publique), complétée par des bots ---- */
 const MMQ = 'zakigame7/mm/q', MM_WAIT = 9000;
@@ -2884,7 +3047,7 @@ function onNet(o) {
 }
 async function guestStart(o) {
   const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
-  NET.joined = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; show('mm', false);
+  NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; show('mm', false);
   show('online', false); show('lobby', false); show('result', false); show('intro', false); show('loading', true);
   let done = 0; $('loadBar').style.width = '0%';
   await Promise.all(o.ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / o.ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + o.ids.length; })));
@@ -3130,5 +3293,5 @@ window.__zaki = { nShow() { return showLooks.map(o => [o.k, o.look.position.x, o
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; } };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; }, bannerShow, showXpScreen };
 }
