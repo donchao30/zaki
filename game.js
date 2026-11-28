@@ -1974,6 +1974,7 @@ function openPage(id) {
   if (id === 'ranked') renderRanked();
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
   if (id === 'pass') renderPass();
+  if (id === 'shop') shopTab('gems');
   if (id === 'online') netStatus($('onStatus').textContent);
 }
 function enterLobby() {
@@ -2134,7 +2135,13 @@ $('sh2').addEventListener('click', openChest); $('sh2b').addEventListener('click
 $('cOk').addEventListener('click', () => { show('chest', false); sfx('tap'); });
 $('lbPlus').addEventListener('click', () => openPage('shop')); $('chPlus').addEventListener('click', () => openPage('shop'));
 $('shMPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); }); $('shGoPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); });
-$('shMChest').addEventListener('click', () => $('sh2').click()); $('shMGift').addEventListener('click', () => $('sh3').click()); $('shMOffers').addEventListener('click', () => { sfx('tap'); });
+function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).classList.toggle('on', k.toLowerCase() === t)); $('shTag').textContent = t === 'gems' ? 'Gemmes' : t === 'gift' ? 'Gratuit !' : 'Offres';
+  ['shC0', 'shC1', 'shC2', 'shC4'].forEach(id => $(id).classList.toggle('hide', t !== 'offers')); ['shC3', 'shC5'].forEach(id => $(id).classList.toggle('hide', t !== 'gift' && t !== 'offers'));
+  for (let i = 0; i < 6; i++) $('shG' + i).classList.toggle('hide', t !== 'gems');
+  if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; } }
+$('shMOffers').addEventListener('click', () => { sfx('tap'); shopTab('offers'); }); $('shMGems').addEventListener('click', () => { sfx('tap'); shopTab('gems'); }); $('shMGift').addEventListener('click', () => { sfx('tap'); shopTab('gift'); });
+const GEMPACKS = [[10, 600], [25, 1400], [60, 3200], [120, 6000], [250, 12000], [500, 23000]];
+GEMPACKS.forEach(([g, c], i) => $('shG' + i).querySelector('button').addEventListener('click', () => { if (coins < c) { toast('Il te manque ' + (c - coins).toLocaleString('fr-FR') + ' pièces'); sfx('tap'); return; } coins -= c; gems += g; store.set('coins', coins); store.set('gems', gems); refreshLobby(); sfx('win'); buzz(40); toast('+' + g + ' gemmes !'); }));
 $('shGoQ').addEventListener('click', () => openQuests());
 $('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 50; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+50 pièces !'); });
 /* ---- fenêtre générique ---- */
@@ -2203,7 +2210,7 @@ function renderProfile() {
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const head = el('div', 'pfname'); const inp = document.createElement('input'); inp.id = 'pfName'; inp.value = pname; inp.maxLength = 14; inp.setAttribute('aria-label', 'Pseudo');
   inp.addEventListener('change', () => { const n = inp.value.trim().slice(0, 14); if (n) { pname = n; store.set('name', n); refreshLobby(); toast('Pseudo enregistré'); } else inp.value = pname; });
-  head.append(el('b', '', '✏️'), inp); C.appendChild(head);
+  const cp = el('button', 'pfcopy', '📋'); cp.setAttribute('aria-label', 'Copier le pseudo'); cp.addEventListener('click', () => { try { navigator.clipboard.writeText(pname); } catch (e) { } toast('Pseudo copié'); }); const pen = el('button', 'pfcopy', '✏️'); pen.setAttribute('aria-label', 'Modifier le pseudo'); pen.addEventListener('click', () => { inp.focus(); inp.select(); }); head.append(cp, inp, pen); C.appendChild(head);
   const B = el('div', 'pfbody'); C.appendChild(B);
   const lv = el('div', 'pflv'); lv.append(el('div', 'pfhex', String(Math.floor(xp / 100) + 1)), el('div', 'pfxp', '<i style="width:' + (xp % 100) + '%"></i><span>' + (xp % 100) + '/100</span>')); B.appendChild(lv);
   const cn = el('div', 'pfcnt'); cn.append(el('div', '', '🏅<span id="pfQ">' + store.get('quals', 0) + '<small>Manches qualifiées</small></span>'), el('div', '', '👑<span id="pfC">' + crowns + '<small>Couronnes</small></span>')); B.appendChild(cn);

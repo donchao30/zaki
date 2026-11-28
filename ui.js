@@ -86,9 +86,9 @@ const UI = (() => {
   put('shop', 'div', 'shchip', [820, 20, 1070, 72], 'shCoinsW').innerHTML = '<i>🪙</i><span id="shCoins">0</span>';
   put('shop', 'div', 'shchip', [1090, 20, 1316, 72], 'shGemsW').innerHTML = '<i>💎</i><span id="shGems">0</span>';
   put('shop', 'button', 'stab shmenu', [24, 124, 300, 214], 'shMPass', '🎟️ Passe');
-  put('shop', 'button', 'stab shmenu', [24, 232, 300, 322], 'shMChest', '🎁 Coffres');
-  put('shop', 'button', 'stab shmenu', [24, 340, 300, 430], 'shMGift', '⭐ Gratuit');
-  put('shop', 'button', 'stab shmenu on', [24, 448, 300, 538], 'shMOffers', '💎 Offres');
+  put('shop', 'button', 'stab shmenu', [24, 232, 300, 322], 'shMOffers', '🛒 Offres');
+  put('shop', 'button', 'stab shmenu', [24, 340, 300, 430], 'shMGift', '⭐ Gratuit !');
+  put('shop', 'button', 'stab shmenu on', [24, 448, 300, 538], 'shMGems', '💎 Gemmes');
   put('shop', 'div', 'shtag', [330, 114, 700, 164], 'shTag', 'Offres');
   const card = (id, r, ic, name, btnId, btnTxt) => { const c = put('shop', 'div', 'shcard', r, id); c.innerHTML = '<i>' + ic + '</i><b>' + name + '</b><button type="button" id="' + btnId + '" class="shbuy">' + btnTxt + '</button>'; return c; };
   card('shC0', [330, 176, 650, 436], '🪙', 'Pack de pièces', 'sh0', '10 💎 → 500');
@@ -97,6 +97,7 @@ const UI = (() => {
   card('shC3', [330, 454, 650, 714], '⭐', 'Cadeau du jour', 'sh3', '+50 pièces');
   card('shC4', [668, 454, 988, 714], '🎟️', 'Passe de la semaine', 'shGoPass', 'Voir le Passe');
   card('shC5', [1006, 454, 1326, 714], '📜', 'Quêtes du jour', 'shGoQ', 'Voir les quêtes');
+  [[10, 600, '💎'], [25, 1400, '💎💎'], [60, 3200, '💰'], [120, 6000, '🎒'], [250, 12000, '🧰'], [500, 23000, '🏆']].forEach(([g, c, ic], i) => { const r = [[330, 176, 650, 436], [668, 176, 988, 436], [1006, 176, 1326, 436], [330, 454, 650, 714], [668, 454, 988, 714], [1006, 454, 1326, 714]][i]; const d = card('shG' + i, r, ic, '<span class="gq">' + g + ' 💎</span>', 'shGb' + i, c.toLocaleString('fr-FR') + ' 🪙'); if (i === 3) d.insertAdjacentHTML('beforeend', '<em class="shrib">Populaire</em>'); if (i === 5) d.insertAdjacentHTML('beforeend', '<em class="shrib">Meilleure valeur</em>'); });
   put('shop', 'span', 'hide', [0, 0, 1, 1], 'sh0b'); put('shop', 'span', 'hide', [0, 0, 1, 1], 'sh2b');
   // ---------- Passe
   put('pass', 'button', 'hs round', [18, 18, 95, 95], 'passBack').setAttribute('aria-label', 'Retour');
@@ -135,7 +136,7 @@ const UI = (() => {
   put('victory', 'button', 'hs', [545, 610, 1000, 730], 'vNext').setAttribute('aria-label', 'Continuer');
 
   // Ancres 3D (pieds du perso, hauteur en px de l'image)
-  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[285, 470, 285]], profile: [[330, 440, 270]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
+  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[285, 470, 285]], profile: [[330, 470, 340]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
   const bg = document.getElementById('bg'), bgImg = document.getElementById('bgImg'), bgFill = bg.querySelector('.bgfill');
   let cur = null;
   function open(id) {
