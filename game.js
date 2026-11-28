@@ -194,6 +194,7 @@ function prepModel(root) {
   const bones = {};
   ['LeftUpLeg', 'RightUpLeg', 'LeftArm', 'RightArm', 'Spine01'].forEach(n => { const o = root.getObjectByName(n); if (o) bones[n] = { o, q: o.quaternion.clone() }; });
   holder.userData.bones = Object.keys(bones).length ? bones : null;
+  holder.userData.h = 1.35; // hauteur réelle (pieds à 0) : Box3 se trompe sur les modèles animés
   return holder;
 }
 function animLook(h, ph, amt) {
@@ -227,9 +228,8 @@ let world = null, plats = [], sweepers = [], blocks = [], movers = [], spawners 
 // la couronne se pose sur la tête du gagnant (et le suit jusqu'au podium)
 function crownOnHead(r) { // la couronne s'envole et vient se poser sur la tête du gagnant
   if (!crown || crown.head || crown.fly) return;
-  const tgt = r.look || r.inner; tgt.updateMatrixWorld(true);
-  const bb = new T.Box3().setFromObject(tgt);
-  crown.fly = { r, t: 0, from: crown.g.getWorldPosition(new T.Vector3()), s0: crown.g.getWorldScale(new T.Vector3()).y || 1, headY: bb.max.y - r.pos.y };
+  const tgt = r.look || r.inner, ht = headTop(tgt);
+  crown.fly = { r, t: 0, from: crown.g.getWorldPosition(new T.Vector3()), s0: crown.g.getWorldScale(new T.Vector3()).y || 1, headY: tgt.localToWorld(new T.Vector3(0, ht, 0)).y - r.pos.y };
   if (crown.g.parent !== world) { world.attach(crown.g); }
   burst(r.pos.x, r.pos.y + 2, r.pos.z, 20); if (r === me) sfx('win');
 }
@@ -244,13 +244,18 @@ function crownFly(dt) {
   crown.g.scale.setScalar(s); crown.g.rotation.set(0, (1 - e) * 9, 0);
   if (t >= 1) { crown.fly = null; crownAttach(r); r.squashT = 0.3; }
 }
+// haut de la tête, dans le repère du perso (modèles animés : hauteur connue ; sinon boîte englobante)
+function headTop(tgt) {
+  tgt.updateMatrixWorld(true);
+  if (tgt.userData && tgt.userData.h) return tgt.userData.h;
+  const bb = new T.Box3().setFromObject(tgt), c = bb.getCenter(new T.Vector3());
+  return tgt.worldToLocal(new T.Vector3(c.x, bb.max.y, c.z)).y;
+}
 function crownAttach(r) {
   if (!crown || crown.head) return;
-  const tgt = r.look || r.inner; tgt.updateMatrixWorld(true);
-  const bb = new T.Box3().setFromObject(tgt), ws = tgt.getWorldScale(new T.Vector3()).y || 1;
-  const top = tgt.worldToLocal(new T.Vector3(r.pos.x, bb.max.y, r.pos.z)), k = 0.3 / ws;
+  const tgt = r.look || r.inner, ty = headTop(tgt), ws = tgt.getWorldScale(new T.Vector3()).y || 1, k = 0.3 / ws;
   if (crown.g.parent) crown.g.parent.remove(crown.g);
-  crown.g.position.set(top.x, top.y - 0.12 / ws + 0.9 * k, top.z); crown.g.rotation.set(0, 0, 0); crown.g.scale.setScalar(k);
+  crown.g.position.set(0, ty - 0.12 / ws + 0.9 * k, 0); crown.g.rotation.set(0, 0, 0); crown.g.scale.setScalar(k);
   tgt.add(crown.g); crown.head = true; burst(r.pos.x, r.pos.y + 2.2, r.pos.z, 30);
 }
 function clearWorld() {
