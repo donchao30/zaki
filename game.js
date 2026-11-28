@@ -1866,10 +1866,10 @@ function giveReward(kind, v) {
   if (kind === 'coins') { coins += v; store.set('coins', coins); return '+' + v + ' pièces'; }
   if (kind === 'gems') { gems += v; store.set('gems', gems); return '+' + v + ' gemmes'; }
   if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + v; }
+  if (kind === 'char') { if (!hasChar(v)) { owned.push('c_' + v); store.set('owned', owned); } return 'Skin ' + CHARS[v][0] + ' !'; }
   return '';
 }
-const rwIcon = (k, v) => k === 'coins' ? '🪙' : k === 'gems' ? '💎' : k === 'emote' ? '😄' : '🎁';
-const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'emote' ? v : '';
+const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'char' ? CHARS[v][0].replace('Zaki', '') : k === 'emote' ? v : '';
 function openDaily() {
   panel('Cadeau du jour', b => {
     const ready = dailyReady(), cur = ready ? dailyStreakNext() : daily.streak;
@@ -1922,9 +1922,10 @@ function openQuests() {
   });
 }
 // Passe de la semaine : 10 paliers gratuits + 10 Premium (Premium débloqué avec des gemmes gagnées en jouant)
-const PW_STEP = 25, PW_PREM = 50;
-const PW_FREE = [['coins', 50], ['gems', 5], ['coins', 100], ['coins', 80], ['emote', 'Rire'], ['gems', 8], ['gems', 10], ['emote', 'Lunettes'], ['gems', 12], ['coins', 200]];
-const PW_PREMR = [['gems', 10], ['gems', 20], ['coins', 200], ['coins', 250], ['gems', 15], ['gems', 25], ['emote', 'Cœur'], ['coins', 300], ['gems', 30], ['gems', 50]];
+const PW_STEP = 25, PW_PREM_EUR = '4,99';
+const PW_FEAT = 17; // DiamantZaki, Mythique
+const PW_FREE = [['coins', 50], ['gems', 5], ['coins', 100], ['coins', 80], ['gems', 10], ['gems', 8], ['coins', 150], ['gems', 12], ['coins', 200], ['gems', 25]];
+const PW_PREMR = [['char', 17], ['char', 16], ['char', 10], ['gems', 20], ['gems', 350], ['char', 15], ['gems', 80], ['char', 8], ['gems', 100], ['gems', 500]];
 let pw = store.get('pw', null);
 function passW() { const wk = weekId(); if (!pw || pw.wk !== wk) { pw = { wk, xp: 0, got: [], gotP: [], prem: false }; store.set('pw', pw); } return pw; }
 function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); if (Math.floor(p.xp / PW_STEP) > before && Math.floor(p.xp / PW_STEP) <= 10) toast('Palier ' + Math.min(10, Math.floor(p.xp / PW_STEP)) + ' du Passe atteint !'); }
@@ -1936,34 +1937,63 @@ function pwCell(i, prem) {
   c.innerHTML = '<i>' + rwIcon(k, v) + '</i><b>' + rwText(k, v) + '</b>' + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
   c.addEventListener('click', () => {
     if (got) { toast('Déjà récupéré'); return; }
-    if (prem && !p.prem) { toast('Débloque le Premium pour ' + PW_PREM + ' 💎'); sfx('tap'); return; }
+    if (prem && !p.prem) { toast('Débloque le Premium avec le bouton ACTIVER'); sfx('tap'); return; }
+    if (l <= i) { toast('Palier ' + (i + 1) + ' : encore ' + ((i + 1) * PW_STEP - p.xp) + ' XP'); sfx('tap'); return; }
+    (prem ? p.gotP : p.got).push(i); store.set('pw', p); toast(giveReward(k, v)); sfx('win'); buzz(40); refreshLobby(); renderPass();
+  });
+  return c;
+}
+function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? thumb(v) : 'img/shop/cadeau.png'; }
+function pwCard(i, prem) {
+  const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
+  const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '');
+  const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '';
+  const em = skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : '';
+  const amt = (k === 'gems' || k === 'coins') ? '<b class="sham">' + rwText(k, v) + '</b>' : ('<b>' + rwText(k, v) + '</b>' + em);
+  c.innerHTML = '<img class="shart' + (skin ? ' skin' : '') + '" alt="" src="' + pwArt(k, v) + '">' + amt + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
+  c.addEventListener('click', () => {
+    if (got) { toast('Déjà récupéré'); return; }
+    if (prem && !p.prem) { toast('Débloque le Premium avec le bouton ACTIVER'); sfx('tap'); return; }
     if (l <= i) { toast('Palier ' + (i + 1) + ' : encore ' + ((i + 1) * PW_STEP - p.xp) + ' XP'); sfx('tap'); return; }
     (prem ? p.gotP : p.got).push(i); store.set('pw', p); toast(giveReward(k, v)); sfx('win'); buzz(40); refreshLobby(); renderPass();
   });
   return c;
 }
 function renderPass() {
-  const p = passW(), l = pwLvl(), el = $('pwWrap'); el.textContent = '';
-  const hd = document.createElement('div'); hd.className = 'pwh';
-  const into = l >= 10 ? PW_STEP : p.xp % PW_STEP;
-  hd.innerHTML = '<b>Passe de la semaine</b><span class="pwlv">Palier ' + l + ' / 10</span><span class="pwbar"><i style="width:' + Math.round(into / PW_STEP * 100) + '%"></i><s>' + (l >= 10 ? 'Complet !' : into + ' / ' + PW_STEP + ' XP') + '</s></span><small>Nouveau Passe chaque lundi · XP : parties + quêtes</small>';
-  el.appendChild(hd);
-  [false, true].forEach(prem => {
-    const row = document.createElement('div'); row.className = 'pwrow' + (prem ? ' prem' : '');
-    const lab = document.createElement('div'); lab.className = 'pwlab'; lab.innerHTML = prem ? '👑<br>Premium' + (p.prem ? '' : '<br>🔒') : '🎁<br>Gratuit'; row.appendChild(lab);
-    for (let i = 0; i < 10; i++) row.appendChild(pwCell(i, prem));
-    el.appendChild(row);
-  });
-  const bt = document.createElement('button'); bt.className = 'pwbuy' + (p.prem ? ' on' : '');
-  bt.textContent = p.prem ? '👑 Premium actif cette semaine' : '👑 Débloquer le Premium : ' + PW_PREM + ' 💎 (tu as ' + gems + ' 💎)';
-  bt.addEventListener('click', () => {
-    if (p.prem) return;
-    if (gems < PW_PREM) { toast('Il te manque ' + (PW_PREM - gems) + ' gemmes : cadeau du jour et Passe gratuit en donnent'); sfx('tap'); return; }
-    gems -= PW_PREM; store.set('gems', gems); p.prem = true; store.set('pw', p); toast('Passe Premium débloqué !'); sfx('win'); buzz(60); refreshLobby(); renderPass();
-  });
-  el.appendChild(bt);
-  $('passGems').textContent = gems;
+  const p = passW(), l = pwLvl();
+  const days = 7 - ((dayNum() + 3) % 7) || 7; if ($('passDays')) $('passDays').textContent = 'J-' + days;
+  if ($('passXp')) $('passXp').textContent = l >= 10 ? 'Max' : (p.xp % PW_STEP) + ' / ' + PW_STEP;
+  if ($('passCoins')) $('passCoins').textContent = coins.toLocaleString('fr-FR');
+  if ($('passGems')) $('passGems').textContent = gems;
+  const L = $('pwLeft'); if (L) {
+    L.textContent = '';
+    const featC = CHARS[PW_FEAT], featR = RAR6[CHAR_RAR[featC[3]]][0];
+    const feat = document.createElement('div'); feat.className = 'pwfeat';
+    feat.innerHTML = '<b>' + featC[0] + '</b><em class="rar r' + CHAR_RAR[featC[3]] + '">' + featR + '</em>';
+    const bt = document.createElement('button'); bt.className = 'cheq' + (p.prem ? ' on' : ''); bt.id = 'passPrem'; bt.textContent = p.prem ? 'ACTIF' : ('ACTIVER  €' + PW_PREM_EUR);
+    bt.setAttribute('aria-label', p.prem ? 'Passe Premium actif' : 'Activer le Passe Premium, ' + PW_PREM_EUR + ' euros');
+    bt.addEventListener('click', () => { if (p.prem) return; sfx('tap'); Billing.buy('pass_premium'); });
+    L.append(feat, bt);
+  }
+  const el = $('pwWrap'); el.textContent = '';
+  const track = document.createElement('div'); track.className = 'ptrack';
+  const prem = document.createElement('div'); prem.className = 'prowline prem';
+  const nodes = document.createElement('div'); nodes.className = 'pnodes';
+  const free = document.createElement('div'); free.className = 'prowline';
+  const labP = document.createElement('div'); labP.className = 'pwlab prem'; labP.textContent = '🔒 PREMIUM'; prem.appendChild(labP);
+  const tic = document.createElement('div'); tic.className = 'pticket'; tic.innerHTML = '<img alt="" src="img/shop/passe.png">'; prem.appendChild(tic);
+  const labN = document.createElement('div'); labN.className = 'pnode sp'; nodes.appendChild(labN);
+  const labF = document.createElement('div'); labF.className = 'pwlab free'; labF.textContent = 'GRATUIT'; free.appendChild(labF);
+  const sp = document.createElement('div'); sp.className = 'pnode sp'; nodes.appendChild(sp);
+  const sp2 = document.createElement('div'); sp2.className = 'pticket sp'; free.appendChild(sp2);
+  for (let i = 0; i < 10; i++) {
+    prem.appendChild(pwCard(i, true));
+    const n = document.createElement('div'); n.className = 'pnode' + (l > i ? ' done' : l === i ? ' now' : ''); n.innerHTML = '<i>' + (i + 1) + '</i>'; nodes.appendChild(n);
+    free.appendChild(pwCard(i, false));
+  }
+  track.append(prem, nodes, free); el.appendChild(track);
 }
+
 function openPage(id) {
   UI.open(id); refreshLobby();
   if (id === 'lobby') { setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby') openDaily(); }, 700); } }
@@ -1973,7 +2003,7 @@ function openPage(id) {
   if (id === 'settings') syncSettings();
   if (id === 'ranked') renderRanked();
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
-  if (id === 'pass') renderPass();
+  if (id === 'pass') { renderPass(); setShow([[PW_FEAT, 0]]); }
   if (id === 'shop') shopTab('gems');
   if (id === 'online') netStatus($('onStatus').textContent);
 }
@@ -1990,7 +2020,7 @@ function enterLobby() {
   openPage('lobby');
 }
 function setLobbyLook() { if (UI.cur === 'lobby') setShow([[myChar, 0]]); }
-let chPick = 18;
+let chPick = 18, chFilt = 'all';
 /* ---- Emotes et traînées (Casier) ---- */
 const EMOTES = [
   { id: 'salut', n: 'Salut', e: '👋' }, { id: 'bravo', n: 'Bravo', e: '👍' }, { id: 'danse', n: 'Danse', e: '🕺' }, { id: 'colere', n: 'Grr', e: '😡' },
@@ -2015,7 +2045,8 @@ const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.incl
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
 function setTab(t) {
   tab = t; sfx('tap');
-  ['tabEmotes', 'tabTrails', 'tabChars'].forEach(id => $(id).classList.toggle('tabon', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars')));
+  ['tabEmotes', 'tabTrails', 'tabChars'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars')));
+  $('tabChars').innerHTML = '<img alt="" src="' + thumb(myChar) + '">';
   if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0];
   buildGrid();
 }
@@ -2041,6 +2072,7 @@ function buildGrid() {
   }
   $('charsOkTxt').textContent = 'Équiper';
   CHARS.forEach((c, i) => {
+    if (chFilt !== 'all' && CHAR_RAR[c[3]] !== chFilt) return;
     const b = document.createElement('button'); b.className = 'ctile' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
     const [c1, c2] = clsCol(c[3]); b.style.background = `linear-gradient(${c1},${c2})`;
     const im = document.createElement('img'); im.src = thumb(i); im.alt = '';
@@ -2053,7 +2085,9 @@ function buildGrid() {
   });
   g.scrollTop = keep;
   $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = RAR6[CHAR_RAR[CHARS[chPick][3]]][0];
-  $('charsOkTxt').textContent = hasChar(chPick) ? 'Équiper' : 'Acheter ' + charCost(chPick) + ' 🪙';
+  const eq = hasChar(chPick) && chPick === myChar;
+  $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER ' + charCost(chPick) + ' pièces' : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
+  $('charsOk').classList.toggle('on', eq);
 }
 const MAP_ORDER = ['toboggan', 'marteaux', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
@@ -2106,11 +2140,14 @@ $('charsOk').addEventListener('click', () => {
     if (coins < cost) { toast('Il te manque ' + (cost - coins) + ' pièces'); sfx('tap'); return; }
     coins -= cost; store.set('coins', coins); owned.push('c_' + chPick); store.set('owned', owned); toast(CHARS[chPick][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); return;
   }
-  myChar = chPick; store.set('char', myChar); sfx('win'); toast(CHARS[myChar][0] + ' équipé !'); openPage('lobby');
+  myChar = chPick; store.set('char', myChar); sfx('win'); toast(CHARS[myChar][0] + ' équipé !'); refreshLobby(); buildGrid();
 });
 $('tabChars').addEventListener('click', () => setTab('chars'));
 $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
+$('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
+$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
+
 $('bQuest').addEventListener('click', openQuests);
 $('bGift').addEventListener('click', openDaily);
 // aperçu d'emote au-dessus du perso du Casier
@@ -2140,8 +2177,45 @@ function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).class
   for (let i = 0; i < 6; i++) $('shG' + i).classList.toggle('hide', t !== 'gems');
   if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; } }
 $('shMOffers').addEventListener('click', () => { sfx('tap'); shopTab('offers'); }); $('shMGems').addEventListener('click', () => { sfx('tap'); shopTab('gems'); }); $('shMGift').addEventListener('click', () => { sfx('tap'); shopTab('gift'); });
-const GEMPACKS = [[10, 600], [25, 1400], [60, 3200], [120, 6000], [250, 12000], [500, 23000]];
-GEMPACKS.forEach(([g, c], i) => $('shG' + i).querySelector('button').addEventListener('click', () => { if (coins < c) { toast('Il te manque ' + (c - coins).toLocaleString('fr-FR') + ' pièces'); sfx('tap'); return; } coins -= c; gems += g; store.set('coins', coins); store.set('gems', gems); refreshLobby(); sfx('win'); buzz(40); toast('+' + g + ' gemmes !'); }));
+const GEMPACKS = [
+  { sku: 'gems_250', gems: 250, eur: '1,99' },
+  { sku: 'gems_800', gems: 800, eur: '4,99' },
+  { sku: 'gems_1600', gems: 1600, eur: '7,99' },
+  { sku: 'gems_3500', gems: 3500, eur: '14,99' },
+  { sku: 'gems_7500', gems: 7500, eur: '29,99' },
+  { sku: 'gems_16000', gems: 16000, eur: '59,99' }
+];
+const Billing = {
+  buy(sku) {
+    if (window.AndroidBilling && typeof window.AndroidBilling.purchase === 'function') {
+      window.AndroidBilling.purchase(sku);
+      return;
+    }
+    Billing.needApp();
+  },
+  needApp() {
+    const w = $('paywall'); if (!w) { toast('Achat disponible dans l\'appli Android'); return; }
+    w.classList.remove('hide');
+  },
+  close() { const w = $('paywall'); if (w) w.classList.add('hide'); },
+  fulfill(sku) {
+    if (sku === 'pass_premium') {
+      const p = passW(); if (p.prem) return;
+      p.prem = true; store.set('pw', p); toast('Passe Premium débloqué !'); sfx('win'); buzz(60); refreshLobby(); if (UI.cur === 'pass') renderPass(); return;
+    }
+    const pack = GEMPACKS.find(x => x.sku === sku);
+    if (!pack) return;
+    gems += pack.gems; store.set('gems', gems); refreshLobby(); sfx('win'); buzz(40); toast('+' + pack.gems.toLocaleString('fr-FR') + ' gemmes !');
+  }
+};
+window.onZakiPurchase = res => {
+  const sku = typeof res === 'string' ? res : res && res.sku;
+  const ok = typeof res === 'string' || !res || res.ok !== false;
+  if (ok && sku) Billing.fulfill(sku);
+};
+window.onZakiPurchaseError = () => { toast('Achat annulé'); };
+GEMPACKS.forEach((pack, i) => { const b = $('shGb' + i) || ($('shG' + i) && $('shG' + i).querySelector('button')); if (b) b.addEventListener('click', () => { sfx('tap'); Billing.buy(pack.sku); }); });
+if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing.close(); });
 $('shGoQ').addEventListener('click', () => openQuests());
 $('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 50; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+50 pièces !'); });
 /* ---- fenêtre générique ---- */
