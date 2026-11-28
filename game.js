@@ -1192,7 +1192,7 @@ function showEmote(r, e) {
 function myEmote(k) {
   const id = myEmotes[k], e = EMOTES.find(x => x.id === id); if (!e || !me) return;
   showEmote(me, e.e); show('emoWheel', false);
-  if (NET.role === 'host') netSend({ t: 'emo', i: runners.indexOf(me), e: e.e }); else if (NET.role === 'guest') netSend({ t: 'emo', e: e.e });
+  if (NET.role === 'host') netSend({ t: 'emo', i: runners.indexOf(me), e: e.e }); else if (NET.role === 'guest') netSend({ t: 'emo', id: NET.id, e: e.e });
 }
 function emoUpdate(dt) {
   for (const r of runners) {
@@ -1204,7 +1204,7 @@ function emoUpdate(dt) {
 }
 /* ---- traînées derrière le perso ---- */
 const trailPool = []; let trailT = 0;
-function trailOf(r) { const id = r === me ? myTrail : (NET.role === 'host' && r.remote) ? NET.peerTrail : (NET.role === 'guest' && r === runners[0]) ? NET.hostTrail : null; return id && id !== 'none' ? TRAILS.find(t => t.id === id) : null; }
+function trailOf(r) { const id = r === me ? myTrail : (NET.role === 'host' && r.peer) ? r.peer.tr : (NET.role === 'guest' && NET.trs) ? NET.trs[runners.indexOf(r)] : null; return id && id !== 'none' ? TRAILS.find(t => t.id === id) : null; }
 const trailGeo = {}; // vraie forme de chaque traînée : étoile, cœur, flocon, flamme, bulle
 function trailShape(id) {
   if (trailGeo[id]) return trailGeo[id];
@@ -1605,7 +1605,7 @@ function doPunch(r) {
     if (d > 1.9 || d < 0.01 || Math.abs(o.pos.y - r.pos.y) > 1.2) continue;
     if ((dx * fx + dz * fz) / d < 0.45) continue;
     o.vel.set(dx / d * 11, 5, dz / d * 11); o.stun = 0.75; o.grounded = false; o.inv = 0.3;
-    if (o.remote && NET.role === 'host') netSend({ t: 'kb', vx: Math.round(dx / d * 1100) / 100, vy: 5, vz: Math.round(dz / d * 1100) / 100 });
+    if (o.remote && NET.role === 'host') netSend({ t: 'kb', to: o.peer && o.peer.id, vx: Math.round(dx / d * 1100) / 100, vy: 5, vz: Math.round(dz / d * 1100) / 100 });
   }
 }
 
@@ -1688,7 +1688,7 @@ function step(r, inp, dt) {
   const g = groundAt(r.pos.x, r.pos.z, r.pos.y);
   if (g && r.vel.y <= 0 && r.pos.y <= g.top + 0.02 && r.pos.y >= g.top - 0.8) {
     r.pos.y = g.top; r.gp = g;
-    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; } else { r.vel.y = 0; r.grounded = true; }
+    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; } // rebond = comme un saut : un appui en l'air lance le plongeon else { r.vel.y = 0; r.grounded = true; }
     if (g.hex && !g.disc && g.t < 0) g.t = 2.5;
   } else r.grounded = false;
   r.airT = r.grounded ? 0 : (r.airT || 0) + dt; if (r.grounded) { r.jumped = false; r.taps = 0; if (r.slam) { r.slam = false; r.dive = 0; burst(r.pos.x, r.pos.y + 0.2, r.pos.z, 12); if (r === me) buzz(25); } }
@@ -1890,6 +1890,7 @@ function openPage(id) {
   if (id === 'online') netStatus($('onStatus').textContent);
 }
 function enterLobby() {
+  if (NET.role === 'host') NET.inGame = false;
   if (crown && crown.head && crown.g.parent) crown.g.parent.remove(crown.g);
   if (window.__pendingReload) { location.reload(); return; }
   state = 'lobby'; tour = false; stopConfetti();
@@ -1917,6 +1918,11 @@ const TRAILS = [
 ];
 let tab = 'chars', emPick = null, trPick = null;
 let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owned = store.get('owned', []), myTrail = store.get('trail', 'none');
+// persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
+const CHAR_PRICE = { 'Commun': 0, 'Rare': 150, 'Épique': 300, 'Légendaire': 500, 'Noël': 250, 'Premium': 800 };
+const charCost = i => CHAR_PRICE[CHARS[i][3]] || 0;
+const hasChar = i => !charCost(i) || owned.includes('c_' + i);
+if (!hasChar(myChar)) { owned.push('c_' + myChar); store.set('owned', owned); }
 const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.includes('e_' + e.id);
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
 function setTab(t) {
@@ -1952,11 +1958,13 @@ function buildGrid() {
     const im = document.createElement('img'); im.src = thumb(i); im.alt = '';
     const n = document.createElement('b'); n.textContent = c[0];
     b.append(im, n); b.setAttribute('aria-label', c[0]);
+    if (!hasChar(i)) { b.classList.add('locked'); const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒 ' + charCost(i) + ' 🪙'; b.appendChild(lk); }
     b.addEventListener('click', () => { chPick = i; buildGrid(); setShow([[i, 0]]); sfx('tap'); });
     g.appendChild(b);
   });
   g.scrollTop = keep;
   $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = CHARS[chPick][3];
+  $('charsOkTxt').textContent = hasChar(chPick) ? 'Équiper' : 'Acheter ' + charCost(chPick) + ' 🪙';
 }
 const MAP_ORDER = ['toboggan', 'marteaux', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
@@ -2003,6 +2011,11 @@ $('charsOk').addEventListener('click', () => {
       owned.push('t_' + t.id); store.set('owned', owned); toast('Traînée ' + t.n + ' achetée !'); sfx('win'); refreshLobby(); buildGrid(); return;
     }
     myTrail = t.id; store.set('trail', myTrail); toast(t.n + ' équipée !'); sfx('win'); buildGrid(); return;
+  }
+  if (!hasChar(chPick)) {
+    const cost = charCost(chPick);
+    if (coins < cost) { toast('Il te manque ' + (cost - coins) + ' pièces'); sfx('tap'); return; }
+    coins -= cost; store.set('coins', coins); owned.push('c_' + chPick); store.set('owned', owned); toast(CHARS[chPick][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); return;
   }
   myChar = chPick; store.set('char', myChar); sfx('win'); toast(CHARS[myChar][0] + ' équipé !'); openPage('lobby');
 });
@@ -2085,7 +2098,7 @@ function goFull() {
   if (fsTried) return; fsTried = true;
   try { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (f && !document.fullscreenElement) { const p = f.call(d); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (_) { } }).catch(() => { }); } } catch (_) { }
 }
-$('bPlay').addEventListener('click', () => { sfx('tap'); if (NET.role === 'guest') { openPage('online'); return; } UI.open(null); startGame(true); });
+$('bPlay').addEventListener('click', () => { sfx('tap'); if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
 /* ---- réglages ---- */
 function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } }
 function applyBtn() { const z = 0.75 + SET.btn / 100 * 0.6; ['joy', 'bJump', 'bPunch', 'bEmo'].forEach(id => { $(id).style.zoom = z; }); }
@@ -2142,21 +2155,28 @@ function nextKey() {
   const pool = MAP_ORDER.filter(k => !played.includes(k));
   return pool[(Math.random() * pool.length) | 0];
 }
-function roulette(key, ri, cb, title) {
-  const S = $('roulS'); S.textContent = ''; S.style.transition = 'none'; S.style.transform = 'translateX(0)';
+function roulette(key, ri, cb, title) { // globe 3D des maps : il tourne, ralentit, s'arrête, la map choisie sort et grandit
+  const S = $('roulS'), W = $('roul'); S.textContent = ''; S.className = 'rglobe'; S.style.transition = 'none'; S.style.transform = 'rotateX(-8deg) rotateY(0deg)';
+  const old = W.querySelector('.rbig'); if (old) old.remove();
   $('roulT').textContent = title || (ri >= 2 ? 'FINALE !' : 'MANCHE ' + (ri + 1));
   $('roulN').textContent = '';
-  const keys = MAP_ORDER.slice(), seq = [];
-  for (let i = 0; i < 14; i++) seq.push(keys[(Math.random() * keys.length) | 0]);
-  seq.push(key); seq.push(keys[(Math.random() * keys.length) | 0]); seq.push(keys[0]);
-  const cards = seq.map(k => { const c = document.createElement('div'); c.className = 'rc'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[k].img; const b = document.createElement('b'); b.textContent = MAPS[k].name; c.append(im, b); S.appendChild(c); return c; });
+  const keys = MAP_ORDER.slice(); if (!keys.includes(key)) keys.push(key);
+  const n = keys.length, step = 360 / n, ti = keys.indexOf(key);
+  const wn = S.parentNode, ob = wn.querySelector('.rball'); if (ob) ob.remove();
+  const ball = document.createElement('div'); ball.className = 'rball'; wn.insertBefore(ball, S);
+  const cards = keys.map((k, i) => { const c = document.createElement('div'); c.className = 'rc'; c.style.transform = 'rotateY(' + (i * step) + 'deg) translateZ(var(--gr))'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[k].img; const b = document.createElement('b'); b.textContent = MAPS[k].name; c.append(im, b); S.appendChild(c); return c; });
   show('roul', true);
   setTimeout(() => {
-    const c = cards[14], off = c.offsetLeft + c.offsetWidth / 2;
-    S.style.transform = 'translateX(0)'; void S.offsetWidth;
-    S.style.transition = 'transform 2.6s cubic-bezier(.12,.75,.18,1)'; S.style.transform = 'translateX(' + (-off) + 'px)';
-    let tk = 0; const tick = setInterval(() => { if (++tk > 18) clearInterval(tick); else sfx('tap'); }, 140);
-    autoT = setTimeout(() => { c.classList.add('win'); $('roulN').textContent = MAPS[key].name; sfx('win'); buzz(40); autoT = setTimeout(() => fadeTo(() => { show('roul', false); cb(); }), 1100); }, 2700);
+    void S.offsetWidth;
+    S.style.transition = 'transform 3.2s cubic-bezier(.12,.75,.18,1)'; S.style.transform = 'rotateX(-8deg) rotateY(' + (-(ti * step) - 1080) + 'deg)';
+    let tk = 0; const tick = setInterval(() => { if (++tk > 20) clearInterval(tick); else sfx('tap'); }, 150);
+    autoT = setTimeout(() => {
+      const c = cards[ti]; c.classList.add('win'); sfx('win'); buzz(40);
+      const big = document.createElement('div'); big.className = 'rbig'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[key].img; const nb = document.createElement('b'); nb.textContent = MAPS[key].name; big.append(im, nb); W.appendChild(big);
+      requestAnimationFrame(() => big.classList.add('on')); setTimeout(() => big.classList.add('on'), 30);
+      $('roulN').textContent = MAPS[key].name;
+      autoT = setTimeout(() => fadeTo(() => { show('roul', false); big.remove(); cb(); }), 1500);
+    }, 3300);
   }, 40);
 }
 let nextPassed = null;
@@ -2180,13 +2200,13 @@ async function startGame(isTour, key) {
   if (!timeLeftOk()) { openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0;
-  const two = NET.role === 'host' && NET.peerCi != null;
-  const base = two ? [myChar, NET.peerCi] : [myChar];
+  const two = NET.role === 'host' && NET.peers.length > 0;
+  const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
   const others = CHARS.map((_, i) => i).filter(i => !base.includes(i)).sort(() => Math.random() - 0.5).slice(0, 16 - base.length);
   const ids = base.concat(others);
-  if (two) netSend({ t: 'start', ids, tour: isTour });
+  if (two) { NET.inGame = true; netSend({ t: 'start', ids, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)) }); }
   await prepRunners(ids, 0);
-  if (two) { runners[1].canPunch = !!NET.peerPunch; runners[1].bot = false; runners[1].remote = true; runners[1].name = 'Joueur 2 (' + CHARS[ids[1]][0] + ')'; }
+  if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; r.canPunch = !!p.pu; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
   const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
     if (two) netSend({ t: 'roul', key: k0, ri: 0 });
@@ -2213,7 +2233,7 @@ function setupRound(key) {
   const n = field.length;
   // tournoi : 16 -> 10 qualifiés -> 6 en finale -> 1 gagnant ; partie rapide : la moitié
   target = FINAL ? 1 : tour ? (roundIdx === 0 ? Math.min(10, n - 1) : Math.min(6, n - 1)) : Math.max(1, Math.ceil(n / 2));
-  qual = []; winner = null; clock = MAP.time; outList = []; NET.rst = null;
+  qual = []; winner = null; clock = MAP.time; outList = []; NET.peers.forEach(p => { p.rst = null; });
   for (const r of runners) { r.mesh.visible = field.includes(r); r.out = !field.includes(r); }
   camYaw = 0; camPitch = 0;
   const slots = field.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -2349,9 +2369,9 @@ function showResult(passed, last) {
   state = 'result';
   const won = passed.includes(me);
   let gain = 0;
-  if (won) gain = FINAL ? 100 : 20;
+  if (won) gain = FINAL ? 25 : 5; // gains réduits : débloquer prend du temps
   coins += gain; store.set('coins', coins);
-  const xpGain = 10 + (won ? (FINAL ? 60 : 25) : 0); xp += xpGain; store.set('xp', xp);
+  const xpGain = 2 + (won ? (FINAL ? 7 : 3) : 0); xp += xpGain; store.set('xp', xp);
   if (won && FINAL) { crowns++; store.set('crowns', crowns); }
 
   const list = $('resList'); list.textContent = '';
@@ -2456,14 +2476,15 @@ function fadeTo(cb) {
 }
 
 /* ---------- En ligne (2 joueurs, relais public) ---------- */
-const NET = { role: 'solo', code: '', client: null, base: '', peerCi: null, rin: { x: 0, z: 0, j: 0, d: 0, p: 0 }, seen: { j: 0, d: 0, p: 0 }, out: { j: 0, d: 0, p: 0 }, sendT: 0, snap: null, hostCi: null, joined: false, pendingRound: null, busy: false };
+const NET = { id: Math.random().toString(36).slice(2, 10), peers: [], inGame: false, mmGame: false, trs: null, lob: null, role: 'solo', code: '', client: null, base: '', peerCi: null, rin: { x: 0, z: 0, j: 0, d: 0, p: 0 }, seen: { j: 0, d: 0, p: 0 }, out: { j: 0, d: 0, p: 0 }, sendT: 0, snap: null, hostCi: null, joined: false, pendingRound: null, busy: false };
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 function netStatus(t) { $('onStatus').textContent = t || 'Crée un salon ou tape le code de ton ami'; const c = $('onCode'); if (!NET.code) c.textContent = ''; c.classList.toggle('empty', !NET.code); c.dataset.hint = 'Appuie sur CRÉER'; }
 function netSend(o) { if (!NET.client || !NET.client.connected) return; try { NET.client.publish(NET.base + (NET.role === 'host' ? 'h' : 'g'), JSON.stringify(o)); } catch (e) { } }
-function netConnect(onReady) {
+function netConnect(onReady, opt) {
+  opt = opt || {};
   if (typeof mqtt === 'undefined') { netStatus('Le module en ligne ne s\'est pas chargé. Recharge la page.'); return; }
   let i = 0, ready = false;
-  const fail = () => { i++; if (i < BROKERS.length) tryOne(); else netStatus('Connexion impossible. Vérifie Internet et réessaie.'); };
+  const fail = () => { i++; if (i < BROKERS.length) tryOne(); else if (opt.fail) opt.fail(); else netStatus('Connexion impossible. Vérifie Internet et réessaie.'); };
   const tryOne = () => {
     let c = null;
     try { c = mqtt.connect(BROKERS[i], { clientId: 'zaki_' + Math.random().toString(36).slice(2, 10), connectTimeout: 7000, reconnectPeriod: 2000, clean: true, keepalive: 30 }); } catch (e) { c = null; }
@@ -2471,16 +2492,16 @@ function netConnect(onReady) {
     const timer = setTimeout(() => { if (!ready) { try { c.end(true); } catch (e) { } fail(); } }, 8000);
     c.on('connect', () => {
       clearTimeout(timer);
-      c.subscribe(NET.base + (NET.role === 'host' ? 'g' : 'h'));
-      if (!ready) { ready = true; NET.client = c; onReady(); }
+      c.subscribe(opt.sub || NET.base + (NET.role === 'host' ? 'g' : 'h'));
+      if (!ready) { ready = true; if (!opt.sub) NET.client = c; onReady(c); }
     });
-    c.on('message', (t, m) => { let o; try { o = JSON.parse(m.toString()); } catch (e) { return; } onNet(o); });
+    c.on('message', (t, m) => { let o; try { o = JSON.parse(m.toString()); } catch (e) { return; } (opt.msg || onNet)(o); });
     c.on('offline', () => { if (ready) toast('Connexion perdue…'); });
     c.on('error', () => { });
   };
   tryOne();
 }
-function netLeave() { try { if (NET.client) NET.client.end(true); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peerCi: null, code: '', joined: false, snap: null, pendingRound: null }); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); }
+function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, snap: null, pendingRound: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); }
 function newCode() { const L = 'ABCDEFGHJKMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[(Math.random() * L.length) | 0]; return c; }
 $('onClose').addEventListener('click', () => openPage('lobby'));
 $('onCreate').addEventListener('click', () => {
@@ -2495,22 +2516,108 @@ $('onJoin').addEventListener('click', () => {
   $('onCode').textContent = code; netStatus('Connexion…');
   netConnect(() => {
     netStatus('Recherche du salon…');
-    const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', ci: myChar, pu: hasPunch ? 1 : 0, tr: myTrail }); setTimeout(knock, 2000); };
+    const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, pu: hasPunch ? 1 : 0, tr: myTrail }); setTimeout(knock, 2000); };
     knock();
   });
 });
 $('onStart').addEventListener('click', () => { UI.open(null); startGame(true); });
+// salon : jusqu'à 8 joueurs (l'hôte + 7 amis), chacun avec un perso différent
+function hostJoin(o, P) {
+  const id = o.id || 'old';
+  if (!P) {
+    if (NET.inGame || NET.peers.length >= 7) { netSend({ t: 'full', to: id }); return; }
+    const used = [myChar].concat(NET.peers.map(p => p.ci));
+    let ci = o.ci | 0; if (!CHARS[ci] || used.includes(ci)) ci = CHARS.findIndex((_, i) => !used.includes(i));
+    P = { id, ci, pu: !!o.pu, tr: o.tr || 'none', rst: null, seen: { p: 0 } }; NET.peers.push(P);
+    toast(CHARS[ci][0] + ' est là !'); sfx('tap');
+  }
+  netSend({ t: 'welcome', to: id, ci: myChar, tr: myTrail });
+  hostLobby();
+  if (NET.onPeer) NET.onPeer();
+}
+function hostLobby() {
+  const l = [[myChar, 'Hôte']].concat(NET.peers.map((p, k) => [p.ci, 'Joueur ' + (k + 2)]));
+  netSend({ t: 'lob', l }); netList(l);
+  const n = NET.peers.length; netStatus(n ? n + 1 + ' joueurs dans le salon ✔' : 'Donne ce code à tes amis ✔'); show('onStart', n > 0); show('onQuick', n > 0);
+}
+function netList(l) {
+  const el = $('onList'); if (!el) return; el.textContent = '';
+  (l || []).forEach(([ci, nm]) => { const c = CHARS[ci]; if (!c) return; const s = document.createElement('span'); const im = document.createElement('img'); im.src = thumb(ci); im.alt = ''; s.append(im, document.createTextNode(nm === 'Hôte' ? '👑 ' + c[0] : c[0])); el.appendChild(s); });
+}
+/* ---- Jouer : recherche de vrais joueurs en ligne (file publique), complétée par des bots ---- */
+const MMQ = 'zakigame7/mm/q', MM_WAIT = 9000;
+function mmUI(txt) {
+  const M = NET.mm; if (!M) return;
+  const n = 1 + Object.keys(M.peers).length, left = Math.max(0, Math.ceil((M.t0 + MM_WAIT - Date.now()) / 1000));
+  $('mmN').textContent = Math.min(8, n) + ' / 8'; $('mmT').textContent = txt || (left > 0 ? 'Départ dans ' + left + ' s' : 'Lancement…');
+  const d = $('mmDots'); d.textContent = '';
+  for (let i = 0; i < 8; i++) { const s = document.createElement('i'); if (i < n) s.className = 'on'; d.appendChild(s); }
+}
+function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterval(M.iv); try { if (M.c) { M.c.publish(MMQ, JSON.stringify({ t: 'bye', id: NET.id })); M.c.end(); } } catch (e) { } }
+function mmSolo() { mmStop(); show('mm', false); UI.open(null); startGame(true); }
+function mmStart() {
+  mmStop(); netLeave();
+  const M = NET.mm = { peers: {}, t0: Date.now(), c: null, iv: 0 };
+  show('mm', true); mmUI('Recherche de joueurs…');
+  if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
+  const tick = () => {
+    if (NET.mm !== M) return; const now = Date.now();
+    for (const id in M.peers) if (now - M.peers[id].seen > 3500) delete M.peers[id];
+    if (M.c) try { M.c.publish(MMQ, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
+    const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
+    mmUI();
+    // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
+    if (g[0].id === NET.id && (now - M.t0 >= MM_WAIT || g.length >= 8)) {
+      if (g.length < 2) { mmSolo(); return; }
+      const code = newCode(), ids = g.slice(1, 8).map(x => x.id);
+      try { M.c.publish(MMQ, JSON.stringify({ t: 'go', id: NET.id, code, ids })); } catch (e) { }
+      mmHost(code, ids.length); return;
+    }
+    if (now - M.t0 > MM_WAIT + 12000) mmSolo(); // personne n'a lancé : on joue avec des bots
+  };
+  netConnect(c => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; tick(); }, {
+    sub: MMQ, fail: () => { if (NET.mm === M) mmSolo(); },
+    msg: o => {
+      if (NET.mm !== M || !o || o.id === NET.id) return;
+      if (o.t === 'hey' && typeof o.ts === 'number') M.peers[o.id] = { ts: o.ts, seen: Date.now() };
+      else if (o.t === 'bye') delete M.peers[o.id];
+      else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) mmJoin(o.code);
+      else if (o.t === 'go' && Array.isArray(o.ids)) { delete M.peers[o.id]; o.ids.forEach(id => delete M.peers[id]); }
+    }
+  });
+  M.iv = setInterval(tick, 1000);
+}
+function mmHost(code, expect) {
+  mmStop(); mmUI0('Partie trouvée ! Les joueurs arrivent…');
+  NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
+  let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; show('mm', false); UI.open(null); startGame(true); };
+  NET.onPeer = () => { if (NET.peers.length >= expect) setTimeout(launch, 600); };
+  netConnect(() => setTimeout(launch, 5000), { fail: () => { NET.role = 'solo'; launch(); } });
+}
+function mmJoin(code) {
+  mmStop(); mmUI0('Partie trouvée ! Connexion…');
+  NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
+  const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, pu: hasPunch ? 1 : 0, tr: myTrail }); setTimeout(knock, 1500); };
+  netConnect(knock, { fail: () => { netLeave(); mmSolo(); } });
+  setTimeout(() => { if (NET.role === 'guest' && NET.code === code && !NET.busy && !runners.length) { netLeave(); mmSolo(); } }, 14000);
+}
+function mmUI0(t) { $('mmT').textContent = t; }
+$('mmCancel').addEventListener('click', () => { sfx('tap'); mmStop(); netLeave(); show('mm', false); });
 $('onQuick').addEventListener('click', () => openPage('maps'));
 function onNet(o) {
   if (NET.role === 'host') {
-    if (o.t === 'emo') { const r = runners.find(x => x.remote); if (r) showEmote(r, o.e); }
-    if (o.t === 'join') { NET.peerPunch = !!o.pu; NET.peerTrail = o.tr || 'none'; NET.peerCi = o.ci === myChar ? (myChar === 19 ? 18 : 19) : o.ci; netSend({ t: 'welcome', ci: myChar, tr: myTrail }); netStatus(CHARS[NET.peerCi][0] + ' est là !'); show('onStart', true); show('onQuick', true); }
-    else if (o.t === 'in') NET.rin = o;
-    else if (o.t === 'me') NET.rst = o;
+    const P = NET.peers.find(p => p.id === (o.id || 'old'));
+    if (o.t === 'emo') { const r = P && runners.find(x => x.peer === P); if (r) { showEmote(r, o.e); netSend({ t: 'emo', i: runners.indexOf(r), e: o.e }); } }
+    if (o.t === 'join') hostJoin(o, P);
+    else if (o.t === 'bye' && P && !NET.inGame) { NET.peers = NET.peers.filter(p => p !== P); hostLobby(); }
+    else if (o.t === 'me' && P) P.rst = o;
     return;
   }
   if (NET.role !== 'guest') return;
-  if (o.t === 'emo' && runners[o.i]) showEmote(runners[o.i], o.e);
+  if (o.to && o.to !== NET.id) return; // message pour un autre joueur du salon
+  if (o.t === 'emo' && runners[o.i] && runners[o.i] !== me) showEmote(runners[o.i], o.e);
+  if (o.t === 'lob') { NET.lob = o.l; netList(o.l); }
+  if (o.t === 'full') { netStatus('Salon plein (8 joueurs max)'); return; }
   if (o.t === 'welcome') { NET.hostCi = o.ci; NET.hostTrail = o.tr || 'none'; if (!NET.joined) { NET.joined = true; netStatus('Connecté ! Attends le lancement…'); } }
   else if (o.t === 'start') guestStart(o);
   else if (o.t === 'roul') { roundIdx = o.ri; fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
@@ -2522,12 +2629,14 @@ function onNet(o) {
   else if (o.t === 'home') { enterLobby(); show('online', true); netStatus('L\'hôte prépare la suite…'); }
 }
 async function guestStart(o) {
-  NET.joined = true; NET.busy = true; tour = o.tour;
+  const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
+  NET.joined = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; show('mm', false);
   show('online', false); show('lobby', false); show('result', false); show('intro', false); show('loading', true);
   let done = 0; $('loadBar').style.width = '0%';
   await Promise.all(o.ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / o.ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + o.ids.length; })));
-  await prepRunners(o.ids, 1);
+  await prepRunners(o.ids, idx);
   runners[0].name = 'Hôte (' + CHARS[o.ids[0]][0] + ')';
+  if (o.sl) o.sl.forEach((id, k) => { if (k + 1 !== idx) runners[k + 1].name = 'Joueur ' + (k + 2) + ' (' + CHARS[o.ids[k + 1]][0] + ')'; });
   NET.busy = false;
   if (NET.pendingRound) { const r = NET.pendingRound; NET.pendingRound = null; guestRound(r); }
 }
@@ -2562,8 +2671,8 @@ function hostSend(dt) {
 }
 /* ---- en ligne : chaque téléphone calcule son propre perso (zéro latence), l'hôte gère le reste ---- */
 function remoteApply(r, dt) {
-  const s = NET.rst; if (!s || r.out) return;
-  if (s.p !== NET.seen.p) { NET.seen.p = s.p; doPunch(r); }
+  const P = r.peer, s = P && P.rst; if (!s || r.out) return;
+  if (s.p !== P.seen.p) { P.seen.p = s.p; doPunch(r); }
   const far = Math.hypot(s.x - r.pos.x, s.y - r.pos.y, s.z - r.pos.z) > 4, k = far ? 1 : 1 - Math.exp(-18 * dt);
   r.pos.x += (s.x - r.pos.x) * k; r.pos.y += (s.y - r.pos.y) * k; r.pos.z += (s.z - r.pos.z) * k;
   r.vel.set(s.vx, s.vy, s.vz); r.yaw = lerpAngle(r.yaw, s.yw, k);
@@ -2764,5 +2873,5 @@ window.__zaki = { maskGen, voidScan(z0, z1) {
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; }, flyT: () => FLY && FLY.t, elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; } };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; } };
 }

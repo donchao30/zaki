@@ -68,6 +68,7 @@ const UI = (() => {
   const inp = put('online', 'input', 'codein', [762, 322, 1108, 394], 'onInput');
   Object.assign(inp, { maxLength: 4, placeholder: 'CODE', autocomplete: 'off' }); inp.setAttribute('autocapitalize', 'characters'); inp.setAttribute('aria-label', 'Code du salon');
   put('online', 'button', 'hs', [765, 455, 1108, 562], 'onJoin').setAttribute('aria-label', 'Rejoindre');
+  put('online', 'div', 'onlist', [140, 572, 1204, 628], 'onList');
   const bar = put('online', 'div', 'onbar', [334, 632, 1022, 718], 'onBar');
   bar.innerHTML = '<p id="onStatus">Crée un salon ou tape le code de ton ami</p><button class="minibtn hide" id="onStart">Tournoi</button><button class="minibtn ghost hide" id="onQuick">1 manche</button>';
   // ---------- Boutique
