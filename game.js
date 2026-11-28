@@ -1837,52 +1837,7 @@ function setShow(list) {
   });
 }
 
-/* ---------- Accueil : vraie scène 3D (îles flottantes, nuages, persos du jeu) à la place de l'image ---------- */
-let lob3d = null;
-function lobBuild() {
-  const g = new T.Group(); lob3d = { g, clouds: [], bobs: [], chars: [], t0: 0 };
-  const M = (c, e) => new T.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
-  const add = (m, o, x, y, z) => { m.position.set(x || 0, y || 0, z || 0); o.add(m); return m; };
-  const island = (x, y, r, top, side, tilt) => { // origine = centre du dessus de l'île
-    const o = new T.Group(); o.position.set(x, -y, 0); o.rotation.x = tilt || 0.42;
-    add(new T.Mesh(new T.CylinderGeometry(r, r, 24, 30), M(top)), o, 0, -12, 0);
-    add(new T.Mesh(new T.TorusGeometry(r, 6, 8, 36), M(0xffffff, 0x333333)), o, 0, 0, 0).rotation.x = Math.PI / 2;
-    const cone = add(new T.Mesh(new T.ConeGeometry(r * 0.98, r * 0.95, 24), M(side)), o, 0, -24 - r * 0.475, 0); cone.rotation.x = Math.PI;
-    for (let i = 0; i < 7; i++) { const a = i * 2.4 + x, d = r * (0.45 + 0.4 * ((i * 37) % 10) / 10); add(new T.Mesh(new T.SphereGeometry(5 + (i % 3) * 2, 8, 6), M([0xff5fa8, 0xffe14d, 0xffffff][i % 3], 0x222222)), o, Math.cos(a) * d, 5, Math.sin(a) * d); }
-    g.add(o); lob3d.bobs.push({ o, y: -y, ph: x * 0.01, amp: 7 }); return o;
-  };
-  // grande scène centrale (où se tient ton perso)
-  const m = island(657, 560, 215, 0xff6fbf, 0x7b3fe4, 0.42);
-  add(new T.Mesh(new T.TorusGeometry(150, 5, 8, 36), M(0xffffff, 0x555555)), m, 0, 1, 0).rotation.x = Math.PI / 2;
-  lob3d.lights = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, l = add(new T.Mesh(new T.SphereGeometry(8, 8, 6), new T.MeshBasicMaterial({ color: 0xffe14d })), m, Math.cos(a) * 215, 2, Math.sin(a) * 215); lob3d.lights.push(l); }
-  // petites îles avec d'autres persos du jeu
-  [[355, 520, 92, 0x6fd14a, 0x9b5a3a, 3, 0.5, 175], [985, 500, 100, 0x5fd8ff, 0x3b6fd0, 14, -0.5, 185], [1215, 462, 64, 0xffd23f, 0xd08a2a, 11, -0.5, 125], [925, 290, 62, 0xb26cff, 0x6a3fe0, 8, -0.4, 120]].forEach(([x, y, r, c1, c2, ci, ry, h]) => {
-    island(x, y, r, c1, c2, 0.42);
-    cloneLook(ci).then(l => { if (!l || !lob3d) return; l.scale.setScalar(h / 1.35); l.position.set(x, -y + 6, 28); l.rotation.y = ry; g.add(l); lob3d.chars.push({ l, ph: x * 0.013, base: -y + 6, h }); });
-  });
-  // nuages qui dérivent
-  [[120, 120, 1.0, 5], [820, 90, 0.8, 4], [1230, 210, 1.1, 7], [520, 40, 0.7, 3.5], [60, 700, 1.3, 6], [1000, 690, 1.2, 5], [700, 720, 1.5, 4]].forEach(([x, y, sc, sp], k) => {
-    const c = new T.Group(); [[0, 0, 56], [58, 12, 44], [-56, 14, 40], [28, 22, 38], [-24, 26, 34]].forEach(([dx, dy, r]) => { const s = add(new T.Mesh(new T.SphereGeometry(r, 12, 8), M(0xffffff, 0x8899aa)), c, dx, -dy, 0); s.scale.y = 0.78; });
-    c.position.set(x, -y, k > 3 ? 70 : -140); c.scale.setScalar(sc); g.add(c); lob3d.clouds.push({ c, sp });
-  });
-  // soleil
-  add(new T.Mesh(new T.SphereGeometry(62, 20, 14), new T.MeshBasicMaterial({ color: 0xfff2a0 })), g, 1215, -105, -260);
-  add(new T.Mesh(new T.SphereGeometry(105, 20, 14), new T.MeshBasicMaterial({ color: 0xfff7c8, transparent: true, opacity: 0.35 })), g, 1215, -105, -270);
-  showScene.add(g);
-}
-function lobUpdate(dt) {
-  if (!lob3d) lobBuild();
-  const L = lob3d, [ox, oy, sc] = UI.toScreen('lobby', 0, 0), W = host.clientWidth || 1, H = host.clientHeight || 1, k = 2 * 10 * Math.tan(15 * Math.PI / 180) / H;
-  L.g.visible = true; L.g.scale.setScalar(sc * k); L.g.position.set((ox - W / 2) * k, -(oy - H / 2) * k, 0);
-  L.t0 += dt;
-  for (const b of L.bobs) b.o.position.y = b.y + Math.sin(L.t0 * 1.2 + b.ph) * b.amp;
-  for (const c of L.clouds) { c.c.position.x += c.sp * dt * 3; if (c.c.position.x > 1560) c.c.position.x = -240; }
-  for (const o of L.chars) { const j = Math.abs(Math.sin(L.t0 * 2.2 + o.ph)); o.l.position.y = o.base + j * o.h * 0.07 + Math.sin(L.t0 * 1.2 + o.ph) * 7; animLook(o.l, L.t0 * 4 + o.ph, 0.35); }
-  L.lights.forEach((l, i) => { l.material.color.setHex((Math.floor(L.t0 * 3) + i) % 2 ? 0xffe14d : 0x5fe8ff); });
-}
 function placeShow() {
-  if (lob3d) lob3d.g.visible = false;
-  if (UI.cur === 'lobby') lobUpdate(0.016);
   const A = UI.ANCHORS[UI.cur]; if (!A) return;
   const W = host.clientWidth || 1, H = host.clientHeight || 1, V = 2 * 10 * Math.tan(15 * Math.PI / 180), k = V / H;
   const vic = UI.cur === 'victory';
