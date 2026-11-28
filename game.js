@@ -1826,7 +1826,7 @@ let lobbyLook = null, podium = null, showLooks = [];
 const BUILD_VER = '20261129';
 const LOBBY_POS = [657, 548, 300];
 const PARTY_POS = [[657, 548, 260], [480, 565, 220], [830, 565, 220], [340, 575, 200], [970, 575, 200], [560, 500, 190], [750, 500, 190], [420, 500, 180]];
-const FLYERS = [2, 18, 3, 10, 14, 12, 16];
+const FLYERS = [2, 18, 3, 10, 14, 16];
 function salonLive() { return (NET.role === 'host' || NET.role === 'guest') && !!NET.code && !NET.inGame; }
 function partyMembers() {
   const l = NET.lob && NET.lob.length ? NET.lob : (NET.code ? [[myChar, NET.role === 'host' ? 'Hôte' : 'Toi']] : []);
@@ -1845,7 +1845,7 @@ function renderPartyTags(mems) {
     const t = document.createElement('div');
     t.className = 'ptag' + (m.host ? ' host' : '');
     t.innerHTML = (m.host ? '<i>👑</i>' : '') + '<b>' + (m.me ? 'Toi' : m.name) + '</b>';
-    const x = a[0], y = a[1] - a[2] * 0.72;
+    const x = a[0], y = a[1] - a[2] * 1.16;
     Object.assign(t.style, { left: (x / W * 100) + '%', top: (y / H * 100) + '%' });
     box.appendChild(t);
   });
@@ -1896,10 +1896,29 @@ let portalMesh = null;
 function showPortal(on) {
   if (on && !portalMesh) {
     const g = new T.Group();
-    const ring = new T.Mesh(new T.TorusGeometry(1.2, 0.12, 12, 40), new T.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.65, roughness: 0.28, emissive: 0xaa6600, emissiveIntensity: 0.45 }));
-    const disc = new T.Mesh(new T.CircleGeometry(1.08, 32), new T.MeshBasicMaterial({ color: 0x14c8ff, transparent: true, opacity: 0.88 }));
-    disc.position.z = -0.02;
-    g.add(disc, ring);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    const c = cv.getContext('2d');
+    const g1 = c.createRadialGradient(256, 256, 10, 256, 256, 256);
+    g1.addColorStop(0, '#ffffff'); g1.addColorStop(0.08, '#9cffff'); g1.addColorStop(0.22, '#1ad0ff');
+    g1.addColorStop(0.45, '#0a70ff'); g1.addColorStop(0.7, '#0638c8'); g1.addColorStop(0.9, '#021060'); g1.addColorStop(1, '#01061c');
+    c.fillStyle = g1; c.beginPath(); c.arc(256, 256, 256, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(200,255,255,.7)'; c.lineWidth = 9; c.lineCap = 'round';
+    for (let i = 0; i < 10; i++) {
+      c.beginPath();
+      for (let a = 0; a <= 42; a++) {
+        const t = a / 42, ang = t * Math.PI * 4.2 + i * 0.63, r = 20 + t * 230;
+        const x = 256 + Math.cos(ang) * r, y = 256 + Math.sin(ang) * r;
+        if (a === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    const tex = new T.CanvasTexture(cv); tex.needsUpdate = true;
+    const disc = new T.Mesh(new T.CircleGeometry(1.08, 48), new T.MeshBasicMaterial({ map: tex }));
+    const ring = new T.Mesh(new T.TorusGeometry(1.16, 0.14, 16, 56), new T.MeshStandardMaterial({ color: 0xffd24a, metalness: 0.75, roughness: 0.2, emissive: 0xcc8800, emissiveIntensity: 0.6 }));
+    const ring2 = new T.Mesh(new T.TorusGeometry(1.16, 0.05, 10, 56), new T.MeshBasicMaterial({ color: 0xfff6c0 }));
+    disc.position.z = -0.03; ring2.position.z = 0.03;
+    g.add(disc, ring, ring2);
+    g.userData.spin = disc;
     portalMesh = g; showScene.add(g);
   }
   if (portalMesh) portalMesh.visible = !!on;
@@ -1908,25 +1927,33 @@ function placeShow() {
   const W = host.clientWidth || 1, H = host.clientHeight || 1, V = 2 * 10 * Math.tan(15 * Math.PI / 180), k = V / H;
   if (UI.cur === 'online') {
     showPortal(true);
-    const [cx, cy, sc] = UI.toScreen('online', 672, 210);
+    const [cx, cy, sc] = UI.toScreen('online', 672, 290);
     if (portalMesh) {
-      portalMesh.position.set((cx - W / 2) * k, -(cy - H / 2) * k, -2);
-      portalMesh.scale.setScalar(155 * sc * k);
-      portalMesh.rotation.set(0.12, 0, time * 0.4);
+      portalMesh.position.set((cx - W / 2) * k, -(cy - H / 2) * k, -3);
+      portalMesh.scale.setScalar(250 * sc * k);
+      portalMesh.rotation.set(0.18, 0, 0);
+      const sp = portalMesh.userData.spin; if (sp) sp.rotation.z = -time * 0.7;
     }
-    const n = Math.max(1, showLooks.length);
+    const FLY_POS = [
+      [672, 348, 162],
+      [200, 240, 148],
+      [415, 250, 118],
+      [305, 400, 122],
+      [1148, 305, 150],
+      [825, 205, 100]
+    ];
     for (const o of showLooks) {
-      o.spin += 0.012;
-      const ang = o.spin + o.k * (Math.PI * 2 / n);
-      const rad = (190 + (o.k % 3) * 28) * sc;
-      const sx = cx + Math.cos(ang) * rad;
-      let sy = cy + Math.sin(ang) * rad * 0.42;
-      if (sy < cy - 70 * sc) sy = cy - 70 * sc;
-      o.look.position.set((sx - W / 2) * k, -(sy - H / 2) * k + Math.sin(time * 2.2 + o.k) * 0.12, Math.sin(ang) * 5);
-      o.look.scale.setScalar((88 + (o.k % 3) * 16) * sc * k / 1.35);
-      o.look.rotation.set(0.25, ang + Math.PI / 2, Math.sin(o.spin * 2) * 0.15);
+      const a = FLY_POS[o.k] || FLY_POS[FLY_POS.length - 1];
+      const [sx, sy, sc2] = UI.toScreen('online', a[0], a[1]);
+      o.spin += 0.016;
+      const bob = Math.sin(time * 2.1 + o.k * 1.3) * 0.1;
+      const z = (o.k === 0 ? 4 : (o.k % 2 ? 2 : -1));
+      o.look.position.set((sx - W / 2) * k, -(sy - H / 2) * k + bob, z);
+      o.look.scale.setScalar(a[2] * sc2 * k / 1.35);
+      const yaw = o.k === 0 ? Math.sin(time * 1.4) * 0.35 : (o.k < 4 ? 0.6 : -0.6) + Math.sin(o.spin) * 0.15;
+      o.look.rotation.set(0.12, yaw, Math.sin(time * 2 + o.k) * 0.08);
       o.look.visible = true;
-      animLook(o.look, time * 7, 0.85);
+      animLook(o.look, time * 8, 0.9);
     }
     return;
   }
