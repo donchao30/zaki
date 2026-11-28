@@ -203,6 +203,9 @@ function animLook(h, ph, amt) {
   const set = (n, a) => { const e = b[n]; if (!e) return; qTmp.setFromAxisAngle(axX, a); e.o.quaternion.copy(e.q).multiply(qTmp); };
   set('LeftUpLeg', sw * 0.7); set('RightUpLeg', -sw * 0.7); set('LeftArm', -sw * 0.35); set('RightArm', sw * 0.35);
 }
+// raretés (du plus commun au plus rare)
+const RAR6 = { O: ['Ordinaire', 0, '#b9c2d0'], U: ['Inhabituel', 100, '#5fd86b'], R: ['Rare', 200, '#4fa3ff'], E: ['Épique', 400, '#b26cff'], L: ['Légendaire', 700, '#ffb020'], M: ['Mythique', 1200, '#ff3fa0'] };
+const CHAR_RAR = { 'Commun': 'O', 'Noël': 'U', 'Rare': 'R', 'Épique': 'E', 'Légendaire': 'L', 'Premium': 'M' };
 function loadChar(i) {
   if (looks[i]) return Promise.resolve(looks[i]);
   if (loading[i]) return loading[i];
@@ -1158,6 +1161,7 @@ function cloneLook(i) {
     let c; try { c = T.SkeletonUtils.clone(l); } catch (e) { c = null; } finally { l.userData = ud; }
     if (!c) return null;
     if (ud.bones) { const b = {}; for (const n in ud.bones) { const o = c.getObjectByName(n); if (o) { o.quaternion.copy(ud.bones[n].q); b[n] = { o, q: ud.bones[n].q.clone() }; } } c.userData.bones = b; }
+    c.userData.h = ud.h;
     c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1);
     return c;
   });
@@ -1184,6 +1188,7 @@ function emoSprite(e) {
   const s = new T.Sprite(emoTex[e]); s.renderOrder = 10; return s;
 }
 function showEmote(r, e) {
+  if (r === me && state !== 'lobby') qAdd('emote');
   if (!r || !r.mesh) return;
   if (r.emo) r.mesh.remove(r.emo.s);
   const s = emoSprite(e); s.position.y = 2.7; s.scale.setScalar(0.01); r.mesh.add(s); r.emo = { s, t: 0 };
@@ -1597,6 +1602,7 @@ const PUNCH_PRICE = 1000;
 let hasPunch = store.get('punch', false);
 function doPunch(r) {
   if (!r.canPunch || r.pcd > 0 || r.stun > 0 || r.out) return;
+  if (r === me) qAdd('punch');
   r.pcd = 8; r.punch = 0.3;
   const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
   for (const o of runners) {
@@ -1656,7 +1662,7 @@ function botInput(r, dt) {
   if (r.canPunch && r.pcd <= 0) for (const o of runners) {
     if (o === r || o.out || o.done) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - z, d = Math.hypot(dx, dz);
-    if (d < 1.6 && Math.abs(o.pos.y - r.pos.y) < 1 && (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (d || 1) > 0.5 && Math.random() < r.react * dt * 3) { inp.punch = true; break; }
+    if (d < 1.6 && Math.abs(o.pos.y - r.pos.y) < 1 && (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (d || 1) > 0.5 && Math.random() < r.react * dt * 1.5) { inp.punch = true; break; }
   }
   return inp;
 }
@@ -1676,11 +1682,11 @@ function step(r, inp, dt) {
   let c = r.stun > 0 ? 0.08 : (r.grounded ? (r.gp && r.gp.ice ? 0.4 : 1) : 0.55); if (r.dive > 0) c = 0.05;
   const k = Math.min(1, 12 * c * dt);
   r.vel.x += (inp.x * sp - r.vel.x) * k; r.vel.z += (inp.z * sp - r.vel.z) * k;
-  if (inp.jump && (r.grounded || (r.airT || 0) < 0.15) && r.vel.y <= 0.5 && r.stun <= 0) { r.vel.y = 8.6; r.grounded = false; r.airT = 1; r.jumped = true; r.taps = 1; }
+  if (inp.jump && (r.grounded || (r.airT || 0) < 0.15) && r.vel.y <= 0.5 && r.stun <= 0) { r.vel.y = 8.6; r.grounded = false; r.airT = 1; r.jumped = true; r.taps = 1; if (r === me) qAdd('jump'); }
   if (inp.dive && r.dive <= 0 && r.stun <= 0) {
     // astuce : plonger en plein saut relance vers le haut et plus loin (permet de passer par-dessus un cube)
     const air = !r.grounded, hv = air ? 12.5 : 11;
-    r.vel.x = Math.sin(r.yaw) * hv; r.vel.z = Math.cos(r.yaw) * hv; r.vel.y = air ? Math.max(r.vel.y, 0) + 4.2 : 4.5; r.grounded = false; r.dive = 0.75;
+    r.vel.x = Math.sin(r.yaw) * hv; r.vel.z = Math.cos(r.yaw) * hv; r.vel.y = air ? Math.max(r.vel.y, 0) + 4.2 : 4.5; r.grounded = false; r.dive = 0.75; if (r === me) qAdd('dive');
   }
   if (inp.slam && !r.grounded && r.stun <= 0) { r.vel.x *= 0.12; r.vel.z *= 0.12; r.vel.y = -26; r.dive = 0.5; r.slam = true; }
   r.vel.y -= 24 * dt;
@@ -1805,6 +1811,7 @@ let xp = store.get('xp', 0), crowns = store.get('crowns', 0), pname = store.get(
 const thumb = i => 'thumbs/' + CHARS[i][1] + '.png';
 const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2a6fe0'], 'Épique': ['#c27cff', '#7b3fe4'], 'Légendaire': ['#ffb347', '#ff7a1a'], 'Premium': ['#ffe066', '#e0a800'], 'Noël': ['#ff6b6b', '#c81d25'] }[c] || ['#ccc', '#999']);
 function refreshLobby() {
+  { const qn = questsReady(), pn = passReady(), dn = dailyReady() ? 1 : 0; $('bQuest').dataset.n = qn || ''; $('bGift').dataset.n = dn || ''; $('lbPass').dataset.n = pn || ''; }
   const c = coins.toLocaleString('fr-FR');
   ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; });
   $('lname').textContent = CHARS[myChar][0];
@@ -1829,7 +1836,53 @@ function setShow(list) {
     } else if (w) add(w);
   });
 }
+
+/* ---------- Accueil : vraie scène 3D (îles flottantes, nuages, persos du jeu) à la place de l'image ---------- */
+let lob3d = null;
+function lobBuild() {
+  const g = new T.Group(); lob3d = { g, clouds: [], bobs: [], chars: [], t0: 0 };
+  const M = (c, e) => new T.MeshLambertMaterial({ color: c, emissive: e || 0x000000 });
+  const add = (m, o, x, y, z) => { m.position.set(x || 0, y || 0, z || 0); o.add(m); return m; };
+  const island = (x, y, r, top, side, tilt) => { // origine = centre du dessus de l'île
+    const o = new T.Group(); o.position.set(x, -y, 0); o.rotation.x = tilt || 0.42;
+    add(new T.Mesh(new T.CylinderGeometry(r, r, 24, 30), M(top)), o, 0, -12, 0);
+    add(new T.Mesh(new T.TorusGeometry(r, 6, 8, 36), M(0xffffff, 0x333333)), o, 0, 0, 0).rotation.x = Math.PI / 2;
+    const cone = add(new T.Mesh(new T.ConeGeometry(r * 0.98, r * 0.95, 24), M(side)), o, 0, -24 - r * 0.475, 0); cone.rotation.x = Math.PI;
+    for (let i = 0; i < 7; i++) { const a = i * 2.4 + x, d = r * (0.45 + 0.4 * ((i * 37) % 10) / 10); add(new T.Mesh(new T.SphereGeometry(5 + (i % 3) * 2, 8, 6), M([0xff5fa8, 0xffe14d, 0xffffff][i % 3], 0x222222)), o, Math.cos(a) * d, 5, Math.sin(a) * d); }
+    g.add(o); lob3d.bobs.push({ o, y: -y, ph: x * 0.01, amp: 7 }); return o;
+  };
+  // grande scène centrale (où se tient ton perso)
+  const m = island(657, 560, 215, 0xff6fbf, 0x7b3fe4, 0.42);
+  add(new T.Mesh(new T.TorusGeometry(150, 5, 8, 36), M(0xffffff, 0x555555)), m, 0, 1, 0).rotation.x = Math.PI / 2;
+  lob3d.lights = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, l = add(new T.Mesh(new T.SphereGeometry(8, 8, 6), new T.MeshBasicMaterial({ color: 0xffe14d })), m, Math.cos(a) * 215, 2, Math.sin(a) * 215); lob3d.lights.push(l); }
+  // petites îles avec d'autres persos du jeu
+  [[355, 520, 92, 0x6fd14a, 0x9b5a3a, 3, 0.5, 175], [985, 500, 100, 0x5fd8ff, 0x3b6fd0, 14, -0.5, 185], [1215, 462, 64, 0xffd23f, 0xd08a2a, 11, -0.5, 125], [925, 290, 62, 0xb26cff, 0x6a3fe0, 8, -0.4, 120]].forEach(([x, y, r, c1, c2, ci, ry, h]) => {
+    island(x, y, r, c1, c2, 0.42);
+    cloneLook(ci).then(l => { if (!l || !lob3d) return; l.scale.setScalar(h / 1.35); l.position.set(x, -y + 6, 28); l.rotation.y = ry; g.add(l); lob3d.chars.push({ l, ph: x * 0.013, base: -y + 6, h }); });
+  });
+  // nuages qui dérivent
+  [[120, 120, 1.0, 5], [820, 90, 0.8, 4], [1230, 210, 1.1, 7], [520, 40, 0.7, 3.5], [60, 700, 1.3, 6], [1000, 690, 1.2, 5], [700, 720, 1.5, 4]].forEach(([x, y, sc, sp], k) => {
+    const c = new T.Group(); [[0, 0, 56], [58, 12, 44], [-56, 14, 40], [28, 22, 38], [-24, 26, 34]].forEach(([dx, dy, r]) => { const s = add(new T.Mesh(new T.SphereGeometry(r, 12, 8), M(0xffffff, 0x8899aa)), c, dx, -dy, 0); s.scale.y = 0.78; });
+    c.position.set(x, -y, k > 3 ? 70 : -140); c.scale.setScalar(sc); g.add(c); lob3d.clouds.push({ c, sp });
+  });
+  // soleil
+  add(new T.Mesh(new T.SphereGeometry(62, 20, 14), new T.MeshBasicMaterial({ color: 0xfff2a0 })), g, 1215, -105, -260);
+  add(new T.Mesh(new T.SphereGeometry(105, 20, 14), new T.MeshBasicMaterial({ color: 0xfff7c8, transparent: true, opacity: 0.35 })), g, 1215, -105, -270);
+  showScene.add(g);
+}
+function lobUpdate(dt) {
+  if (!lob3d) lobBuild();
+  const L = lob3d, [ox, oy, sc] = UI.toScreen('lobby', 0, 0), W = host.clientWidth || 1, H = host.clientHeight || 1, k = 2 * 10 * Math.tan(15 * Math.PI / 180) / H;
+  L.g.visible = true; L.g.scale.setScalar(sc * k); L.g.position.set((ox - W / 2) * k, -(oy - H / 2) * k, 0);
+  L.t0 += dt;
+  for (const b of L.bobs) b.o.position.y = b.y + Math.sin(L.t0 * 1.2 + b.ph) * b.amp;
+  for (const c of L.clouds) { c.c.position.x += c.sp * dt * 3; if (c.c.position.x > 1560) c.c.position.x = -240; }
+  for (const o of L.chars) { const j = Math.abs(Math.sin(L.t0 * 2.2 + o.ph)); o.l.position.y = o.base + j * o.h * 0.07 + Math.sin(L.t0 * 1.2 + o.ph) * 7; animLook(o.l, L.t0 * 4 + o.ph, 0.35); }
+  L.lights.forEach((l, i) => { l.material.color.setHex((Math.floor(L.t0 * 3) + i) % 2 ? 0xffe14d : 0x5fe8ff); });
+}
 function placeShow() {
+  if (lob3d) lob3d.g.visible = false;
+  if (UI.cur === 'lobby') lobUpdate(0.016);
   const A = UI.ANCHORS[UI.cur]; if (!A) return;
   const W = host.clientWidth || 1, H = host.clientHeight || 1, V = 2 * 10 * Math.tan(15 * Math.PI / 180), k = V / H;
   const vic = UI.cur === 'victory';
@@ -1844,44 +1897,121 @@ function placeShow() {
     animLook(o.look, time * (vic ? 9 : 3), vic ? 0.6 : 0.25);
   }
 }
-/* ---- Passe de saison (gratuit, utilisable pour tester) : 1 palier = 100 XP ---- */
-const PASS_FREE = [['coins', 200], ['gems', 10], ['emote', 'Rire'], ['coins', 300], ['gems', 15], ['emote', 'Lunettes'], ['coins', 400], ['gems', 20], ['emote', 'Cœur']];
-let gems = store.get('gems', 0), passGot = store.get('passGot', []), emotes = store.get('emotes', []);
-function renderPass() {
-  const lvl = Math.floor(xp / 100), into = xp % 100;
-  const hd = $('passHead'); hd.querySelector('.pl').textContent = 'Niv. ' + (lvl + 1); hd.querySelector('.pr').textContent = 'Niv. ' + (lvl + 2);
-  hd.querySelector('i').style.width = into + '%'; hd.querySelector('span').textContent = into + ' / 100 XP';
-  const tr = $('passTrack'); tr.textContent = '';
-  const cx = i => i < 9 ? ((214 + i * 108 - 158) / (1252 - 158) * 100) : ((1222 - 158) / (1252 - 158) * 100);
-  const tl = document.createElement('div'); tl.className = 'tl'; tr.appendChild(tl);
-  const tf = document.createElement('div'); tf.className = 'tf'; const a = lvl <= 0 ? 4 : cx(Math.min(9, lvl - 1)), bnd = lvl >= 10 ? a : (lvl <= 0 ? cx(0) : cx(lvl)); tf.style.width = Math.max(0, a + (bnd - a) * (lvl >= 10 ? 0 : into / 100) - 4) + '%'; tr.appendChild(tf);
-  for (let i = 0; i < 10; i++) { const c = document.createElement('div'); c.className = 'tc' + (lvl >= i + 1 ? ' on' : '') + (lvl === i ? ' cur' : ''); c.style.left = cx(i) + '%'; c.textContent = i + 1; tr.appendChild(c); }
-  for (let i = 0; i < 9; i++) {
-    const got = passGot.includes(i), open = lvl >= i + 1, b = $('passB' + i), c = $('passF' + i);
-    c.className = 'hs pcell' + (got ? '' : open ? ' get' : ' lock');
-    b.className = 'pbadge ' + (got ? 'ok' : open ? 'get' : 'lock'); b.textContent = got ? '✓' : open ? '!' : '🔒';
+let gems = store.get('gems', 0), emotes = store.get('emotes', []);
+/* ---------- Engagement : récompense du jour, 3 quêtes du jour, Passe de la semaine (tout se gagne en jouant) ---------- */
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+const dayNum = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
+const weekId = () => Math.floor((dayNum() + 3) / 7); // change chaque lundi
+// récompense du jour : série de connexions sur 7 jours, puis on recommence
+const DAILY = [['coins', 30], ['coins', 50], ['gems', 5], ['coins', 80], ['gems', 10], ['coins', 120], ['gems', 20]];
+let daily = store.get('daily', { last: -1, streak: 0 });
+const dailyReady = () => daily.last !== dayNum();
+function dailyStreakNext() { return daily.last === dayNum() - 1 ? daily.streak % 7 + 1 : 1; }
+function giveReward(kind, v) {
+  if (kind === 'coins') { coins += v; store.set('coins', coins); return '+' + v + ' pièces'; }
+  if (kind === 'gems') { gems += v; store.set('gems', gems); return '+' + v + ' gemmes'; }
+  if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + v; }
+  return '';
+}
+const rwIcon = (k, v) => k === 'coins' ? '🪙' : k === 'gems' ? '💎' : k === 'emote' ? '😄' : '🎁';
+const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'emote' ? v : '';
+function openDaily() {
+  panel('Cadeau du jour', b => {
+    const ready = dailyReady(), cur = ready ? dailyStreakNext() : daily.streak;
+    const row = document.createElement('div'); row.className = 'dgrid';
+    DAILY.forEach(([k, v], i) => { const c = document.createElement('div'); c.className = 'dcell' + (i + 1 < cur || (!ready && i + 1 === cur) ? ' got' : i + 1 === cur ? ' now' : ''); c.innerHTML = '<small>Jour ' + (i + 1) + '</small><i>' + rwIcon(k, v) + '</i><b>' + rwText(k, v) + '</b>'; row.appendChild(c); });
+    b.appendChild(row);
+    prow(b, ready ? 'Série : jour ' + cur + ' sur 7' : 'Reviens demain pour le jour ' + (cur % 7 + 1), ready ? pbtn('Récupérer', '', () => {
+      if (!dailyReady()) return;
+      const n = dailyStreakNext(), [k, v] = DAILY[n - 1]; daily = { last: dayNum(), streak: n }; store.set('daily', daily);
+      toast(giveReward(k, v) + ' !'); sfx('win'); buzz(40); refreshLobby(); openDaily();
+    }) : pval('✓ Récupéré'));
+  });
+}
+// quêtes du jour : 3 tirées chaque jour (même tirage pour la journée)
+const QPOOL = [['play', 'Joue 3 manches', 3], ['qual', 'Qualifie-toi 2 fois', 2], ['jump', 'Saute 25 fois', 25], ['dive', 'Fais 6 plongeons', 6], ['emote', 'Utilise 2 emotes', 2], ['punch', 'Donne 3 coups de poing', 3], ['final', 'Atteins une finale', 1], ['play5', 'Joue 5 manches', 5]];
+const Q_RW = { xp: 25, coins: 30 };
+let quests = store.get('quests', null);
+function questsToday() {
+  const d = dayNum();
+  if (!quests || quests.day !== d) {
+    const ids = [], r = rng(d * 7 + 3); while (ids.length < 3) { const i = (r() * QPOOL.length) | 0; if (!ids.includes(i) && !(QPOOL[i][0].startsWith('play') && ids.some(j => QPOOL[j][0].startsWith('play')))) ids.push(i); }
+    quests = { day: d, ids, n: [0, 0, 0], got: [false, false, false] }; store.set('quests', quests);
   }
+  return quests;
+}
+function qAdd(kind, k) {
+  const q = questsToday(); let ch = false;
+  q.ids.forEach((id, j) => {
+    const [qk, nm, goal] = QPOOL[id]; if (!(qk === kind || (kind === 'play' && qk === 'play5'))) return;
+    if (q.n[j] >= goal) return;
+    q.n[j] = Math.min(goal, q.n[j] + (k || 1)); ch = true;
+    if (q.n[j] >= goal) toast('Quête terminée : ' + nm + ' ✔');
+  });
+  if (ch) store.set('quests', quests);
+}
+const questsReady = () => { const q = questsToday(); return q.ids.filter((id, j) => q.n[j] >= QPOOL[id][2] && !q.got[j]).length; };
+function openQuests() {
+  panel('Quêtes du jour', b => {
+    const q = questsToday();
+    q.ids.forEach((id, j) => {
+      const [, nm, goal] = QPOOL[id], done = q.n[j] >= goal;
+      const r = prow(b, nm, q.got[j] ? pval('✓ Fait') : done ? pbtn('Récupérer', '', () => {
+        if (q.got[j]) return; q.got[j] = true; store.set('quests', quests); passAdd(Q_RW.xp); coins += Q_RW.coins; store.set('coins', coins);
+        toast('+' + Q_RW.coins + ' pièces · +' + Q_RW.xp + ' XP de Passe'); sfx('win'); buzz(40); refreshLobby(); openQuests();
+      }) : pval(q.n[j] + ' / ' + goal));
+      r.classList.add('qrow'); const bar = document.createElement('i'); bar.className = 'qbar'; bar.style.width = Math.round(q.n[j] / goal * 100) + '%'; r.appendChild(bar);
+    });
+    prow(b, 'Chaque quête', pval('+' + Q_RW.coins + ' 🪙  +' + Q_RW.xp + ' XP de Passe'));
+    prow(b, 'Nouvelles quêtes', pval('demain'));
+  });
+}
+// Passe de la semaine : 10 paliers gratuits + 10 Premium (Premium débloqué avec des gemmes gagnées en jouant)
+const PW_STEP = 25, PW_PREM = 50;
+const PW_FREE = [['coins', 50], ['gems', 5], ['coins', 100], ['coins', 80], ['emote', 'Rire'], ['gems', 8], ['gems', 10], ['emote', 'Lunettes'], ['gems', 12], ['coins', 200]];
+const PW_PREMR = [['gems', 10], ['gems', 20], ['coins', 200], ['coins', 250], ['gems', 15], ['gems', 25], ['emote', 'Cœur'], ['coins', 300], ['gems', 30], ['gems', 50]];
+let pw = store.get('pw', null);
+function passW() { const wk = weekId(); if (!pw || pw.wk !== wk) { pw = { wk, xp: 0, got: [], gotP: [], prem: false }; store.set('pw', pw); } return pw; }
+function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); if (Math.floor(p.xp / PW_STEP) > before && Math.floor(p.xp / PW_STEP) <= 10) toast('Palier ' + Math.min(10, Math.floor(p.xp / PW_STEP)) + ' du Passe atteint !'); }
+const pwLvl = () => Math.min(10, Math.floor(passW().xp / PW_STEP));
+const passReady = () => { const p = passW(), l = pwLvl(); let n = 0; for (let i = 0; i < l; i++) { if (!p.got.includes(i)) n++; if (p.prem && !p.gotP.includes(i)) n++; } return n; };
+function pwCell(i, prem) {
+  const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
+  const c = document.createElement('button'); c.className = 'pwc' + (got ? ' got' : open ? ' get' : ' lock') + (i === 9 ? ' last' : '');
+  c.innerHTML = '<i>' + rwIcon(k, v) + '</i><b>' + rwText(k, v) + '</b>' + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
+  c.addEventListener('click', () => {
+    if (got) { toast('Déjà récupéré'); return; }
+    if (prem && !p.prem) { toast('Débloque le Premium pour ' + PW_PREM + ' 💎'); sfx('tap'); return; }
+    if (l <= i) { toast('Palier ' + (i + 1) + ' : encore ' + ((i + 1) * PW_STEP - p.xp) + ' XP'); sfx('tap'); return; }
+    (prem ? p.gotP : p.got).push(i); store.set('pw', p); toast(giveReward(k, v)); sfx('win'); buzz(40); refreshLobby(); renderPass();
+  });
+  return c;
+}
+function renderPass() {
+  const p = passW(), l = pwLvl(), el = $('pwWrap'); el.textContent = '';
+  const hd = document.createElement('div'); hd.className = 'pwh';
+  const into = l >= 10 ? PW_STEP : p.xp % PW_STEP;
+  hd.innerHTML = '<b>Passe de la semaine</b><span class="pwlv">Palier ' + l + ' / 10</span><span class="pwbar"><i style="width:' + Math.round(into / PW_STEP * 100) + '%"></i><s>' + (l >= 10 ? 'Complet !' : into + ' / ' + PW_STEP + ' XP') + '</s></span><small>Nouveau Passe chaque lundi · XP : parties + quêtes</small>';
+  el.appendChild(hd);
+  [false, true].forEach(prem => {
+    const row = document.createElement('div'); row.className = 'pwrow' + (prem ? ' prem' : '');
+    const lab = document.createElement('div'); lab.className = 'pwlab'; lab.innerHTML = prem ? '👑<br>Premium' + (p.prem ? '' : '<br>🔒') : '🎁<br>Gratuit'; row.appendChild(lab);
+    for (let i = 0; i < 10; i++) row.appendChild(pwCell(i, prem));
+    el.appendChild(row);
+  });
+  const bt = document.createElement('button'); bt.className = 'pwbuy' + (p.prem ? ' on' : '');
+  bt.textContent = p.prem ? '👑 Premium actif cette semaine' : '👑 Débloquer le Premium : ' + PW_PREM + ' 💎 (tu as ' + gems + ' 💎)';
+  bt.addEventListener('click', () => {
+    if (p.prem) return;
+    if (gems < PW_PREM) { toast('Il te manque ' + (PW_PREM - gems) + ' gemmes : cadeau du jour et Passe gratuit en donnent'); sfx('tap'); return; }
+    gems -= PW_PREM; store.set('gems', gems); p.prem = true; store.set('pw', p); toast('Passe Premium débloqué !'); sfx('win'); buzz(60); refreshLobby(); renderPass();
+  });
+  el.appendChild(bt);
   $('passGems').textContent = gems;
 }
-for (let i = 0; i < 9; i++) $('passF' + i).addEventListener('click', () => {
-  const lvl = Math.floor(xp / 100), [kind, v] = PASS_FREE[i];
-  if (passGot.includes(i)) { toast('Déjà récupéré'); return; }
-  if (lvl < i + 1) { toast('Palier ' + (i + 1) + ' : encore ' + ((i + 1) * 100 - xp) + ' XP'); sfx('tap'); return; }
-  passGot.push(i); store.set('passGot', passGot);
-  if (kind === 'coins') { coins += v; store.set('coins', coins); toast('+' + v + ' pièces !'); }
-  else if (kind === 'gems') { gems += v; store.set('gems', gems); toast('+' + v + ' gemmes !'); }
-  else { emotes.push(v); store.set('emotes', emotes); toast('Nouvelle emote : ' + v + ' !'); }
-  sfx('win'); buzz(40); refreshLobby(); renderPass();
-});
-$('passPrem').addEventListener('click', () => panel('Passe Premium', b => {
-  prow(b, 'Toute la ligne Premium', pval('Gemmes, emotes, persos'));
-  prow(b, 'Récompense finale', pval('PhénixZaki légendaire'));
-  if (window.ZakiBilling && window.ZakiBilling.buy) prow(b, 'Prix', pbtn('Acheter 4,99 €', '', () => window.ZakiBilling.buy('pass_premium')));
-  else prow(b, 'Achat', pval("Dans l'appli Google Play"));
-}));
 function openPage(id) {
   UI.open(id); refreshLobby();
-  if (id === 'lobby') setShow([[myChar, 0]]);
+  if (id === 'lobby') { setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby') openDaily(); }, 700); } }
   else if (id === 'chars') { chPick = myChar; tab = 'chars'; setTab('chars'); setShow([[chPick, 0]]); }
   else if (id === 'maps') { buildMaps(); setShow([]); }
   else if (id !== 'victory') setShow([]);
@@ -1936,7 +2066,7 @@ function itemTile(it, picked, eq, locked, sub) {
   const em = document.createElement('i'); em.textContent = it.e; const n = document.createElement('b'); n.textContent = sub || it.n;
   b.append(em, n); b.setAttribute('aria-label', it.n); return b;
 }
-function lockText(it) { return it.pass ? 'Passe niv. ' + it.pass : it.gems ? it.gems + ' 💎' : it.price + ' 🪙'; }
+function lockText(it) { return it.pass ? '🎟️ Passe' : it.gems ? it.gems + ' 💎' : it.price + ' 🪙'; }
 function buildGrid() {
   const g = $('charGrid'), keep = g.scrollTop; g.textContent = '';
   if (tab === 'emotes') {
@@ -1958,12 +2088,13 @@ function buildGrid() {
     const im = document.createElement('img'); im.src = thumb(i); im.alt = '';
     const n = document.createElement('b'); n.textContent = c[0];
     b.append(im, n); b.setAttribute('aria-label', c[0]);
+    b.classList.add('r' + CHAR_RAR[c[3]]);
     if (!hasChar(i)) { b.classList.add('locked'); const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒 ' + charCost(i) + ' 🪙'; b.appendChild(lk); }
     b.addEventListener('click', () => { chPick = i; buildGrid(); setShow([[i, 0]]); sfx('tap'); });
     g.appendChild(b);
   });
   g.scrollTop = keep;
-  $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = CHARS[chPick][3];
+  $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = RAR6[CHAR_RAR[CHARS[chPick][3]]][0];
   $('charsOkTxt').textContent = hasChar(chPick) ? 'Équiper' : 'Acheter ' + charCost(chPick) + ' 🪙';
 }
 const MAP_ORDER = ['toboggan', 'marteaux', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
@@ -1995,7 +2126,7 @@ $('charsOk').addEventListener('click', () => {
   if (tab === 'emotes') {
     const e = emPick;
     if (!hasEmote(e)) {
-      if (e.pass) { toast('Se débloque au niveau ' + e.pass + ' du Passe'); sfx('tap'); return; }
+      if (e.pass) { toast('Récompense du Passe de la semaine'); sfx('tap'); return; }
       if (coins < e.price) { toast('Il te manque ' + (e.price - coins) + ' pièces'); sfx('tap'); return; }
       coins -= e.price; store.set('coins', coins); owned.push('e_' + e.id); store.set('owned', owned); toast('Emote ' + e.n + ' achetée !'); sfx('win'); refreshLobby(); buildGrid(); return;
     }
@@ -2022,6 +2153,8 @@ $('charsOk').addEventListener('click', () => {
 $('tabChars').addEventListener('click', () => setTab('chars'));
 $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
+$('bQuest').addEventListener('click', openQuests);
+$('bGift').addEventListener('click', openDaily);
 // aperçu d'emote au-dessus du perso du Casier
 function emotePreview(e) { const b = $('emoPrev'); b.textContent = e; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 $('sh1').addEventListener('click', () => {
@@ -2156,10 +2289,11 @@ function nextKey() {
   return pool[(Math.random() * pool.length) | 0];
 }
 function roulette(key, ri, cb, title) { // globe 3D des maps : il tourne, ralentit, s'arrête, la map choisie sort et grandit
+  show('panel', false);
   const S = $('roulS'), W = $('roul'); S.textContent = ''; S.className = 'rglobe'; S.style.transition = 'none'; S.style.transform = 'rotateX(-8deg) rotateY(0deg)';
   const old = W.querySelector('.rbig'); if (old) old.remove();
   $('roulT').textContent = title || (ri >= 2 ? 'FINALE !' : 'MANCHE ' + (ri + 1));
-  $('roulN').textContent = '';
+  $('roulN').textContent = ''; $('roulN').style.visibility = 'hidden';
   const keys = MAP_ORDER.slice(); if (!keys.includes(key)) keys.push(key);
   const n = keys.length, step = 360 / n, ti = keys.indexOf(key);
   const wn = S.parentNode, ob = wn.querySelector('.rball'); if (ob) ob.remove();
@@ -2174,7 +2308,7 @@ function roulette(key, ri, cb, title) { // globe 3D des maps : il tourne, ralent
       const c = cards[ti]; c.classList.add('win'); sfx('win'); buzz(40);
       const big = document.createElement('div'); big.className = 'rbig'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[key].img; const nb = document.createElement('b'); nb.textContent = MAPS[key].name; big.append(im, nb); W.appendChild(big);
       requestAnimationFrame(() => big.classList.add('on')); setTimeout(() => big.classList.add('on'), 30);
-      $('roulN').textContent = MAPS[key].name;
+      // le nom est déjà écrit sur la carte qui sort du globe : on ne le répète pas dessous
       autoT = setTimeout(() => fadeTo(() => { show('roul', false); big.remove(); cb(); }), 1500);
     }, 3300);
   }, 40);
@@ -2197,6 +2331,7 @@ $('resNext').addEventListener('click', () => { if (nextAction) nextAction(); });
 /* ---------- Partie ---------- */
 let me = null, nextAction = null;
 async function startGame(isTour, key) {
+  show('panel', false);
   if (!timeLeftOk()) { openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0;
@@ -2220,7 +2355,9 @@ async function prepRunners(ids, meIdx) {
   for (const r of runners) { scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
   ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
-  runners.forEach(r => { r.canPunch = Math.random() < 0.35; });
+  // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
+  const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
+  runners.forEach((r, i) => { r.canPunch = botPunch && Math.random() < 0.3; });
   me = runners[meIdx]; me.name = 'Toi (' + CHARS[ids[meIdx]][0] + ')'; me.canPunch = hasPunch;
   field = runners.slice();
   show('loading', false);
@@ -2371,7 +2508,8 @@ function showResult(passed, last) {
   let gain = 0;
   if (won) gain = FINAL ? 25 : 5; // gains réduits : débloquer prend du temps
   coins += gain; store.set('coins', coins);
-  const xpGain = 2 + (won ? (FINAL ? 7 : 3) : 0); xp += xpGain; store.set('xp', xp);
+  const xpGain = 2 + (won ? (FINAL ? 7 : 3) : 0); xp += xpGain; store.set('xp', xp); passAdd(xpGain);
+  qAdd('play'); if (won) qAdd('qual'); if (FINAL) qAdd('final');
   if (won && FINAL) { crowns++; store.set('crowns', crowns); }
 
   const list = $('resList'); list.textContent = '';

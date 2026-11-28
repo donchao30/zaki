@@ -20,12 +20,13 @@ const UI = (() => {
     stages[page].appendChild(e); return e;
   }
   // ---------- Accueil
-  put('lobby', 'button', 'hs', [12, 195, 285, 295], 'lbShop').setAttribute('aria-label', 'Boutique');
-  put('lobby', 'button', 'hs', [12, 315, 285, 410], 'bChars').setAttribute('aria-label', 'Casier');
-  put('lobby', 'button', 'hs', [12, 433, 285, 530], 'lbPass').setAttribute('aria-label', 'Passe');
-  put('lobby', 'button', 'hs', [12, 550, 285, 645], 'bMaps').setAttribute('aria-label', 'Maps');
-  put('lobby', 'button', 'hs', [910, 535, 1330, 720], 'bPlay').setAttribute('aria-label', 'Jouer');
+  put('lobby', 'button', 'lbtn pink', [12, 195, 285, 295], 'lbShop', '🛒 Boutique').setAttribute('aria-label', 'Boutique');
+  put('lobby', 'button', 'lbtn blue', [12, 315, 285, 410], 'bChars', '👕 Casier').setAttribute('aria-label', 'Casier');
+  put('lobby', 'button', 'lbtn violet', [12, 433, 285, 530], 'lbPass', '🎟️ Passe').setAttribute('aria-label', 'Passe');
+  put('lobby', 'button', 'lbtn green', [12, 550, 285, 645], 'bMaps', '🗺️ Maps').setAttribute('aria-label', 'Maps');
+  put('lobby', 'button', 'lbtn playbig', [910, 535, 1330, 720], 'bPlay', 'JOUER').setAttribute('aria-label', 'Jouer');
   put('lobby', 'button', 'hs ghosths', [470, 250, 845, 600], 'lbPed').setAttribute('aria-label', 'Changer de perso');
+  put('lobby', 'div', 't logo', [440, 6, 900, 150], 'lbLogo', 'ZAKI');
   put('lobby', 'img', 'avatar', [24, 30, 108, 106], 'lbAvatar').alt = '';
   put('lobby', 'div', 't left', [128, 28, 415, 64], 'lbName', 'Zak');
   put('lobby', 'div', 't dark', [125, 68, 205, 105], 'lbLvl', 'Niv. 1');
@@ -34,8 +35,10 @@ const UI = (() => {
   put('lobby', 'button', 'pillbtn', [1135, 25, 1330, 82], 'bOnline', '🌐 EN LIGNE');
   put('lobby', 'div', 't', [582, 592, 750, 646], 'lname', 'RoiZaki');
   put('lobby', 'div', 't cover small', [1038, 652, 1208, 688], 'lbSub', 'Tournoi à 16').style.background = '#511785';
-  put('lobby', 'button', 'hs round', [1066, 28, 1114, 78], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
+  put('lobby', 'button', 'lbtn plus', [1066, 28, 1114, 78], 'lbPlus', '+').setAttribute('aria-label', 'Acheter des pièces');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
+  put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
+  put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');
   put('lobby', 'span', 'hide', [0, 0, 1, 1], 'lcls');
   // ---------- Casier (persos)
   put('chars', 'button', 'hs', [22, 18, 95, 80], 'charsBack').setAttribute('aria-label', 'Retour');
@@ -93,6 +96,7 @@ const UI = (() => {
     put('pass', 'div', 'pprem', [x1, 492, x1 + 96, 598], 'passP' + i);
   }
   put('pass', 'button', 'hs', [405, 645, 940, 735], 'passPrem').setAttribute('aria-label', 'Passe Premium');
+  put('pass', 'div', 'pwwrap', [14, 112, 1330, 744], 'pwWrap');
   // ---------- Réglages
   put('settings', 'button', 'hs round', [1022, 72, 1105, 142], 'setClose').setAttribute('aria-label', 'Fermer');
   [['setMus', [662, 178, 1048, 220]], ['setSfx', [662, 245, 1048, 287]], ['setBtn', [662, 447, 1048, 490]]].forEach(([id, r]) => {
@@ -125,6 +129,7 @@ const UI = (() => {
     cur = id || null;
     if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
+    bg.classList.toggle('sky', cur === 'lobby');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {
