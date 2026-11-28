@@ -1729,13 +1729,13 @@ function step(r, inp, dt) {
     }
   }
   if (MAP.hit) MAP.hit(r);
-  if (MAP.type === 'survival') { if (r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; if (r === me) { bannerShow('ÉLIMINÉ', 'tu regardes les autres', 2000); sfx('lose'); } } }
+  if (MAP.type === 'survival') { if (r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; refreshHq(); if (r === me) { bannerShow('ÉLIMINÉ', 'tu regardes les autres', 4000); sfx('lose'); camSnap = true; } } }
   else if (r.pos.y < -9 + (cps[r.cpi] ? cps[r.cpi].y : 0)) { // on suit la chute un moment avant de réapparaître
     r.fallT = (r.fallT == null ? 1.1 : r.fallT) - dt; if (r.fallT <= 0) { r.fallT = null; respawn(r); }
   }
   r.stun -= dt; r.dive -= dt; r.inv -= dt; r.punch -= dt; r.pcd -= dt;
   if (state === 'play' && !r.done) {
-    if (MAP.type === 'race' && r.pos.z > finishZ && r.pos.y > (MAP.finY != null && MAP.type0 === 'final' ? MAP.finY : MAP.ext ? MAP.ext.finTop - 1 : -1)) { r.done = true; qual.push(r); if (FINAL && !winner) { winner = r; crownOnHead(r); toast(r === me ? 'COURONNE !' : r.name + ' a la couronne'); } if (r.bot && Math.random() < 0.45) showEmote(r, ['👋', '👍', '🕺', '😂', '😎', '🏆'][(Math.random() * 6) | 0]); if (r === me) { bannerShow('QUALIFIÉ !', qual.length + (qual.length === 1 ? 'er' : 'e') + ' · tu regardes les autres', 2200); sfx('win'); buzz(60); } }
+    if (MAP.type === 'race' && r.pos.z > finishZ && r.pos.y > (MAP.finY != null && MAP.type0 === 'final' ? MAP.finY : MAP.ext ? MAP.ext.finTop - 1 : -1)) { r.done = true; qual.push(r); refreshHq(); if (FINAL && !winner) { winner = r; crownOnHead(r); toast(r === me ? 'COURONNE !' : r.name + ' a la couronne'); } if (r.bot && Math.random() < 0.45) showEmote(r, ['👋', '👍', '🕺', '😂', '😎', '🏆'][(Math.random() * 6) | 0]); if (r === me) { bannerShow('QUALIFIÉ !', qual.length + (qual.length === 1 ? 'er' : 'e') + ' · tu regardes les autres', 4000); sfx('win'); buzz(60); camSnap = true; } }
     if (MAP.type === 'final' && crown && !winner && Math.hypot(r.pos.x - crown.x, r.pos.y + 0.7 - crown.y, r.pos.z - crown.z) < 1.4) { winner = r; r.done = true; qual = [r]; crownOnHead(r); toast(r === me ? 'COURONNE !' : r.name + ' a la couronne'); }
   }
 }
@@ -2639,14 +2639,63 @@ function introUI(n) {
   show('flyS', NET.role !== 'guest'); show('fly', true);
   FLY = { t: 0, d: MAP.type === 'survival' ? 4.0 : 4.6 };
 }
-let FLY = null, specR = null, specOn = false, FINAL = false;
+let FLY = null, specR = null, specOn = false, camSnap = false, FINAL = false;
 // la finale peut tomber sur n'importe quelle map : le gagnant prend la couronne
 function applyMode(key, isFinal) {
   const M = MAPS[key]; if (!M.type0) M.type0 = M.type;
   FINAL = isFinal;
   M.type = M.type0 === 'final' ? (isFinal ? 'final' : 'race') : M.type0;
 }
-function specCycle(d) { const pool = field.filter(r => !r.out && !r.done); if (!pool.length) return; let i = pool.indexOf(specR); i = (i + d + pool.length) % pool.length; specR = pool[i]; sfx('tap'); }
+function onTrack(r) {
+  if (!r || r.out) return false;
+  const g = groundAt(r.pos.x, r.pos.z, r.pos.y + 8);
+  if (g) return r.pos.y >= g.top - 5;
+  if (MAP && MAP.type === 'survival') return r.pos.y > -24;
+  return r.pos.y > -3;
+}
+function pickSpec() {
+  const all = field.filter(r => r !== me && !r.out && !r.done);
+  const pref = all.filter(onTrack);
+  const pool = pref.length ? pref : all;
+  if (MAP && MAP.type === 'race') pool.sort((a, b) => b.pos.z - a.pos.z);
+  else pool.sort((a, b) => b.pos.y - a.pos.y);
+  if (specR && pool.includes(specR)) return specR;
+  return pool[0] || null;
+}
+function refreshHq() {
+  if (!MAP) return;
+  const el = $('hq'); if (!el) return;
+  const hqT = MAP.type === 'race' ? ('Qualifiés ' + Math.min(qual.length, target) + '/' + target) : MAP.type === 'survival' ? ('En vie ' + field.filter(r => !r.out).length + ' · ' + target + ' places') : 'Attrape la couronne !';
+  if (el.textContent !== hqT) { el.textContent = hqT; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+function placeFollowCam(cs, dt, snap) {
+  const surv = MAP.type === 'survival';
+  if (!cs) {
+    if (surv) { camT.set(0, 16, 22); if (snap) cam.position.copy(camT); else cam.position.lerp(camT, 1 - Math.exp(-8 * dt)); cam.lookAt(0, 0, 10); }
+    return;
+  }
+  const g = groundAt(cs.pos.x, cs.pos.z, cs.pos.y + 10);
+  const lastTop = g ? g.top : ((cs.gp && cs.gp.top) || 0);
+  const py = onTrack(cs) ? Math.max(cs.pos.y, lastTop) : lastTop;
+  const D = (surv ? 6.2 : 8) * (0.8 + SET.camDist / 100 * 0.4);
+  const H = (surv ? 6.6 : 5.4) + Math.max(0, camPitch) * 5;
+  const yaw = (specOn && camDrag.id == null) ? 0 : camYaw;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), free = Math.abs(yaw) > 0.05;
+  const bx = free ? cs.pos.x : cs.pos.x * (surv ? 0.9 : 0.6);
+  const lx = free ? cs.pos.x : cs.pos.x * (surv ? 0.95 : 0.8);
+  const camX = bx - fx * D, camZ = cs.pos.z - fz * D;
+  let cy = py + H;
+  const gCam = groundAt(camX, camZ, cy + 24);
+  const minY = (gCam ? gCam.top : lastTop) + (surv ? 4.8 : 2.8);
+  if (cy < minY) cy = minY;
+  camT.set(camX, cy, camZ);
+  if (snap) cam.position.copy(camT);
+  else cam.position.lerp(camT, 1 - Math.exp(-(camDrag.id !== null ? 14 : 8) * dt));
+  if (cam.position.y < minY) cam.position.y = minY;
+  look.set(lx + fx * 6, Math.max(py + 1.15, lastTop + 1.15), cs.pos.z + fz * 6);
+  cam.lookAt(look);
+}
+function specCycle(d) { const pool = field.filter(r => !r.out && !r.done && onTrack(r)); if (!pool.length) return; let i = pool.indexOf(specR); i = (i + d + pool.length) % pool.length; specR = pool[i]; camSnap = true; sfx('tap'); }
 bindBtn($('spPrev'), () => specCycle(-1)); bindBtn($('spNext'), () => specCycle(1));
 function flyCam(dt) {
   const f = FLY; f.t = Math.min(f.d, f.t + dt);
@@ -2669,7 +2718,7 @@ function flyCam(dt) {
 function flySkip() { if (state === 'intro' && FLY && NET.role !== 'guest') FLY.t = FLY.d; }
 $('fly').addEventListener('pointerdown', flySkip);
 renderer.domElement.addEventListener('pointerdown', flySkip);
-function beginCount() { specR = null; specOn = false; show('spec', false); show('joy', true); show('bJump', true); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
+function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
 function finishRound() {
   state = 'result';
   const alive = field.filter(r => !r.out);
@@ -3247,7 +3296,7 @@ function loop(now) {
     if (state === 'play' && NET.role !== 'guest') {
       clock -= dt;
       const alive = field.filter(r => !r.out).length;
-      const over = clock <= 0 || (FINAL && winner) || (MAP.type === 'race' && qual.length >= target) || (MAP.type === 'survival' && (alive <= target || (me.out && !me.bot && !field.some(r => r.remote && !r.out)))) || (MAP.type === 'final' && winner);
+      const over = clock <= 0 || (FINAL && winner) || (MAP.type === 'race' && qual.length >= target) || (MAP.type === 'survival' && alive <= target) || (MAP.type === 'final' && winner);
       if (over) { clock = Math.max(0, clock); state = 'end'; endT = FINAL && winner ? 3.2 : 1.4; if (FINAL && !winner && MAP.type === 'survival') { const last1 = field.filter(r => !r.out)[0] || outList[outList.length - 1]; if (last1) { winner = last1; crownOnHead(last1); } } survivors = field.filter(r => !r.out); if (MAP.type === 'survival') for (let i = outList.length - 1; i >= 0 && survivors.length < target; i--) survivors.push(outList[i]); }
     }
     if (state === 'end' && NET.role !== 'guest') { endT -= dt; if (endT <= 0) finishRound(); }
@@ -3264,25 +3313,28 @@ function loop(now) {
       r.fist.visible = r.punch > 0;
       if (r.arrow) r.arrow.position.y = 2.2 + Math.sin(time * 4) * 0.12;
     }
-    const surv = MAP.type === 'survival';
-    const live = field.filter(r => !r.out && !r.done).sort((a, b) => (b.pos.z + b.pos.y) - (a.pos.z + a.pos.y));
+    const still = field.filter(r => r !== me && !r.out && !r.done);
     const spectating = !(field.includes(me) && !me.out && !(me.done && state === 'play'));
     let cs = me;
-    if (spectating) { const pool = live.length ? live : field.filter(r => !r.out); if (!pool.includes(specR)) specR = pool.find(r => r.remote) || pool[0] || me; cs = specR || me; }
-    const showSpec = spectating && (state === 'play') && live.length > 0;
-    if (showSpec !== specOn) { specOn = showSpec; show('spec', showSpec); show('joy', !showSpec); show('bJump', !showSpec); show('bPunch', !showSpec && hasPunch); show('bEmo', !showSpec || true); }
+    if (spectating) {
+      const nxt = pickSpec();
+      if (nxt !== specR) { specR = nxt; camSnap = true; }
+      cs = specR || me;
+    }
+    const showSpec = spectating && (state === 'play' || state === 'end') && still.length > 0;
+    if (showSpec !== specOn) {
+      specOn = showSpec; camSnap = true;
+      if (showSpec) { camYaw = 0; camPitch = 0; }
+      show('spec', showSpec); show('joy', !showSpec); show('bJump', !showSpec); show('bPunch', !showSpec && hasPunch); show('bEmo', !showSpec || true);
+    }
     if (showSpec && cs) { const nm = 'Tu regardes : ' + cs.name; if ($('spName').textContent !== nm) $('spName').textContent = nm; }
-    const py = Math.max(cs.pos.y, surv ? -22 : -40);
-    const D = (surv ? 8.5 : 8) * (0.8 + SET.camDist / 100 * 0.4), H = (surv ? 7 : 5.2) + camPitch * 6, fx = Math.sin(camYaw), fz = Math.cos(camYaw), free = Math.abs(camYaw) > 0.05;
-    const bx = free ? cs.pos.x : cs.pos.x * (surv ? 0.9 : 0.6), lx = free ? cs.pos.x : cs.pos.x * (surv ? 0.95 : 0.8);
-    camT.set(bx - fx * D, py + H, cs.pos.z - fz * D);
-    cam.position.lerp(camT, 1 - Math.exp(-(camDrag.id !== null ? 14 : 6) * dt));
-    look.set(lx + fx * 6, py + 1, cs.pos.z + fz * 6); cam.lookAt(look);
+    if (!(state === 'intro' && FLY)) {
+      const snap = camSnap; camSnap = false;
+      placeFollowCam(cs, dt, snap);
+    }
     if (state === 'intro' && FLY) flyCam(dt);
     if (window.__freeCam) { const c = window.__freeCam; cam.position.set(c[0], c[1], c[2]); cam.lookAt(c[3], c[4], c[5]); if (c[6]) { cam.fov = c[6]; cam.updateProjectionMatrix(); } }
-    const n = field.length;
-    const hqT = MAP.type === 'race' ? `Qualifiés ${Math.min(qual.length, target)}/${target}` : MAP.type === 'survival' ? `En vie ${field.filter(r => !r.out).length} · ${target} places` : 'Attrape la couronne !';
-    const hq = $('hq'); if (hq.textContent !== hqT) { hq.textContent = hqT; hq.classList.remove('bump'); void hq.offsetWidth; hq.classList.add('bump'); }
+    refreshHq();
     const c = Math.ceil(Math.max(0, clock)); $('ht').textContent = `${Math.floor(c / 60)}:${String(c % 60).padStart(2, '0')}`;
     const pb = $('bPunch'), cd = Math.max(0, me.pcd);
     pb.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; pb.style.setProperty('--p', (cd / 8 * 100) + '%');
@@ -3320,5 +3372,5 @@ window.__zaki = { nShow() { return showLooks.map(o => [o.k, o.look.position.x, o
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; }, bannerShow, showXpScreen };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
 }
