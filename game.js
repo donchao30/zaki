@@ -1813,7 +1813,7 @@ const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2
 function refreshLobby() {
   { const qn = questsReady(), pn = passReady(), dn = dailyReady() ? 1 : 0; $('bQuest').dataset.n = qn || ''; $('bGift').dataset.n = dn || ''; $('lbPass').dataset.n = pn || ''; }
   const c = coins.toLocaleString('fr-FR');
-  ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; });
+  ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; }); { const g = $('shGems'); if (g) g.textContent = gems; }
   $('lname').textContent = CHARS[myChar][0];
   $('lcls').textContent = CHARS[myChar][3];
   $('lbName').textContent = pname; $('lbAvatar').src = thumb(myChar);
@@ -2132,6 +2132,9 @@ function openChest() {
 $('sh2').addEventListener('click', openChest); $('sh2b').addEventListener('click', openChest);
 $('cOk').addEventListener('click', () => { show('chest', false); sfx('tap'); });
 $('lbPlus').addEventListener('click', () => openPage('shop')); $('chPlus').addEventListener('click', () => openPage('shop'));
+$('shMPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); }); $('shGoPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); });
+$('shMChest').addEventListener('click', () => $('sh2').click()); $('shMGift').addEventListener('click', () => $('sh3').click()); $('shMOffers').addEventListener('click', () => { sfx('tap'); });
+$('shGoQ').addEventListener('click', () => openQuests());
 $('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 50; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+50 pièces !'); });
 /* ---- fenêtre générique ---- */
 function panel(title, build) { $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }

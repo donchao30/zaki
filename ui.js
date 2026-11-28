@@ -74,15 +74,25 @@ const UI = (() => {
   put('online', 'div', 'onlist', [140, 572, 1204, 628], 'onList');
   const bar = put('online', 'div', 'onbar', [334, 632, 1022, 718], 'onBar');
   bar.innerHTML = '<p id="onStatus">Crée un salon ou tape le code de ton ami</p><button class="minibtn hide" id="onStart">Tournoi</button><button class="minibtn ghost hide" id="onQuick">1 manche</button>';
-  // ---------- Boutique
-  put('shop', 'button', 'hs round', [18, 18, 105, 102], 'shopBack').setAttribute('aria-label', 'Retour');
-  put('shop', 'div', 't left', [1128, 30, 1310, 80], 'shCoins', '0');
-  put('shop', 'button', 't dark hs', [362, 578, 546, 640], 'sh0', '10 💎 → 500');
-  put('shop', 'button', 't dark hs', [612, 578, 795, 640], 'sh1', '1 000');
-  put('shop', 'button', 't dark hs', [860, 578, 1044, 640], 'sh2', '800 pièces');
-  put('shop', 'button', 'hs', [345, 180, 563, 570], 'sh0b').setAttribute('aria-label', 'Pack de pièces');
-  put('shop', 'button', 'hs', [843, 180, 1061, 570], 'sh2b').setAttribute('aria-label', 'Coffre surprise');
-  put('shop', 'button', 't dark hs', [1108, 578, 1293, 640], 'sh3', '+50 pièces');
+  // ---------- Boutique (façon Stumble : menu à gauche, offres en grille, monnaies en haut)
+  put('shop', 'div', 'phead', [0, 0, 1344, 92], 'shHead');
+  put('shop', 'button', 'backred', [28, 12, 150, 78], 'shopBack', '‹');
+  put('shop', 'div', 't big ptitle left', [172, 6, 640, 86], 'shTitle', 'BOUTIQUE');
+  put('shop', 'div', 'shchip', [820, 20, 1070, 72], 'shCoinsW').innerHTML = '<i>🪙</i><span id="shCoins">0</span>';
+  put('shop', 'div', 'shchip', [1090, 20, 1316, 72], 'shGemsW').innerHTML = '<i>💎</i><span id="shGems">0</span>';
+  put('shop', 'button', 'stab shmenu', [24, 124, 300, 214], 'shMPass', '🎟️ Passe');
+  put('shop', 'button', 'stab shmenu', [24, 232, 300, 322], 'shMChest', '🎁 Coffres');
+  put('shop', 'button', 'stab shmenu', [24, 340, 300, 430], 'shMGift', '⭐ Gratuit');
+  put('shop', 'button', 'stab shmenu on', [24, 448, 300, 538], 'shMOffers', '💎 Offres');
+  put('shop', 'div', 'shtag', [330, 114, 700, 164], 'shTag', 'Offres');
+  const card = (id, r, ic, name, btnId, btnTxt) => { const c = put('shop', 'div', 'shcard', r, id); c.innerHTML = '<i>' + ic + '</i><b>' + name + '</b><button type="button" id="' + btnId + '" class="shbuy">' + btnTxt + '</button>'; return c; };
+  card('shC0', [330, 176, 650, 436], '🪙', 'Pack de pièces', 'sh0', '10 💎 → 500');
+  card('shC1', [668, 176, 988, 436], '👊', 'Coup de poing', 'sh1', '1 000');
+  card('shC2', [1006, 176, 1326, 436], '🎁', 'Coffre surprise', 'sh2', '800 pièces');
+  card('shC3', [330, 454, 650, 714], '⭐', 'Cadeau du jour', 'sh3', '+50 pièces');
+  card('shC4', [668, 454, 988, 714], '🎟️', 'Passe de la semaine', 'shGoPass', 'Voir le Passe');
+  card('shC5', [1006, 454, 1326, 714], '📜', 'Quêtes du jour', 'shGoQ', 'Voir les quêtes');
+  put('shop', 'span', 'hide', [0, 0, 1, 1], 'sh0b'); put('shop', 'span', 'hide', [0, 0, 1, 1], 'sh2b');
   // ---------- Passe
   put('pass', 'button', 'hs round', [18, 18, 95, 95], 'passBack').setAttribute('aria-label', 'Retour');
   put('pass', 'div', 't cover navy coinic', [1020, 22, 1156, 74], 'passCoins', '0');
@@ -128,7 +138,7 @@ const UI = (() => {
     cur = id || null;
     if (cur) { const src = PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
-    bg.classList.toggle('plain', cur === 'settings' || cur === 'profile');
+    bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {
