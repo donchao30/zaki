@@ -2048,8 +2048,8 @@ function openQuests() {
 // Passe de la semaine : 10 paliers gratuits + 10 Premium (Premium débloqué avec des gemmes gagnées en jouant)
 const PW_STEP = 25, PW_PREM_EUR = '4,99';
 const PW_FEAT = 17; // DiamantZaki, Mythique
-const PW_FREE = [['coins', 50], ['gems', 5], ['coins', 100], ['coins', 80], ['gems', 10], ['gems', 8], ['coins', 150], ['gems', 12], ['coins', 200], ['gems', 25]];
-const PW_PREMR = [['char', 17], ['gems', 20], ['trail', 'or'], ['coins', 300], ['emote', 'feu'], ['gems', 50], ['char', 10], ['coins', 500], ['gems', 100], ['gems', 200]]; // comme Stumble : 2 skins max, 1 emote spéciale, le reste en gemmes/pièces/traînée
+const PW_FREE = [['coins', 50], ['gems', 5], ['char', 22], ['coins', 80], ['gems', 10], ['gems', 8], ['coins', 150], ['gems', 12], ['coins', 200], ['char', 3]]; // gratuit : 2 skins (LutinZaki, DinoZaki Rare)
+const PW_PREMR = [['gems', 20], ['trail', 'or'], ['coins', 300], ['emote', 'feu'], ['gems', 50], ['char', 10], ['coins', 500], ['gems', 100], ['gems', 200], ['char', 17]]; // comme Stumble : 2 skins max, 1 emote spéciale, le reste en gemmes/pièces/traînée
 let pw = store.get('pw', null);
 function passW() { const wk = weekId(); if (!pw || pw.wk !== wk) { pw = { wk, xp: 0, got: [], gotP: [], prem: false }; store.set('pw', pw); } return pw; }
 function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); if (Math.floor(p.xp / PW_STEP) > before && Math.floor(p.xp / PW_STEP) <= 10) toast('Palier ' + Math.min(10, Math.floor(p.xp / PW_STEP)) + ' du Passe atteint !'); }
@@ -2067,7 +2067,7 @@ function pwCell(i, prem) {
   });
   return c;
 }
-function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? 'img/skins/old_' + CHARS[v][1] + '.webp' : null; }
+function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? 'img/skins/old_' + CHARS[v][1] + '.webp' : k === 'trail' ? 'img/skins/tr_' + v + '.webp' : null; }
 function pwCard(i, prem) {
   const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
   const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '');
@@ -2192,7 +2192,7 @@ function buildGrid() {
     return;
   }
   if (tab === 'trails') {
-    TRAILS.forEach(t => { const own = hasTrail(t), b = itemTile(t, trPick === t, myTrail === t.id, !own, own ? t.n : lockText(t)); b.addEventListener('click', () => { trPick = t; sfx('tap'); buildGrid(); }); g.appendChild(b); });
+    TRAILS.forEach(t => { const own = hasTrail(t), b = itemTile(t, trPick === t, myTrail === t.id, !own, own ? t.n : lockText(t)); if (t.id !== 'none') { b.classList.add('trimg'); b.querySelector('i').innerHTML = '<img alt="" src="img/skins/tr_' + t.id + '.webp">'; } b.addEventListener('click', () => { trPick = t; sfx('tap'); buildGrid(); }); g.appendChild(b); });
     $('chName').textContent = trPick.e + ' ' + trPick.n; $('chCls').textContent = hasTrail(trPick) ? (myTrail === trPick.id ? 'Équipée' : 'Touche Équiper') : lockText(trPick);
     $('charsOkTxt').textContent = hasTrail(trPick) ? 'Équiper' : 'Acheter';
     return;
