@@ -1816,7 +1816,7 @@ const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2
 function refreshLobby() {
   { const qn = questsReady(), pn = passReady(), dn = dailyReady() ? 1 : 0; $('bQuest').dataset.n = qn || ''; $('bGift').dataset.n = dn || ''; $('lbPass').dataset.n = pn || ''; }
   const c = coins.toLocaleString('fr-FR');
-  ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; }); { const g = $('shGems'); if (g) g.textContent = gems; }
+  ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; }); { const g = $('shGems'); if (g) g.textContent = gems; const lg = $('lbGems'); if (lg) lg.textContent = gems; }
   $('lname').textContent = CHARS[myChar][0];
   $('lcls').textContent = CHARS[myChar][3];
   $('lbName').textContent = pname; $('lbAvatar').src = thumb(myChar);
@@ -1988,11 +1988,12 @@ function giveReward(kind, v) {
   if (kind === 'coins') { coins += v; store.set('coins', coins); return '+' + v + ' pièces'; }
   if (kind === 'gems') { gems += v; store.set('gems', gems); return '+' + v + ' gemmes'; }
   if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + v; }
+  if (kind === 'trail') { if (!owned.includes('t_' + v)) { owned.push('t_' + v); store.set('owned', owned); } return 'Traînée ' + (TRAILS.find(t => t.id === v) || {}).n + ' !'; }
   if (kind === 'char') { if (!hasChar(v)) { owned.push('c_' + v); store.set('owned', owned); } return 'Skin ' + CHARS[v][0] + ' !'; }
   return '';
 }
-const rwIcon = (k, v) => k === 'coins' ? '🪙' : k === 'gems' ? '💎' : k === 'emote' ? '😄' : k === 'char' ? '🧸' : '🎁';
-const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'char' ? CHARS[v][0].replace('Zaki', '') : k === 'emote' ? v : '';
+const rwIcon = (k, v) => k === 'coins' ? '🪙' : k === 'gems' ? '💎' : k === 'emote' ? ((EMOTES.find(e => e.id === v) || {}).e || '😄') : k === 'trail' ? ((TRAILS.find(t => t.id === v) || {}).e || '✨') : k === 'char' ? '🧸' : '🎁';
+const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'char' ? CHARS[v][0].replace('Zaki', '') : k === 'emote' ? ((EMOTES.find(e => e.id === v) || {}).n || v) : k === 'trail' ? ((TRAILS.find(t => t.id === v) || {}).n || v) : '';
 function openDaily() {
   panel('Cadeau du jour', b => {
     const ready = dailyReady(), cur = ready ? dailyStreakNext() : daily.streak;
@@ -2048,7 +2049,7 @@ function openQuests() {
 const PW_STEP = 25, PW_PREM_EUR = '4,99';
 const PW_FEAT = 17; // DiamantZaki, Mythique
 const PW_FREE = [['coins', 50], ['gems', 5], ['coins', 100], ['coins', 80], ['gems', 10], ['gems', 8], ['coins', 150], ['gems', 12], ['coins', 200], ['gems', 25]];
-const PW_PREMR = [['char', 17], ['char', 16], ['char', 10], ['gems', 20], ['gems', 350], ['char', 15], ['gems', 80], ['char', 8], ['gems', 100], ['gems', 500]];
+const PW_PREMR = [['char', 17], ['gems', 20], ['trail', 'or'], ['coins', 300], ['emote', 'feu'], ['gems', 50], ['char', 10], ['coins', 500], ['gems', 100], ['gems', 200]]; // comme Stumble : 2 skins max, 1 emote spéciale, le reste en gemmes/pièces/traînée
 let pw = store.get('pw', null);
 function passW() { const wk = weekId(); if (!pw || pw.wk !== wk) { pw = { wk, xp: 0, got: [], gotP: [], prem: false }; store.set('pw', pw); } return pw; }
 function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); if (Math.floor(p.xp / PW_STEP) > before && Math.floor(p.xp / PW_STEP) <= 10) toast('Palier ' + Math.min(10, Math.floor(p.xp / PW_STEP)) + ' du Passe atteint !'); }
@@ -2066,14 +2067,14 @@ function pwCell(i, prem) {
   });
   return c;
 }
-function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? thumb(v) : 'img/shop/cadeau.png'; }
+function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? 'img/skins/old_' + CHARS[v][1] + '.webp' : null; }
 function pwCard(i, prem) {
   const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
   const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '');
   const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '';
-  const em = skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : '';
+  const em = skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
   const amt = (k === 'gems' || k === 'coins') ? '<b class="sham">' + rwText(k, v) + '</b>' : ('<b>' + rwText(k, v) + '</b>' + em);
-  c.innerHTML = '<img class="shart' + (skin ? ' skin' : '') + '" alt="" src="' + pwArt(k, v) + '">' + amt + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
+  const art = pwArt(k, v); c.innerHTML = (art ? '<img class="shart' + (skin ? ' skin' : '') + '" alt="" src="' + art + '">' : '<i class="pwemo">' + rwIcon(k, v) + '</i>') + amt + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
   c.addEventListener('click', () => {
     if (got) { toast('Déjà récupéré'); return; }
     if (prem && !p.prem) { toast('Débloque le Premium avec le bouton ACTIVER'); sfx('tap'); return; }
@@ -2200,9 +2201,8 @@ function buildGrid() {
   const secs = { M: [], L: [], E: [], R: [], U: [], O: [] }; // classés par rareté, comme dans Stumble
   CHARS.forEach((c, i) => {
     if (chFilt !== 'all' && CHAR_RAR[c[3]] !== chFilt) return;
-        const b = document.createElement('button'); b.className = 'ctile' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
-    const [c1, c2] = clsCol(c[3]); b.style.background = `linear-gradient(${c1},${c2})`;
-    const im = document.createElement('img'); im.src = thumb(i); im.alt = '';
+        const b = document.createElement('button'); b.className = 'ctile sk2d' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
+    const im = document.createElement('img'); im.src = 'img/skins/old_' + c[1] + '.webp'; im.alt = '';
     const n = document.createElement('b'); n.textContent = c[0];
     b.append(im, n); b.setAttribute('aria-label', c[0]);
     b.classList.add('r' + CHAR_RAR[c[3]]);
@@ -2452,7 +2452,10 @@ function renderRanked() {
   TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt' + (i === t ? ' on' : ''); d.innerHTML = '<i>' + x[1] + '</i><span>' + x[0] + '</span><em>' + (i === t ? 'Toi · ' : '') + x[2] + ' pts</em>'; L.appendChild(d); });
   W.append(me, L);
 }
-$('rkBack').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
+let rkFrom = 'profile';
+$('rkBack').addEventListener('click', () => { sfx('tap'); openPage(rkFrom); rkFrom = 'profile'; });
+$('bRanked').addEventListener('click', () => { sfx('tap'); rkFrom = 'lobby'; openPage('ranked'); });
+$('lbGemPlus').addEventListener('click', () => { sfx('tap'); openPage('shop'); });
 $('pfBack').addEventListener('click', () => { sfx('tap'); openPage('lobby'); });
 $('lbProfile').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
 $('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); });
@@ -2893,7 +2896,7 @@ function showResult(passed, last) {
     fadeTo(() => {
       if (last) { celebrate(passed, won, gain, xpGain); return; }
       // comme Stumble : tout le monde sur la plateforme, le sol s'ouvre sous les éliminés
-      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { if (!won) show('result', true); goNext(np); } else if (!won) fadeTo(() => { sfx('lose'); if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
+      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { goNext(np); } else if (!won) fadeTo(() => { sfx('lose'); if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
     });
   }, 2300);
 }

@@ -35,6 +35,9 @@ const UI = (() => {
   put('lobby', 'div', 't', [582, 592, 750, 646], 'lname', 'RoiZaki');
   put('lobby', 'div', 't cover small', [1038, 652, 1208, 688], 'lbSub', 'Tournoi à 16').style.background = '#511785';
   put('lobby', 'button', 'hs round', [1066, 28, 1114, 78], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
+  put('lobby', 'div', 't cover gemchip', [770, 33, 887, 74], 'lbGems', '0').style.background = '#2e2c77';
+  put('lobby', 'button', 'hs round', [891, 28, 939, 78], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
+  put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 325, 1326, 385], 'bRanked', '🏆 Classé');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
   put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');

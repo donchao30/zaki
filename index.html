@@ -568,6 +568,17 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .chhead.rM{background:linear-gradient(90deg,#ff3fa0,#b02cff)}.chhead.rL{background:linear-gradient(90deg,#ffb020,#ff6a00)}.chhead.rE{background:linear-gradient(90deg,#b26cff,#6a2fd6)}
 .chhead.rR{background:linear-gradient(90deg,#4fa3ff,#1e63e6)}.chhead.rU{background:linear-gradient(90deg,#5fd86b,#18a84a)}.chhead.rO{background:linear-gradient(90deg,#b9c2d0,#7c879a)}
 .ctile.sk2d.rM{border-color:#ff7ad0!important}.ctile.sk2d.rL{border-color:#ffc94a!important}.ctile.sk2d.rE{border-color:#c79bff!important}.ctile.sk2d.rR{border-color:#8cc4ff!important}
+#resNext{display:none!important} /* entre les manches : enchaînement automatique, seul Quitter reste */
+#lbGems{padding-left:4.6cqh}#lbGems::before{content:'💎';position:absolute;left:.8cqh;top:50%;transform:translateY(-50%);font-size:3.4cqh}#lbGemPlus{background:linear-gradient(#8cff6a,#18b84a)!important;border:.35cqh solid #fff;border-radius:1cqh;color:#fff;font:4cqh/1 'Lilita One',sans-serif}#lbGemPlus::after{content:'+'}
+.pillbtn.rkbtn{background:linear-gradient(#ffd86a,#ff9a1c)!important;color:#fff}
+.pwtrack .ptrack{pointer-events:auto} /* les cartes du Passe doivent réagir au toucher */
+/* Passe : couleurs vives comme l'accueil */
+#pass .pwtrack{background:radial-gradient(rgba(255,255,255,.1) 20%,transparent 22%) 0 0/1.6cqh 1.6cqh,linear-gradient(135deg,#6a2cff,#2f7bff 60%,#b02cff);border:.5cqh solid #fff;border-radius:2.4cqh;box-shadow:0 1cqh 0 rgba(20,10,80,.45)}
+.pwc2.prem{background:radial-gradient(rgba(255,255,255,.12) 20%,transparent 22%) 0 0/1.4cqh 1.4cqh,linear-gradient(#ff4fc8,#c2129a)!important}
+.pwc2.free{background:radial-gradient(rgba(255,255,255,.1) 20%,transparent 22%) 0 0/1.4cqh 1.4cqh,linear-gradient(#3f8bff,#1d3fd6)!important}
+.pwc2.free.get,.pwc2.free.now{background:linear-gradient(#ffe94a,#ff9a00)!important}
+.pwc2.lock{filter:none}.pwc2 .shart.skin{width:86%;border-radius:1.6cqh;border:.35cqh solid #fff;object-fit:cover;aspect-ratio:1}
+.pwc2 .pwemo{font-style:normal;font-size:12cqh;line-height:1;margin:auto 0 1cqh;filter:drop-shadow(0 .6cqh 0 rgba(0,0,0,.25))}
 </style>
 </head>
 <body>
@@ -601,7 +612,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 <div id="elimTag" class="hide"></div>
 <div id="fly" class="hide"><p id="flyR">Manche 1 sur 3</p><h2 id="flyN">Toboggan Turbo</h2><p id="flyG"></p><small id="flyS">Touche l'écran pour passer</small></div>
 <div class="screen dim hide" id="result"><div class="card"><h2 id="resTitle">Qualifié !</h2><p id="resSub"></p><ol class="list" id="resList"></ol><div class="row"><button class="play" id="resNext">Manche suivante</button><button class="play red" id="resHome">Quitter</button></div></div></div>
-<div class="screen dim hide" id="xpScreen"><div class="card xpcard"><h2 id="xpTitle">Fin de la partie</h2><div class="xplvl"><b id="xpLvl">Niv. 1</b><div class="xpbar" id="xpBar"><i id="xpBarI"></i><span id="xpBarT"></span></div></div><ul id="xpLines"></ul><div class="xptotal" id="xpTotal"></div><button type="button" class="play" id="xpOk">Continuer</button></div></div>
+<div class="screen dim hide" id="xpScreen"><div class="card xpcard"><h2 id="xpTitle">Fin de la partie</h2><div class="xplvl"><b id="xpLvl">Niv. 1</b><div class="xpbar" id="xpBar"><i id="xpBarI"></i><span id="xpBarT"></span></div></div><ul id="xpLines"></ul><div class="xptotal" id="xpTotal"></div><button type="button" class="play red" id="xpOk">Quitter</button></div></div>
 <div id="rotate">Tourne ton téléphone<br>à l'horizontale</div>
 
 <script src="lib/three.min.js"></script>
