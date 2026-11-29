@@ -2696,9 +2696,9 @@ function placeFollowCam(cs, dt, snap) {
     if (surv) { camT.set(0, 16, 22); if (snap) cam.position.copy(camT); else cam.position.lerp(camT, 1 - Math.exp(-8 * dt)); cam.lookAt(0, 0, 10); }
     return;
   }
-  const g = groundAt(cs.pos.x, cs.pos.z, cs.pos.y + 10);
+  const g = groundAt(cs.pos.x, cs.pos.z, cs.pos.y + (surv ? 0.6 : 10));
   const lastTop = g ? g.top : ((cs.gp && cs.gp.top) || 0);
-  const falling = !surv && cs === me && !cs.done && !cs.out && cs.pos.y < lastTop - 1.2; // chute : la caméra accompagne le perso
+  const falling = cs === me && !cs.done && !cs.out && cs.pos.y < lastTop - 1.2; // chute : la caméra accompagne le perso
   const py = falling ? Math.max(cs.pos.y, lastTop - 16) : onTrack(cs) ? Math.max(cs.pos.y, lastTop) : lastTop;
   const D = (surv ? 6.2 : 8) * (0.8 + SET.camDist / 100 * 0.4);
   const H = (surv ? 6.6 : 5.4) + Math.max(0, camPitch) * 5;
@@ -2708,7 +2708,8 @@ function placeFollowCam(cs, dt, snap) {
   const lx = free ? cs.pos.x : cs.pos.x * (surv ? 0.95 : 0.8);
   const camX = bx - fx * D, camZ = cs.pos.z - fz * D;
   let cy = py + H;
-  const gCam = groundAt(camX, camZ, cy + 24);
+  if (surv) { const ceil = groundAt(cs.pos.x, cs.pos.z, py + 7); if (ceil && ceil.top > py + 1.5) cy = Math.min(cy, ceil.top - 1.1); } // sous un palier : la caméra reste sous le plafond
+  const gCam = groundAt(camX, camZ, surv ? py + 2 : cy + 24); // en Hexa : on ignore les paliers au-dessus du joueur
   const minY = falling ? py + 2.4 : (gCam ? gCam.top : lastTop) + (surv ? 4.8 : 2.8);
   if (cy < minY) cy = minY;
   camT.set(camX, cy, camZ);
@@ -3395,5 +3396,5 @@ window.__zaki = { nShow() { return showLooks.map(o => [o.k, o.look.position.x, o
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
 }
