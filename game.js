@@ -1694,7 +1694,8 @@ function step(r, inp, dt) {
   const g = groundAt(r.pos.x, r.pos.z, r.pos.y);
   if (g && r.vel.y <= 0 && r.pos.y <= g.top + 0.02 && r.pos.y >= g.top - 0.8) {
     r.pos.y = g.top; r.gp = g;
-    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; } // rebond = comme un saut : un appui en l'air lance le plongeon else { r.vel.y = 0; r.grounded = true; }
+    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; } // rebond = comme un saut : un appui en l'air lance le plongeon
+    else { r.vel.y = 0; r.grounded = true; }
     if (g.hex && !g.disc && g.t < 0) g.t = 2.5;
   } else r.grounded = false;
   r.airT = r.grounded ? 0 : (r.airT || 0) + dt; if (r.grounded) { r.jumped = false; r.taps = 0; if (r.slam) { r.slam = false; r.dive = 0; burst(r.pos.x, r.pos.y + 0.2, r.pos.z, 12); if (r === me) buzz(25); } }
@@ -1988,6 +1989,7 @@ function giveReward(kind, v) {
   if (kind === 'char') { if (!hasChar(v)) { owned.push('c_' + v); store.set('owned', owned); } return 'Skin ' + CHARS[v][0] + ' !'; }
   return '';
 }
+const rwIcon = (k, v) => k === 'coins' ? '🪙' : k === 'gems' ? '💎' : k === 'emote' ? '😄' : k === 'char' ? '🧸' : '🎁';
 const rwText = (k, v) => k === 'coins' || k === 'gems' ? 'x' + v : k === 'char' ? CHARS[v][0].replace('Zaki', '') : k === 'emote' ? v : '';
 function openDaily() {
   panel('Cadeau du jour', b => {
