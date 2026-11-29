@@ -56,6 +56,7 @@ const UI = (() => {
   put('chars', 'button', 'cheq', [40, 656, 250, 736], 'charsOk', '');
   put('chars', 'div', 't', [40, 656, 250, 736], 'charsOkTxt', 'ÉQUIPER');
   put('chars', 'div', 'emoprev', [220, 200, 420, 420], 'emoPrev', '');
+  put('chars', 'div', 'skprev hide', [170, 110, 530, 530], 'skPrev', '');
   put('chars', 'div', 'chpanel', [700, 0, 1344, 752], 'chPanel');
   put('chars', 'button', 'chfilt', [714, 16, 804, 86], 'chFilt', '▾').setAttribute('aria-label', 'Filtrer');
   put('chars', 'div', 'cgrid', [714, 96, 1330, 736], 'charGrid');

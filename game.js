@@ -205,6 +205,8 @@ function animLook(h, ph, amt) {
 }
 // raretés (du plus commun au plus rare)
 const RAR6 = { O: ['Ordinaire', 0, '#b9c2d0'], U: ['Inhabituel', 100, '#5fd86b'], R: ['Rare', 200, '#4fa3ff'], E: ['Épique', 400, '#b26cff'], L: ['Légendaire', 700, '#ffb020'], M: ['Mythique', 1200, '#ff3fa0'] };
+const SKINS2D = [["AstroZaki", "s001.webp", "R"], ["SamouraïZaki", "s002.webp", "R"], ["ChefZaki", "s003.webp", "R"], ["CactusZaki", "s004.webp", "E"], ["CupcakeZaki", "s005.webp", "R"], ["RequinZaki", "s006.webp", "E"], ["ChevalierZaki", "s007.webp", "E"], ["MageZaki", "s008.webp", "L"], ["RoboDJZaki", "s009.webp", "R"], ["LicorneZaki", "s010.webp", "E"], ["LaveZaki", "s011.webp", "R"], ["GlaceZaki", "s012.webp", "R"], ["CorsaireZaki", "s013.webp", "E"], ["GrenouilleNinjaZaki", "s014.webp", "L"], ["SuperZaki", "s015.webp", "R"], ["AlienZaki", "s016.webp", "M"], ["LionZaki", "s017.webp", "R"], ["PandaZaki", "s018.webp", "R"], ["PingouinZaki", "s019.webp", "R"], ["RenardZaki", "s020.webp", "E"], ["KoalaZaki", "s021.webp", "R"], ["TigreZaki", "s022.webp", "E"], ["HibouZaki", "s023.webp", "E"], ["LapinZaki", "s024.webp", "L"], ["ParesseuxZaki", "s025.webp", "R"], ["RatonZaki", "s026.webp", "E"], ["HérissonZaki", "s027.webp", "R"], ["ÉléphantZaki", "s028.webp", "R"], ["FlamantZaki", "s029.webp", "E"], ["CrocoZaki", "s030.webp", "L"], ["LoupZaki", "s031.webp", "R"], ["PoussinZaki", "s032.webp", "M"], ["BurgerZaki", "s033.webp", "R"], ["HotDogZaki", "s034.webp", "R"], ["SushiZaki", "s035.webp", "R"], ["TacoZaki", "s036.webp", "E"], ["PastèqueZaki", "s037.webp", "R"], ["AvocatZaki", "s038.webp", "E"], ["DonutZaki", "s039.webp", "E"], ["CroissantZaki", "s040.webp", "L"], ["BananeZaki", "s041.webp", "R"], ["PopcornZaki", "s042.webp", "E"], ["AnanasZaki", "s043.webp", "R"], ["FraiseZaki", "s044.webp", "R"], ["FritesZaki", "s045.webp", "E"], ["CookieZaki", "s046.webp", "L"], ["BrocoliZaki", "s047.webp", "R"], ["FromageZaki", "s048.webp", "M"], ["PompierZaki", "s049.webp", "R"], ["DocteurZaki", "s050.webp", "R"], ["AgentZaki", "s051.webp", "R"], ["ChantierZaki", "s052.webp", "E"], ["FermierZaki", "s053.webp", "R"], ["PeintreZaki", "s054.webp", "E"], ["MécanoZaki", "s055.webp", "E"], ["SavantZaki", "s056.webp", "L"], ["FacteurZaki", "s057.webp", "R"], ["SauveteurZaki", "s058.webp", "E"], ["PiloteZaki", "s059.webp", "R"], ["CowboyZaki", "s060.webp", "R"], ["RockeurZaki", "s061.webp", "E"], ["DJZaki", "s062.webp", "L"], ["BoulangerZaki", "s063.webp", "R"], ["JardinierZaki", "s064.webp", "M"], ["SlimeZaki", "s065.webp", "R"], ["CyclopeZaki", "s066.webp", "R"], ["YétiZaki", "s067.webp", "R"], ["MomieZaki", "s068.webp", "E"], ["SqueletteZaki", "s069.webp", "R"], ["FantômeZaki", "s070.webp", "E"], ["LoupGarouZaki", "s071.webp", "E"], ["SorcièreZaki", "s072.webp", "L"], ["CitrouilleZaki", "s073.webp", "R"], ["TroisYeuxZaki", "s074.webp", "E"], ["ChampiZaki", "s075.webp", "R"], ["PoulpeZaki", "s076.webp", "R"], ["GargouilleZaki", "s077.webp", "E"], ["MaraisZaki", "s078.webp", "L"], ["BonbonZaki", "s079.webp", "R"], ["OmbreZaki", "s080.webp", "M"], ["FéeZaki", "s081.webp", "R"], ["ElfeZaki", "s082.webp", "R"], ["NainZaki", "s083.webp", "R"], ["GénieZaki", "s084.webp", "E"], ["SirèneZaki", "s085.webp", "R"], ["PrincesseZaki", "s086.webp", "E"], ["SorcierZaki", "s087.webp", "E"], ["RoiDoréZaki", "s088.webp", "L"], ["GolemZaki", "s089.webp", "R"], ["PhénixZaki", "s090.webp", "E"], ["GriffonZaki", "s091.webp", "R"], ["TrollZaki", "s092.webp", "R"], ["AngeZaki", "s093.webp", "E"], ["DiablotinZaki", "s094.webp", "L"], ["DruideZaki", "s095.webp", "R"], ["PaladinZaki", "s096.webp", "M"], ["BasketZaki", "s097.webp", "R"], ["TennisZaki", "s098.webp", "R"], ["BoxeurZaki", "s099.webp", "R"], ["SkateurZaki", "s100.webp", "E"], ["SurfeurZaki", "s101.webp", "R"], ["SkieurZaki", "s102.webp", "E"], ["KaratéZaki", "s103.webp", "E"], ["NageurZaki", "s104.webp", "L"], ["CyclisteZaki", "s105.webp", "R"], ["BaseballZaki", "s106.webp", "E"], ["GolfeurZaki", "s107.webp", "R"], ["SumoZaki", "s108.webp", "R"], ["PomPomZaki", "s109.webp", "E"], ["HockeyZaki", "s110.webp", "L"], ["Pilote FZaki", "s111.webp", "R"], ["GrimpeurZaki", "s112.webp", "M"], ["CosmoZaki", "s113.webp", "R"], ["CyborgZaki", "s114.webp", "R"], ["PirateEspaceZaki", "s115.webp", "R"], ["LunaireZaki", "s116.webp", "E"], ["ÉtoileZaki", "s117.webp", "R"], ["ComèteZaki", "s118.webp", "E"], ["SaturneZaki", "s119.webp", "E"], ["LaserZaki", "s120.webp", "L"], ["MéchaZaki", "s121.webp", "R"], ["OvniZaki", "s122.webp", "E"], ["GalaxieZaki", "s123.webp", "R"], ["SoleilZaki", "s124.webp", "R"], ["MétéoreZaki", "s125.webp", "E"], ["AndroïdeZaki", "s126.webp", "L"], ["ChatCosmiqueZaki", "s127.webp", "R"], ["CyberNinjaZaki", "s128.webp", "M"], ["PieuvreZaki", "s129.webp", "R"], ["CrabeZaki", "s130.webp", "R"], ["BaleineZaki", "s131.webp", "R"], ["MéduseZaki", "s132.webp", "E"], ["PoissonZaki", "s133.webp", "R"], ["TortueZaki", "s134.webp", "E"], ["HippocampeZaki", "s135.webp", "E"], ["ÉtoileMerZaki", "s136.webp", "L"], ["ScaphandreZaki", "s137.webp", "R"], ["MarinZaki", "s138.webp", "E"], ["CapitaineZaki", "s139.webp", "R"], ["CorailZaki", "s140.webp", "R"], ["FuguZaki", "s141.webp", "E"], ["DauphinZaki", "s142.webp", "L"], ["AmiralZaki", "s143.webp", "R"], ["BouéeZaki", "s144.webp", "M"], ["PainÉpiceZaki", "s145.webp", "R"], ["SapinZaki", "s146.webp", "R"], ["FloconZaki", "s147.webp", "R"], ["ŒufZaki", "s148.webp", "E"], ["GâteauZaki", "s149.webp", "R"], ["BallonZaki", "s150.webp", "E"], ["FuséeZaki", "s151.webp", "E"], ["AutomneZaki", "s152.webp", "L"], ["FleurZaki", "s153.webp", "R"], ["TournesolZaki", "s154.webp", "E"], ["DiscoZaki", "s155.webp", "R"], ["CadeauZaki", "s156.webp", "R"], ["SucreOrgeZaki", "s157.webp", "E"], ["ArcEnCielZaki", "s158.webp", "L"], ["OrageZaki", "s159.webp", "R"], ["BouleNeigeZaki", "s160.webp", "M"]]; // skins en image (verrouillés), modélisés en 3D au fur et à mesure
+let skPick = -1;
 const CHAR_RAR = { 'Commun': 'O', 'Noël': 'U', 'Rare': 'R', 'Épique': 'E', 'Légendaire': 'L', 'Premium': 'M' };
 function loadChar(i) {
   if (looks[i]) return Promise.resolve(looks[i]);
@@ -2168,7 +2170,7 @@ if (!hasChar(myChar)) { owned.push('c_' + myChar); store.set('owned', owned); }
 const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.includes('e_' + e.id);
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
 function setTab(t) {
-  tab = t; sfx('tap');
+  tab = t; sfx('tap'); if (t !== 'chars') { skPick = -1; const sp = $('skPrev'); if (sp) sp.classList.add('hide'); }
   ['tabEmotes', 'tabTrails', 'tabChars'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars')));
   $('tabChars').innerHTML = '<img alt="" src="' + thumb(myChar) + '">';
   if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0];
@@ -2197,17 +2199,34 @@ function buildGrid() {
   $('charsOkTxt').textContent = 'Équiper';
   CHARS.forEach((c, i) => {
     if (chFilt !== 'all' && CHAR_RAR[c[3]] !== chFilt) return;
-    const b = document.createElement('button'); b.className = 'ctile' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
+        const b = document.createElement('button'); b.className = 'ctile' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
     const [c1, c2] = clsCol(c[3]); b.style.background = `linear-gradient(${c1},${c2})`;
     const im = document.createElement('img'); im.src = thumb(i); im.alt = '';
     const n = document.createElement('b'); n.textContent = c[0];
     b.append(im, n); b.setAttribute('aria-label', c[0]);
     b.classList.add('r' + CHAR_RAR[c[3]]);
     if (!hasChar(i)) { b.classList.add('locked'); const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒 ' + charCost(i) + ' 🪙'; b.appendChild(lk); }
-    b.addEventListener('click', () => { chPick = i; buildGrid(); setShow([[i, 0]]); sfx('tap'); });
+    b.addEventListener('click', () => { chPick = i; skPick = -1; buildGrid(); setShow([[i, 0]]); sfx('tap'); });
+    g.appendChild(b);
+  });
+  SKINS2D.forEach(([n, f, r], k) => {
+    if (chFilt !== 'all' && r !== chFilt) return;
+    const b = document.createElement('button'); b.className = 'ctile sk2d locked r' + r + (k === skPick ? ' pick' : '');
+    const im = document.createElement('img'); im.src = 'img/skins/' + f; im.alt = ''; im.loading = 'lazy';
+    const nm = document.createElement('b'); nm.textContent = n;
+    const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒';
+    b.append(im, nm, lk); b.setAttribute('aria-label', n);
+    b.addEventListener('click', () => { skPick = k; sfx('tap'); buildGrid(); });
     g.appendChild(b);
   });
   g.scrollTop = keep;
+  const sp = $('skPrev');
+  if (skPick >= 0) {
+    const [n, f, r] = SKINS2D[skPick]; sp.innerHTML = '<img alt="" src="img/skins/' + f + '">'; sp.className = 'skprev r' + r; sp.classList.remove('hide');
+    $('chName').textContent = n; $('chCls').textContent = RAR6[r][0] + ' · Verrouillé';
+    $('charsOkTxt').textContent = '🔒 VERROUILLÉ'; $('charsOk').classList.remove('on'); return;
+  }
+  sp.classList.add('hide');
   $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = RAR6[CHAR_RAR[CHARS[chPick][3]]][0];
   const eq = hasChar(chPick) && chPick === myChar;
   $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER ' + charCost(chPick) + ' pièces' : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
@@ -2239,6 +2258,7 @@ go('bChars', 'chars'); go('lbPed', 'chars'); go('bMaps', 'maps'); go('lbShop', '
 $('bOnline').addEventListener('click', () => { if (!parent.online) { toast('Jeu en ligne bloqué par le contrôle parental'); sfx('tap'); return; } openPage('online'); });
 ['charsBack', 'mapsBack', 'shopBack', 'passBack', 'setClose'].forEach(id => go(id, 'lobby'));
 $('charsOk').addEventListener('click', () => {
+  if (tab === 'chars' && skPick >= 0) { toast('Ce skin est verrouillé'); sfx('tap'); return; }
   if (tab === 'emotes') {
     const e = emPick;
     if (!hasEmote(e)) {
@@ -2678,7 +2698,8 @@ function placeFollowCam(cs, dt, snap) {
   }
   const g = groundAt(cs.pos.x, cs.pos.z, cs.pos.y + 10);
   const lastTop = g ? g.top : ((cs.gp && cs.gp.top) || 0);
-  const py = onTrack(cs) ? Math.max(cs.pos.y, lastTop) : lastTop;
+  const falling = !surv && cs === me && !cs.done && !cs.out && cs.pos.y < lastTop - 1.2; // chute : la caméra accompagne le perso
+  const py = falling ? Math.max(cs.pos.y, lastTop - 16) : onTrack(cs) ? Math.max(cs.pos.y, lastTop) : lastTop;
   const D = (surv ? 6.2 : 8) * (0.8 + SET.camDist / 100 * 0.4);
   const H = (surv ? 6.6 : 5.4) + Math.max(0, camPitch) * 5;
   const yaw = (specOn && camDrag.id == null) ? 0 : camYaw;
@@ -2688,13 +2709,13 @@ function placeFollowCam(cs, dt, snap) {
   const camX = bx - fx * D, camZ = cs.pos.z - fz * D;
   let cy = py + H;
   const gCam = groundAt(camX, camZ, cy + 24);
-  const minY = (gCam ? gCam.top : lastTop) + (surv ? 4.8 : 2.8);
+  const minY = falling ? py + 2.4 : (gCam ? gCam.top : lastTop) + (surv ? 4.8 : 2.8);
   if (cy < minY) cy = minY;
   camT.set(camX, cy, camZ);
   if (snap) cam.position.copy(camT);
   else cam.position.lerp(camT, 1 - Math.exp(-(camDrag.id !== null ? 14 : 8) * dt));
   if (cam.position.y < minY) cam.position.y = minY;
-  look.set(lx + fx * 6, Math.max(py + 1.15, lastTop + 1.15), cs.pos.z + fz * 6);
+  look.set(lx + fx * (falling ? 2 : 6), falling ? cs.pos.y + 0.5 : Math.max(py + 1.15, lastTop + 1.15), cs.pos.z + fz * (falling ? 2 : 6));
   cam.lookAt(look);
 }
 function specCycle(d) { const pool = field.filter(r => !r.out && !r.done && onTrack(r)); if (!pool.length) return; let i = pool.indexOf(specR); i = (i + d + pool.length) % pool.length; specR = pool[i]; camSnap = true; sfx('tap'); }
