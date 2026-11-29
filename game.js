@@ -2197,6 +2197,7 @@ function buildGrid() {
     return;
   }
   $('charsOkTxt').textContent = 'Équiper';
+  const secs = { M: [], L: [], E: [], R: [], U: [], O: [] }; // classés par rareté, comme dans Stumble
   CHARS.forEach((c, i) => {
     if (chFilt !== 'all' && CHAR_RAR[c[3]] !== chFilt) return;
         const b = document.createElement('button'); b.className = 'ctile' + (i === chPick ? ' pick' : '') + (i === myChar ? ' eq' : '');
@@ -2207,7 +2208,7 @@ function buildGrid() {
     b.classList.add('r' + CHAR_RAR[c[3]]);
     if (!hasChar(i)) { b.classList.add('locked'); const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒 ' + charCost(i) + ' 🪙'; b.appendChild(lk); }
     b.addEventListener('click', () => { chPick = i; skPick = -1; buildGrid(); setShow([[i, 0]]); sfx('tap'); });
-    g.appendChild(b);
+    secs[CHAR_RAR[c[3]]].push(b);
   });
   SKINS2D.forEach(([n, f, r], k) => {
     if (chFilt !== 'all' && r !== chFilt) return;
@@ -2217,8 +2218,9 @@ function buildGrid() {
     const lk = document.createElement('span'); lk.className = 'lk'; lk.textContent = '🔒';
     b.append(im, nm, lk); b.setAttribute('aria-label', n);
     b.addEventListener('click', () => { skPick = k; sfx('tap'); buildGrid(); });
-    g.appendChild(b);
+    secs[r].push(b);
   });
+  ['M', 'L', 'E', 'R', 'U', 'O'].forEach(r => { const l = secs[r]; if (!l.length) return; const own = l.filter(x => !x.classList.contains('locked')).length; const h = document.createElement('div'); h.className = 'chhead r' + r; h.innerHTML = '<b>' + RAR6[r][0] + '</b><small>' + own + '/' + l.length + '</small>'; g.appendChild(h); l.forEach(x => g.appendChild(x)); });
   g.scrollTop = keep;
   const sp = $('skPrev');
   if (skPick >= 0) {
