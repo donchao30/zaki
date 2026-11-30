@@ -57,8 +57,8 @@ const UI = (() => {
   put('chars', 'button', 'chtab', [166, 208, 246, 288], 'tabTrails', '✨').setAttribute('aria-label', 'Traînées');
   put('chars', 'div', 'chfloor', [80, 520, 620, 700], 'chFloor');
   put('chars', 'div', 'chtag', [200, 548, 500, 638], 'chTag').innerHTML = '<b id="chName">RoiZaki</b><small id="chCls">Ordinaire</small>';
-  put('chars', 'button', 'cheq', [40, 656, 250, 736], 'charsOk', '');
-  put('chars', 'div', 't', [40, 656, 250, 736], 'charsOkTxt', 'ÉQUIPER');
+  put('chars', 'button', 'cheq', [70, 656, 350, 736], 'charsOk', '');
+  put('chars', 'div', 't', [70, 656, 350, 736], 'charsOkTxt', 'ÉQUIPER');
   put('chars', 'div', 'emoprev', [220, 200, 420, 420], 'emoPrev', '');
   put('chars', 'div', 'skprev hide', [170, 110, 530, 530], 'skPrev', '');
   put('chars', 'div', 'chpanel', [700, 0, 1344, 752], 'chPanel');

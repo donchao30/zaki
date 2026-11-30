@@ -86,6 +86,7 @@ const UNIV = {
   // volcan au crépuscule : ciel rouge-orangé, lave en bas
   volcan:   { cl: 0xffb0a0, gd: [0x4a8a3a, 0x5a3a3a, 0x3a2626], items: ['palmier', 'tonneau', 'palmier', 'arbre', 'palmier', 'tonneau'], sky: [0x3a0a3a, 0x9a2a4a, 0xff8a3c, 0x6a1a1a], fog: 0xa04a4a, fn: 60, ff: 210, hemi: [0xffd8c0, 0x6a2a2a, 0.8], sun: [0xffc890, 0.85], rim: [0xff5a1a, 0.45] },
   pirate:   { cl: 0xffd0b0, gd: [0xffd98a, 0xb0623a, 0x8a4a2e], items: ['palmier', 'tonneau', 'palmier', 'canon', 'palmier', 'tonneau'], sky: [0x3a1a6a, 0xd8507a, 0xffa860, 0xff7a5a], fog: 0xff9a7a, fn: 60, ff: 210, hemi: [0xffe0c0, 0x6a3a5a, 0.7], sun: [0xffc080, 0.95], rim: [0xff7ab0, 0.3] },
+  jungle:   { cl: 0xe8ffe0, gd: [0x3fbf3a, 0x5a3a1a, 0x3a2410], items: ['arbre', 'palmier', 'arbre', 'champignon', 'arbre', 'palmier'], sky: [0x1f8f6a, 0x7fd8a0, 0xfff0b0, 0x4fb070], fog: 0xa8e098, fn: 45, ff: 175, hemi: [0xfff6d0, 0x2a6a2a, 0.7], sun: [0xffe6a0, 0.9], rim: [0xc8ff8a, 0.25] },
   couronne: { cl: 0xffffff, gd: [0xffe066, 0xe0a020, 0xb07a10], items: ['tour', 'cadeau', 'arbre', 'tour', 'cadeau', 'palmier'], sky: [0x1e9cff, 0x63cfff, 0xc8f2ff, 0xfff2c8], fog: 0xbfe8ff, fn: 70, ff: 230, hemi: [0xffffff, 0xffd23f, 0.66], sun: [0xfff0c0, 0.85], rim: [0xffd23f, 0.30] }
 };
 let UKEY = 'def';
@@ -722,6 +723,34 @@ const MAPS = {
       return wander(r, -4.2, 4.2);
     },
     noJump: z => (z > 52 && z < 83) || (z > 117 && z < 138) || (z > 154 && z < 161)
+  },
+  jungle: {
+    name: 'Temple de la Jungle', type: 'race', time: 180, tag: 'Course', col: '#2fae3a', glb: 'maps/jungle.glb', img: 'img/jungle3d.jpg', roll: 'piece',
+    build() {
+      // Parcours unique : place du temple -> nénuphars sur la rivière -> escalade de l'arbre géant -> pont de la canopée -> escalier du temple -> couloir des totems -> pyramide de l'idole d'or
+      plat(-6, 6, -9, 11, 0, 0xa8a690, { rail: true });
+      this.pads = [[0, 13], [-2, 16.6], [0, 20.2], [2, 23.8], [0, 27.4], [-2, 31], [0, 34.6]];
+      this.pads.forEach(([x, z]) => discPlat(x, z, 2.4, 0, 0x3fcf4a));
+      plat(-6, 6, 37, 44, 0, 0x2a6a2a, { rail: true });
+      this.steps = [[44, 49, -6, 6, 0.8], [49, 53, -6, 6, 1.7], [53, 57, -6, 6, 2.6], [57, 61, -6, 6, 3.5], [61, 65, -6, 6, 4.4], [65, 67.2, -6, 6, 5.3]];
+      this.steps.forEach(([z0, z1, x0, x1, top]) => plat(x0, x1, z0, z1, top, 0x7a4a26));
+      plat(-6, 6, 67, 72, 6, 0x9a5e2c, { rail: true }); plat(-3, 3, 72, 100, 6, 0x9a5e2c, { rail: true }); plat(-6, 6, 100, 106, 6, 0x9a5e2c, { rail: true });
+      sweeper(80, 1.6, 6); sweeper(92, -1.9, 6);
+      [[106, 111, 5], [111, 116, 4], [116, 121, 3], [121, 126, 2]].forEach(([z0, z1, top]) => plat(-5, 5, z0, z1, top, 0xa8a690, { rail: true }));
+      block(113.5, 0, 3.3, 1.5, 0, { y: 4, c: 0x8a8a78 }); block(123.5, 0, 3.3, 1.8, 2, { y: 2, c: 0x8a8a78 });
+      plat(-6, 6, 126, 160, 1, 0xa8a690, { rail: true });
+      block(135, 0, 3.4, 1.6, 0, { y: 1, c: 0x8a8a78 }); sweeper(146, 1.9, 1); ballZone(158, 128, -4.6, 4.6, 1.5, 1);
+      [[160, 164, 2], [164, 168, 3], [168, 172, 4]].forEach(([z0, z1, top]) => plat(-5, 5, z0, z1, top, 0xa8a690, { rail: true }));
+      plat(-6, 6, 172, 190, 5, 0xffc21a, { rail: true }); finishLine(182, 5);
+      cp(-6); cp(38, -3, 3); cp(45, -3, 3, 0.8); cp(68, -3, 3, 6); cp(101, -3, 3, 6); cp(127, -3, 3, 1); cp(173, -3, 3, 5);
+    },
+    botX(r) {
+      const z = r.pos.z;
+      if (z > 9 && z < 37) { const n = this.pads.find(([x, pz]) => pz > z + 0.6) || this.pads[this.pads.length - 1]; return n[0]; }
+      if (z > 70 && z < 101) return wander(r, -2, 2);
+      return wander(r, -4, 4);
+    },
+    noJump: z => z > 9 && z < 37
   },
   hexa: {
     name: 'Hexa Chute', type: 'survival', time: 120, tag: 'Survie', col: '#9b4dff', glb: 'maps/hexa.glb', img: 'img/hexa3d.jpg', roll: 'meteorite', meteors: true, hide: /^(CLD\d+_|ISL\d+_)/,
@@ -2286,7 +2315,7 @@ function openQuests() {
       }) : pval(q.n[j] + ' / ' + goal));
       r.classList.add('qrow'); const bar = document.createElement('i'); bar.className = 'qbar'; bar.style.width = Math.round(q.n[j] / goal * 100) + '%'; r.appendChild(bar);
     });
-    prow(b, 'Chaque quête', pval('+' + Q_RW.coins + ' ' + rwIcon('coins') + '  +' + Q_RW.xp + ' XP de Passe'));
+    { const v = pval(''); v.innerHTML = '+' + Q_RW.coins + ' ' + rwIcon('coins') + '  +' + Q_RW.xp + ' XP de Passe'; prow(b, 'Chaque quête', v); }
     prow(b, 'Nouvelles quêtes', pval('demain'));
   });
 }
@@ -2477,7 +2506,7 @@ function buildGrid() {
   sp.classList.add('hide');
   $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = RAR6[CHAR_RAR[CHARS[chPick][3]]][0];
   const eq = hasChar(chPick) && chPick === myChar;
-  $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER ' + charCost(chPick) + ' pièces' : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
+  $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER · ' + charCost(chPick) : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
   $('charsOk').classList.toggle('on', eq);
 }
 const MAP_ORDER = ['toboggan', 'arcenciel', 'marteaux', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
