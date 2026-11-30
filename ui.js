@@ -2,7 +2,7 @@
 const UI = (() => {
   const PAGES = {
     lobby: ['img/lobby2.jpg', 1344, 752], chars: ['img/casier2.jpg', 1344, 752], maps: ['img/mapsel.jpg', 1280, 716],
-    online: ['img/salon.jpg', 1344, 752], shop: ['img/boutique.jpg', 1344, 752], pass: ['img/passe.jpg', 1344, 752],
+    online: ['img/salon.jpg', 1344, 752], salon: ['img/salon.jpg', 1344, 752], shop: ['img/boutique.jpg', 1344, 752], pass: ['img/passe.jpg', 1344, 752],
     settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], ranked: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
   };
   const stages = {};
@@ -26,17 +26,18 @@ const UI = (() => {
   put('lobby', 'button', 'hs', [12, 550, 285, 645], 'bMaps').setAttribute('aria-label', 'Maps');
   put('lobby', 'button', 'hs', [910, 535, 1330, 720], 'bPlay').setAttribute('aria-label', 'Jouer');
   put('lobby', 'button', 'hs ghosths', [470, 250, 845, 600], 'lbPed').setAttribute('aria-label', 'Changer de perso');
-  put('lobby', 'img', 'avatar', [24, 30, 108, 106], 'lbAvatar').alt = '';
-  put('lobby', 'div', 't left', [128, 28, 415, 64], 'lbName', 'Zak');
-  put('lobby', 'div', 't dark', [125, 68, 205, 105], 'lbLvl', 'Niv. 1');
-  const xp = put('lobby', 'div', 'xpbar', [208, 72, 404, 103], 'lbXp'); xp.innerHTML = '<i></i><span></span>';
-  put('lobby', 'div', 't cover', [945, 33, 1062, 74], 'coins', '0').style.background = '#2e2c77';
+  put('lobby', 'div', 'profpanel', [16, 18, 282, 108], 'lbPanel');
+  put('lobby', 'img', 'avatar', [26, 26, 100, 100], 'lbAvatar').alt = '';
+  put('lobby', 'div', 't left', [112, 24, 274, 58], 'lbName', 'Zak');
+  put('lobby', 'div', 't dark', [110, 64, 172, 96], 'lbLvl', 'Niv. 1');
+  const xp = put('lobby', 'div', 'xpbar', [176, 66, 274, 96], 'lbXp'); xp.innerHTML = '<i></i><span></span>';
+  put('lobby', 'div', 't cover', [862, 20, 1060, 88], 'coins', '0').style.background = '#2e2c77';
   put('lobby', 'button', 'pillbtn', [1135, 25, 1330, 82], 'bOnline', '🌐 EN LIGNE');
   put('lobby', 'div', 't', [582, 592, 750, 646], 'lname', 'RoiZaki');
   put('lobby', 'div', 't cover small', [1038, 652, 1208, 688], 'lbSub', 'Tournoi à 16').style.background = '#511785';
-  put('lobby', 'button', 'hs round', [1066, 28, 1114, 78], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
-  put('lobby', 'div', 't cover gemchip', [770, 33, 887, 74], 'lbGems', '0').style.background = '#2e2c77';
-  put('lobby', 'button', 'hs round', [891, 28, 939, 78], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
+  put('lobby', 'button', 'hs round', [1064, 24, 1120, 84], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
+  put('lobby', 'div', 't cover gemchip', [290, 20, 488, 88], 'lbGems', '0').style.background = '#2e2c77';
+  put('lobby', 'button', 'hs round', [492, 24, 548, 84], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
   put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 325, 1326, 385], 'bRanked', '🏆 Classé');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
@@ -45,7 +46,7 @@ const UI = (() => {
   party.innerHTML = '<button type="button" class="lpquit" id="lbPartyBack">Quitter</button><span class="lpmid"><b id="lbPartyCode"></b><small id="lbPartyStatus"></small></span><button type="button" class="minibtn hide" id="lbPartyPlay">JOUER</button>';
   put('lobby', 'div', 'lbptags', [0, 0, 1344, 752], 'lbPartyTags');
 
-  put('lobby', 'button', 'hs', [24, 30, 415, 106], 'lbProfile').setAttribute('aria-label', 'Mon profil');
+  put('lobby', 'button', 'hs', [16, 18, 282, 108], 'lbProfile').setAttribute('aria-label', 'Mon profil');
   put('lobby', 'span', 'hide', [0, 0, 1, 1], 'lcls');
   // ---------- Casier / Apparences (grille à droite, perso 3D à gauche)
   put('chars', 'div', 'phead chbar', [0, 0, 720, 92], 'chHead');
@@ -63,13 +64,13 @@ const UI = (() => {
   put('chars', 'div', 'chpanel', [700, 0, 1344, 752], 'chPanel');
   put('chars', 'button', 'chfilt', [714, 16, 804, 86], 'chFilt', '▾').setAttribute('aria-label', 'Filtrer');
   put('chars', 'div', 'cgrid', [714, 96, 1330, 736], 'charGrid');
-  put('chars', 'div', 'shchip chbal', [820, 20, 1070, 72], 'chCoinsW').innerHTML = '<i>🪙</i><span id="chCoins">0</span>';
+  put('chars', 'div', 'shchip chbal', [820, 20, 1070, 72], 'chCoinsW').innerHTML = '<i><img class="rwcur" src="img/shop/coins.png" alt=""></i><span id="chCoins">0</span>';
   put('chars', 'button', 'hs round hide', [0, 0, 1, 1], 'chPlus').setAttribute('aria-label', 'Boutique');
   // ---------- Choix de la map (carrousel : la map du centre est celle choisie)
   put('maps', 'button', 'pillbtn navy', [28, 18, 190, 82], 'mapsBack', '‹ RETOUR');
   put('maps', 'div', 't cover navy', [1118, 16, 1254, 74], 'mapsMode', '1 manche');
   put('maps', 'div', 't cover navy coinic', [1142, 84, 1254, 132], 'mapsCoins', '0');
-  const SLOTS = [[90, 219, 277, 512], [308, 219, 495, 512], [521, 209, 755, 524], [788, 219, 975, 512], [1006, 219, 1193, 512]];
+  const SLOTS = [[84, 213, 283, 518], [302, 213, 501, 518], [515, 203, 761, 530], [782, 213, 981, 518], [1000, 213, 1199, 518]]; // cartes un peu plus grandes : l'image couvre tout le cadre
   SLOTS.forEach((r, i) => put('maps', 'button', 'mslot' + (i === 2 ? ' mid' : ''), r, 'mslot' + i));
   put('maps', 'button', 'hs round', [8, 318, 68, 378], 'mapsPrev').setAttribute('aria-label', 'Map précédente');
   put('maps', 'button', 'hs round', [1212, 318, 1272, 378], 'mapsNext').setAttribute('aria-label', 'Map suivante');
@@ -95,6 +96,15 @@ const UI = (() => {
   put('online', 'div', 'hide', [0, 0, 1, 1], 'onList');
   const bar = put('online', 'div', 'hide', [0, 0, 1, 1], 'onBar');
   bar.innerHTML = '<p id="onStatus">Crée un salon ou tape le code de ton ami</p><button class="minibtn hide" id="onStart">Tournoi</button><button class="minibtn ghost hide" id="onQuick">1 manche</button>';
+  // ---------- Salon des amis : la même room réseau, avec les joueurs prêts
+  put('salon', 'button', 'saback', [24, 18, 194, 88], 'saBack', '‹ QUITTER').setAttribute('aria-label', 'Quitter le salon');
+  put('salon', 'div', 'satitle', [220, 8, 875, 92], 'saTitle', 'SALON DES AMIS');
+  put('salon', 'div', 'sacount', [56, 126, 706, 188], 'saCount', 'Joueurs prêts 1/24');
+  put('salon', 'div', 'salist', [46, 202, 724, 706], 'saList');
+  const codeCard = put('salon', 'div', 'sacodecard', [790, 108, 1318, 342], 'saCodeCard');
+  codeCard.innerHTML = '<span>CODE DU SALON</span><b id="saCode">----</b><button type="button" id="saCopy" aria-label="Copier le code du salon"><i aria-hidden="true">⧉</i> COPIER</button>';
+  const action = put('salon', 'div', 'saaction', [790, 366, 1318, 724], 'saAction');
+  action.innerHTML = '<em>JEU NORMAL · TOURNOI</em><strong id="saStatus">En attente de tes amis…</strong><button type="button" id="saPlay" class="saplay">JOUER</button><button type="button" id="saReady" class="saready hide">JE SUIS PRÊT</button><span id="saWait" class="sawait hide">En attente de l’hôte…</span><small id="saHint">Partage le code pour faire venir tes amis.</small>';
   // ---------- Classé (ligues de la saison)
   put('ranked', 'div', 'phead', [0, 0, 1344, 92], 'rkHead');
   put('ranked', 'button', 'backred', [28, 12, 150, 78], 'rkBack', '‹');
@@ -160,13 +170,13 @@ const UI = (() => {
   function open(id) {
     for (const k in PAGES) document.getElementById(k).classList.toggle('hide', k !== id);
     cur = id || null;
-    if (cur) { const src = cur === 'online' ? 'img/shop/ciel.svg' : PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
+    if (cur) { const src = cur === 'online' || cur === 'salon' ? 'img/shop/ciel.svg' : PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
     bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop' || cur === 'ranked' || cur === 'chars' || cur === 'pass');
-    bg.classList.toggle('sky', cur === 'shop' || cur === 'pass' || cur === 'online');
+    bg.classList.toggle('sky', cur === 'shop' || cur === 'pass' || cur === 'online' || cur === 'salon');
     bg.classList.toggle('shopbg', cur === 'shop');
     bg.classList.toggle('passbg', cur === 'pass');
-    bg.classList.toggle('groupbg', cur === 'online');
+    bg.classList.toggle('groupbg', cur === 'online' || cur === 'salon');
     bg.classList.toggle('chbg', cur === 'chars');
     bg.classList.toggle('pwbg', cur === 'pass');
   }
