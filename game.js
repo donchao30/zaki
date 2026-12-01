@@ -62,7 +62,7 @@ function setSky(t, m, h, l) {
   ca.needsUpdate = true;
 }
 { const sky = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky); window.__sky = sky; }
-const cam = new T.PerspectiveCamera(60, 1, 0.1, 400);
+const cam = new T.PerspectiveCamera(60, 1, 0.3, 400); // near 0.3 : meilleure précision de profondeur sur mobile (anti-scintillement)
 const hemi = new T.HemisphereLight(0xfff0dc, 0xb05a8a, 0.62); scene.add(hemi);
 const sun = new T.DirectionalLight(0xffd9a8, 0.72); sun.position.set(14, 30, -12); scene.add(sun);
 const rim = new T.DirectionalLight(0xff8fc8, 0.22); rim.position.set(-12, 8, 20); scene.add(rim);
@@ -173,7 +173,7 @@ function bean(c) {
   g.userData.bones = null; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
-const H_FIX = { cyberninja: 1.004 / 1.2, alien: 1.315 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
+const H_FIX = { cyberninja: 1.004 / 1.2, alien: 1.315 / 1.2, jardinier: 1.1 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
 function prepModel(root, key) {
   root.updateMatrixWorld(true);
   let sk = null; const sks = [];
@@ -2444,7 +2444,7 @@ let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owne
 // persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
 const CHAR_PRICE = { 'Commun': 0, 'Rare': 150, 'Épique': 300, 'Légendaire': 500, 'Noël': 250, 'Premium': 800 };
 const charCost = i => CHAR_PRICE[CHARS[i][3]] || 0;
-const hasChar = i => !charCost(i) || owned.includes('c_' + i) || CHARS[i][1] === 'cyberninja' || CHARS[i][1] === 'alien'; // CyberNinjaZaki offert le temps de l'essai
+const hasChar = i => !charCost(i) || owned.includes('c_' + i) || CHARS[i][1] === 'cyberninja' || CHARS[i][1] === 'alien' || CHARS[i][1] === 'jardinier'; // CyberNinjaZaki offert le temps de l'essai
 if (!hasChar(myChar)) { owned.push('c_' + myChar); store.set('owned', owned); }
 const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.includes('e_' + e.id);
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
@@ -2460,7 +2460,7 @@ function itemTile(it, picked, eq, locked, sub) {
   const em = document.createElement('i'); em.textContent = it.e; const n = document.createElement('b'); n.textContent = sub || it.n;
   b.append(em, n); b.setAttribute('aria-label', it.n); return b;
 }
-function lockText(it) { return it.pass ? '🎟️ Passe' : it.gems ? it.gems + ' ' + rwIcon('gems') : it.price + ' ' + rwIcon('coins'); }
+function lockText(it) { return it.pass ? '🎟️ Passe' : it.gems ? it.gems + ' 💎' : it.price + ' 🪙'; } // texte simple (s'affiche dans des zones de texte)
 function buildGrid() {
   const g = $('charGrid'), keep = g.scrollTop; g.textContent = '';
   if (tab === 'emotes') {
@@ -2531,6 +2531,18 @@ for (let k = 0; k < 5; k++) $('mslot' + k).addEventListener('click', () => { if 
 function playSel() { const key = MAP_ORDER[mapSel]; sfx('tap'); if (NET.role === 'guest') { openPage('online'); return; } UI.open(null); startGame(false, key); }
 $('mapsPrev').addEventListener('click', () => { mapSel = (mapSel + MAP_ORDER.length - 1) % MAP_ORDER.length; buildMaps(); sfx('tap'); });
 $('mapsNext').addEventListener('click', () => { mapSel = (mapSel + 1) % MAP_ORDER.length; buildMaps(); sfx('tap'); });
+{ // glisser le doigt sur les cartes pour faire défiler les maps
+  const zone = $('mslot0').parentNode; let sx = null, moved = false;
+  zone.addEventListener('pointerdown', e => { sx = e.clientX; moved = false; });
+  zone.addEventListener('dragstart', e => e.preventDefault()); // les images ne doivent pas se « déplacer » (sinon le glissement est annulé)
+  window.addEventListener('pointermove', e => {
+    if (sx == null) return; const step = zone.clientWidth * 0.08, dx = e.clientX - sx;
+    if (Math.abs(dx) < step) return;
+    mapSel = (mapSel + (dx < 0 ? 1 : MAP_ORDER.length - 1)) % MAP_ORDER.length; buildMaps(); sfx('tap'); sx = e.clientX; moved = true;
+  });
+  const end = () => { sx = null; }; window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  zone.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
 $('mapsRandom').addEventListener('click', () => { mapSel = (Math.random() * MAP_ORDER.length) | 0; sfx('tap'); UI.open(null); setShow([]); roulette(MAP_ORDER[mapSel], 0, () => { buildMaps(); playSel(); }, 'MAP AU HASARD'); });
 $('mapsPlay').addEventListener('click', playSel);
 const go = (id, page) => $(id).addEventListener('click', () => { sfx('tap'); openPage(page); });
