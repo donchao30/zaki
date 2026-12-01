@@ -175,7 +175,7 @@ function bean(c) {
   g.userData.bones = null; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
-const H_FIX = { cyberninja: 1.004 / 1.2, alien: 1.315 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
+const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
 function prepModel(root, key) {
   root.updateMatrixWorld(true);
   let sk = null; const sks = [];
