@@ -22,7 +22,27 @@ const CHARS = [
   ['DiablotinZaki', 'diablotin', 0xe11e19, 'Premium'],
   ['DonutZaki', 'donut', 0xff6eaf, 'Premium'],
   ['CitrouilleZaki', 'citrouille', 0xfa7814, 'Premium'],
-  ['FraiseZaki', 'fraise', 0xe11923, 'Premium'] // premier skin passé en 3D (fait avec Blender)
+  ['FraiseZaki', 'fraise', 0xe11923, 'Premium'],
+  ['AvocatZaki', 'avocat', 0x327823, 'Premium'],
+  ['CroissantZaki', 'croissant', 0xe6a046, 'Premium'],
+  ['PopcornZaki', 'popcorn', 0xe12328, 'Premium'],
+  ['AnanasZaki', 'ananas', 0xfac828, 'Premium'],
+  ['BurgerZaki', 'burger', 0xe1963c, 'Premium'],
+  ['BrocoliZaki', 'brocoli', 0x3c9632, 'Premium'],
+  ['CupcakeZaki', 'cupcake', 0xffa0c8, 'Premium'],
+  ['CactusZaki', 'cactus', 0x32aa3c, 'Premium'],
+  ['SlimeZaki', 'slime', 0x5adc3c, 'Premium'],
+  ['FantômeZaki', 'fantome', 0xf5f5ff, 'Premium'],
+  ['ChampiZaki', 'champi', 0xe12328, 'Premium'],
+  ['BonbonZaki', 'bonbon', 0xfa50a0, 'Premium'],
+  ['PingouinZaki', 'pingouin', 0x28468c, 'Premium'],
+  ['MéduseZaki', 'meduse', 0xaf6ee6, 'Premium'],
+  ['FuguZaki', 'fugu', 0xf5cd5a, 'Premium'],
+  ['CadeauZaki', 'cadeau', 0xeb373c, 'Premium'],
+  ['SoleilZaki', 'soleil', 0xff8c14, 'Premium'],
+  ['ÉtoileMerZaki', 'etoilemer', 0xfa8c5a, 'Premium'],
+  ['GâteauZaki', 'gateau', 0xffa0be, 'Premium'],
+  ['CyclopeZaki', 'cyclope', 0x46aaeb, 'Premium'] // premier skin passé en 3D (fait avec Blender)
 ];
 const CLS = { 'Commun': '#8a8a99', 'Rare': '#3d7bff', 'Épique': '#9b4dff', 'Légendaire': '#ff8a1c', 'Premium': '#d4a000', 'Noël': '#d62828' };
 const store = {
@@ -180,7 +200,7 @@ function bean(c) {
   g.userData.bones = null; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
-const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
+const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2, avocat: 1.043 / 1.2, croissant: 0.906 / 1.2, popcorn: 1.091 / 1.2, ananas: 1.202 / 1.2, burger: 1.013 / 1.2, brocoli: 1.086 / 1.2, cupcake: 1.255 / 1.2, cactus: 1.166 / 1.2, slime: 0.960 / 1.2, fantome: 1.064 / 1.2, champi: 1.190 / 1.2, bonbon: 1.041 / 1.2, pingouin: 1.049 / 1.2, meduse: 1.043 / 1.2, fugu: 1.076 / 1.2, cadeau: 1.161 / 1.2, soleil: 1.256 / 1.2, etoilemer: 1.136 / 1.2, gateau: 1.130 / 1.2, cyclope: 1.236 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
 function prepModel(root, key) {
   root.updateMatrixWorld(true);
   let sk = null; const sks = [];
@@ -220,7 +240,7 @@ function animLook(h, ph, amt) {
 }
 // raretés (du plus commun au plus rare)
 const RAR6 = { O: ['Ordinaire', 0, '#b9c2d0'], U: ['Inhabituel', 100, '#5fd86b'], R: ['Rare', 200, '#4fa3ff'], E: ['Épique', 400, '#b26cff'], L: ['Légendaire', 700, '#ffb020'], M: ['Mythique', 1200, '#ff3fa0'] };
-const SKINS2D = [["AstroZaki", "s001.webp", "R"], ["SamouraïZaki", "s002.webp", "R"], ["ChefZaki", "s003.webp", "R"], ["CactusZaki", "s004.webp", "E"], ["CupcakeZaki", "s005.webp", "R"], ["RequinZaki", "s006.webp", "E"], ["ChevalierZaki", "s007.webp", "E"], ["MageZaki", "s008.webp", "L"], ["RoboDJZaki", "s009.webp", "R"], ["LicorneZaki", "s010.webp", "E"], ["LaveZaki", "s011.webp", "R"], ["GlaceZaki", "s012.webp", "R"], ["CorsaireZaki", "s013.webp", "E"], ["GrenouilleNinjaZaki", "s014.webp", "L"], ["SuperZaki", "s015.webp", "R"], ["LionZaki", "s017.webp", "R"], ["PandaZaki", "s018.webp", "R"], ["PingouinZaki", "s019.webp", "R"], ["RenardZaki", "s020.webp", "E"], ["KoalaZaki", "s021.webp", "R"], ["TigreZaki", "s022.webp", "E"], ["HibouZaki", "s023.webp", "E"], ["LapinZaki", "s024.webp", "L"], ["ParesseuxZaki", "s025.webp", "R"], ["RatonZaki", "s026.webp", "E"], ["HérissonZaki", "s027.webp", "R"], ["ÉléphantZaki", "s028.webp", "R"], ["FlamantZaki", "s029.webp", "E"], ["CrocoZaki", "s030.webp", "L"], ["LoupZaki", "s031.webp", "R"], ["BurgerZaki", "s033.webp", "R"], ["HotDogZaki", "s034.webp", "R"], ["SushiZaki", "s035.webp", "R"], ["TacoZaki", "s036.webp", "E"], ["PastèqueZaki", "s037.webp", "R"], ["AvocatZaki", "s038.webp", "E"], ["CroissantZaki", "s040.webp", "L"], ["BananeZaki", "s041.webp", "R"], ["PopcornZaki", "s042.webp", "E"], ["AnanasZaki", "s043.webp", "R"], ["FritesZaki", "s045.webp", "E"], ["BrocoliZaki", "s047.webp", "R"], ["PompierZaki", "s049.webp", "R"], ["DocteurZaki", "s050.webp", "R"], ["AgentZaki", "s051.webp", "R"], ["ChantierZaki", "s052.webp", "E"], ["FermierZaki", "s053.webp", "R"], ["PeintreZaki", "s054.webp", "E"], ["MécanoZaki", "s055.webp", "E"], ["SavantZaki", "s056.webp", "L"], ["FacteurZaki", "s057.webp", "R"], ["SauveteurZaki", "s058.webp", "E"], ["PiloteZaki", "s059.webp", "R"], ["CowboyZaki", "s060.webp", "R"], ["RockeurZaki", "s061.webp", "E"], ["DJZaki", "s062.webp", "L"], ["BoulangerZaki", "s063.webp", "R"], ["JardinierZaki", "s064.webp", "M"], ["SlimeZaki", "s065.webp", "R"], ["CyclopeZaki", "s066.webp", "R"], ["YétiZaki", "s067.webp", "R"], ["MomieZaki", "s068.webp", "E"], ["SqueletteZaki", "s069.webp", "R"], ["FantômeZaki", "s070.webp", "E"], ["LoupGarouZaki", "s071.webp", "E"], ["SorcièreZaki", "s072.webp", "L"], ["TroisYeuxZaki", "s074.webp", "E"], ["ChampiZaki", "s075.webp", "R"], ["PoulpeZaki", "s076.webp", "R"], ["GargouilleZaki", "s077.webp", "E"], ["MaraisZaki", "s078.webp", "L"], ["BonbonZaki", "s079.webp", "R"], ["OmbreZaki", "s080.webp", "M"], ["FéeZaki", "s081.webp", "R"], ["ElfeZaki", "s082.webp", "R"], ["NainZaki", "s083.webp", "R"], ["GénieZaki", "s084.webp", "E"], ["SirèneZaki", "s085.webp", "R"], ["PrincesseZaki", "s086.webp", "E"], ["SorcierZaki", "s087.webp", "E"], ["RoiDoréZaki", "s088.webp", "L"], ["GolemZaki", "s089.webp", "R"], ["PhénixZaki", "s090.webp", "E"], ["GriffonZaki", "s091.webp", "R"], ["TrollZaki", "s092.webp", "R"], ["AngeZaki", "s093.webp", "E"], ["DruideZaki", "s095.webp", "R"], ["PaladinZaki", "s096.webp", "M"], ["BasketZaki", "s097.webp", "R"], ["TennisZaki", "s098.webp", "R"], ["BoxeurZaki", "s099.webp", "R"], ["SkateurZaki", "s100.webp", "E"], ["SurfeurZaki", "s101.webp", "R"], ["SkieurZaki", "s102.webp", "E"], ["KaratéZaki", "s103.webp", "E"], ["NageurZaki", "s104.webp", "L"], ["CyclisteZaki", "s105.webp", "R"], ["BaseballZaki", "s106.webp", "E"], ["GolfeurZaki", "s107.webp", "R"], ["SumoZaki", "s108.webp", "R"], ["PomPomZaki", "s109.webp", "E"], ["HockeyZaki", "s110.webp", "L"], ["Pilote FZaki", "s111.webp", "R"], ["GrimpeurZaki", "s112.webp", "M"], ["CosmoZaki", "s113.webp", "R"], ["CyborgZaki", "s114.webp", "R"], ["PirateEspaceZaki", "s115.webp", "R"], ["LunaireZaki", "s116.webp", "E"], ["ÉtoileZaki", "s117.webp", "R"], ["ComèteZaki", "s118.webp", "E"], ["SaturneZaki", "s119.webp", "E"], ["LaserZaki", "s120.webp", "L"], ["MéchaZaki", "s121.webp", "R"], ["OvniZaki", "s122.webp", "E"], ["GalaxieZaki", "s123.webp", "R"], ["SoleilZaki", "s124.webp", "R"], ["MétéoreZaki", "s125.webp", "E"], ["AndroïdeZaki", "s126.webp", "L"], ["ChatCosmiqueZaki", "s127.webp", "R"], ["PieuvreZaki", "s129.webp", "R"], ["CrabeZaki", "s130.webp", "R"], ["BaleineZaki", "s131.webp", "R"], ["MéduseZaki", "s132.webp", "E"], ["PoissonZaki", "s133.webp", "R"], ["TortueZaki", "s134.webp", "E"], ["HippocampeZaki", "s135.webp", "E"], ["ÉtoileMerZaki", "s136.webp", "L"], ["ScaphandreZaki", "s137.webp", "R"], ["MarinZaki", "s138.webp", "E"], ["CapitaineZaki", "s139.webp", "R"], ["CorailZaki", "s140.webp", "R"], ["FuguZaki", "s141.webp", "E"], ["DauphinZaki", "s142.webp", "L"], ["AmiralZaki", "s143.webp", "R"], ["BouéeZaki", "s144.webp", "M"], ["PainÉpiceZaki", "s145.webp", "R"], ["SapinZaki", "s146.webp", "R"], ["FloconZaki", "s147.webp", "R"], ["ŒufZaki", "s148.webp", "E"], ["GâteauZaki", "s149.webp", "R"], ["BallonZaki", "s150.webp", "E"], ["FuséeZaki", "s151.webp", "E"], ["AutomneZaki", "s152.webp", "L"], ["FleurZaki", "s153.webp", "R"], ["TournesolZaki", "s154.webp", "E"], ["DiscoZaki", "s155.webp", "R"], ["CadeauZaki", "s156.webp", "R"], ["SucreOrgeZaki", "s157.webp", "E"], ["ArcEnCielZaki", "s158.webp", "L"], ["OrageZaki", "s159.webp", "R"], ["BouleNeigeZaki", "s160.webp", "M"]]; // skins en image (verrouillés), modélisés en 3D au fur et à mesure
+const SKINS2D = [["AstroZaki", "s001.webp", "R"], ["SamouraïZaki", "s002.webp", "R"], ["ChefZaki", "s003.webp", "R"], ["RequinZaki", "s006.webp", "E"], ["ChevalierZaki", "s007.webp", "E"], ["MageZaki", "s008.webp", "L"], ["RoboDJZaki", "s009.webp", "R"], ["LicorneZaki", "s010.webp", "E"], ["LaveZaki", "s011.webp", "R"], ["GlaceZaki", "s012.webp", "R"], ["CorsaireZaki", "s013.webp", "E"], ["GrenouilleNinjaZaki", "s014.webp", "L"], ["SuperZaki", "s015.webp", "R"], ["LionZaki", "s017.webp", "R"], ["PandaZaki", "s018.webp", "R"], ["RenardZaki", "s020.webp", "E"], ["KoalaZaki", "s021.webp", "R"], ["TigreZaki", "s022.webp", "E"], ["HibouZaki", "s023.webp", "E"], ["LapinZaki", "s024.webp", "L"], ["ParesseuxZaki", "s025.webp", "R"], ["RatonZaki", "s026.webp", "E"], ["HérissonZaki", "s027.webp", "R"], ["ÉléphantZaki", "s028.webp", "R"], ["FlamantZaki", "s029.webp", "E"], ["CrocoZaki", "s030.webp", "L"], ["LoupZaki", "s031.webp", "R"], ["HotDogZaki", "s034.webp", "R"], ["SushiZaki", "s035.webp", "R"], ["TacoZaki", "s036.webp", "E"], ["PastèqueZaki", "s037.webp", "R"], ["BananeZaki", "s041.webp", "R"], ["FritesZaki", "s045.webp", "E"], ["PompierZaki", "s049.webp", "R"], ["DocteurZaki", "s050.webp", "R"], ["AgentZaki", "s051.webp", "R"], ["ChantierZaki", "s052.webp", "E"], ["FermierZaki", "s053.webp", "R"], ["PeintreZaki", "s054.webp", "E"], ["MécanoZaki", "s055.webp", "E"], ["SavantZaki", "s056.webp", "L"], ["FacteurZaki", "s057.webp", "R"], ["SauveteurZaki", "s058.webp", "E"], ["PiloteZaki", "s059.webp", "R"], ["CowboyZaki", "s060.webp", "R"], ["RockeurZaki", "s061.webp", "E"], ["DJZaki", "s062.webp", "L"], ["BoulangerZaki", "s063.webp", "R"], ["JardinierZaki", "s064.webp", "M"], ["YétiZaki", "s067.webp", "R"], ["MomieZaki", "s068.webp", "E"], ["SqueletteZaki", "s069.webp", "R"], ["LoupGarouZaki", "s071.webp", "E"], ["SorcièreZaki", "s072.webp", "L"], ["TroisYeuxZaki", "s074.webp", "E"], ["PoulpeZaki", "s076.webp", "R"], ["GargouilleZaki", "s077.webp", "E"], ["MaraisZaki", "s078.webp", "L"], ["OmbreZaki", "s080.webp", "M"], ["FéeZaki", "s081.webp", "R"], ["ElfeZaki", "s082.webp", "R"], ["NainZaki", "s083.webp", "R"], ["GénieZaki", "s084.webp", "E"], ["SirèneZaki", "s085.webp", "R"], ["PrincesseZaki", "s086.webp", "E"], ["SorcierZaki", "s087.webp", "E"], ["RoiDoréZaki", "s088.webp", "L"], ["GolemZaki", "s089.webp", "R"], ["PhénixZaki", "s090.webp", "E"], ["GriffonZaki", "s091.webp", "R"], ["TrollZaki", "s092.webp", "R"], ["AngeZaki", "s093.webp", "E"], ["DruideZaki", "s095.webp", "R"], ["PaladinZaki", "s096.webp", "M"], ["BasketZaki", "s097.webp", "R"], ["TennisZaki", "s098.webp", "R"], ["BoxeurZaki", "s099.webp", "R"], ["SkateurZaki", "s100.webp", "E"], ["SurfeurZaki", "s101.webp", "R"], ["SkieurZaki", "s102.webp", "E"], ["KaratéZaki", "s103.webp", "E"], ["NageurZaki", "s104.webp", "L"], ["CyclisteZaki", "s105.webp", "R"], ["BaseballZaki", "s106.webp", "E"], ["GolfeurZaki", "s107.webp", "R"], ["SumoZaki", "s108.webp", "R"], ["PomPomZaki", "s109.webp", "E"], ["HockeyZaki", "s110.webp", "L"], ["Pilote FZaki", "s111.webp", "R"], ["GrimpeurZaki", "s112.webp", "M"], ["CosmoZaki", "s113.webp", "R"], ["CyborgZaki", "s114.webp", "R"], ["PirateEspaceZaki", "s115.webp", "R"], ["LunaireZaki", "s116.webp", "E"], ["ÉtoileZaki", "s117.webp", "R"], ["ComèteZaki", "s118.webp", "E"], ["SaturneZaki", "s119.webp", "E"], ["LaserZaki", "s120.webp", "L"], ["MéchaZaki", "s121.webp", "R"], ["OvniZaki", "s122.webp", "E"], ["GalaxieZaki", "s123.webp", "R"], ["MétéoreZaki", "s125.webp", "E"], ["AndroïdeZaki", "s126.webp", "L"], ["ChatCosmiqueZaki", "s127.webp", "R"], ["PieuvreZaki", "s129.webp", "R"], ["CrabeZaki", "s130.webp", "R"], ["BaleineZaki", "s131.webp", "R"], ["PoissonZaki", "s133.webp", "R"], ["TortueZaki", "s134.webp", "E"], ["HippocampeZaki", "s135.webp", "E"], ["ScaphandreZaki", "s137.webp", "R"], ["MarinZaki", "s138.webp", "E"], ["CapitaineZaki", "s139.webp", "R"], ["CorailZaki", "s140.webp", "R"], ["DauphinZaki", "s142.webp", "L"], ["AmiralZaki", "s143.webp", "R"], ["BouéeZaki", "s144.webp", "M"], ["PainÉpiceZaki", "s145.webp", "R"], ["SapinZaki", "s146.webp", "R"], ["FloconZaki", "s147.webp", "R"], ["ŒufZaki", "s148.webp", "E"], ["BallonZaki", "s150.webp", "E"], ["FuséeZaki", "s151.webp", "E"], ["AutomneZaki", "s152.webp", "L"], ["FleurZaki", "s153.webp", "R"], ["TournesolZaki", "s154.webp", "E"], ["DiscoZaki", "s155.webp", "R"], ["SucreOrgeZaki", "s157.webp", "E"], ["ArcEnCielZaki", "s158.webp", "L"], ["OrageZaki", "s159.webp", "R"], ["BouleNeigeZaki", "s160.webp", "M"]]; // skins en image (verrouillés), modélisés en 3D au fur et à mesure
 let skPick = -1;
 const CHAR_RAR = { 'Commun': 'O', 'Noël': 'U', 'Rare': 'R', 'Épique': 'E', 'Légendaire': 'L', 'Premium': 'M' };
 function loadChar(i) {
@@ -2451,7 +2471,7 @@ let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owne
 // persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
 const CHAR_PRICE = { 'Commun': 0, 'Rare': 150, 'Épique': 300, 'Légendaire': 500, 'Noël': 250, 'Premium': 800 };
 const charCost = i => CHAR_PRICE[CHARS[i][3]] || 0;
-const hasChar = i => !charCost(i) || owned.includes('c_' + i) || CHARS[i][1] === 'cyberninja' || CHARS[i][1] === 'alien' || CHARS[i][1] === 'jardinier' || CHARS[i][1] === 'fromage' || CHARS[i][1] === 'poussin' || CHARS[i][1] === 'cookie' || ['diablotin', 'donut', 'citrouille', 'fraise'].includes(CHARS[i][1]); // CyberNinjaZaki offert le temps de l'essai
+const hasChar = i => !charCost(i) || owned.includes('c_' + i) || CHARS[i][1] === 'cyberninja' || CHARS[i][1] === 'alien' || CHARS[i][1] === 'jardinier' || CHARS[i][1] === 'fromage' || CHARS[i][1] === 'poussin' || CHARS[i][1] === 'cookie' || ['diablotin', 'donut', 'citrouille', 'fraise', 'avocat', 'croissant', 'popcorn', 'ananas', 'burger', 'brocoli', 'cupcake', 'cactus', 'slime', 'fantome', 'champi', 'bonbon', 'pingouin', 'meduse', 'fugu', 'cadeau', 'soleil', 'etoilemer', 'gateau', 'cyclope'].includes(CHARS[i][1]); // CyberNinjaZaki offert le temps de l'essai
 if (!hasChar(myChar)) { owned.push('c_' + myChar); store.set('owned', owned); }
 const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.includes('e_' + e.id);
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
@@ -2901,14 +2921,34 @@ async function startGame(isTour, key) {
   const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
   const others = CHARS.map((_, i) => i).filter(i => !base.includes(i)).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - base.length);
   const ids = base.concat(others);
-  if (two) { NET.inGame = true; netSend({ t: 'start', ids, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)) }); }
+  const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+  const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
+  if (two) { NET.inGame = true; netSend({ t: 'start', ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)) }); }
   await prepRunners(ids, 0);
   if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; r.canPunch = !!p.pu; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
+  runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
   const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
     if (two) netSend({ t: 'roul', key: k0, ri: 0 });
     show('loading', false); roulette(k0, 0, () => setupRound(k0));
   } else setupRound(k0);
+}
+// noms des bots (style pseudo de joueur robot)
+const BOT_NAMES = ['BotTurbo', 'RoboZap', 'Bot_Flash', 'BipBoop', 'BotNinja', 'Robo3000', 'BotPixel', 'ZapBot', 'Botinou', 'MegaBot', 'BotRapido', 'RoboKid', 'BotSprint', 'TurboBip', 'BotChamp', 'RoboLuna', 'BotFusée', 'NanoBot', 'BotÉclair', 'RoboMax', 'BotZigzag', 'BipBip', 'BotBoum', 'RoboStar', 'BotX', 'Robotix', 'BotNova', 'Bzzt42'];
+// étiquette du pseudo au-dessus de chaque joueur pendant la course
+function nameTags() {
+  runners.forEach(r => {
+    if (r.tag) { r.mesh.remove(r.tag); r.tag.material.map.dispose(); r.tag.material.dispose(); }
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
+    const w = Math.min(248, x.measureText(txt).width + 28);
+    x.fillStyle = r === me ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.55)';
+    const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
+    x.fillStyle = r === me ? '#ffd23f' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 33);
+    const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
+  });
 }
 async function prepRunners(ids, meIdx) {
   UI.open(null); setShow([]); show('loading', true);
@@ -2920,7 +2960,7 @@ async function prepRunners(ids, meIdx) {
   // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
   const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
   runners.forEach((r, i) => { r.canPunch = botPunch && Math.random() < 0.3; });
-  me = runners[meIdx]; me.name = 'Toi (' + CHARS[ids[meIdx]][0] + ')'; me.canPunch = hasPunch;
+  me = runners[meIdx]; me.name = pname; me.canPunch = hasPunch;
   field = runners.slice();
   show('loading', false);
 }
@@ -3479,6 +3519,8 @@ async function guestStart(o) {
   await prepRunners(o.ids, idx);
   runners[0].name = 'Hôte (' + CHARS[o.ids[0]][0] + ')';
   if (o.sl) o.sl.forEach((id, k) => { if (k + 1 !== idx) runners[k + 1].name = 'Joueur ' + (k + 2) + ' (' + CHARS[o.ids[k + 1]][0] + ')'; });
+  if (o.nms) runners.forEach((r, i) => { if (o.nms[i]) r.name = String(o.nms[i]).slice(0, 18); });
+  nameTags();
   NET.busy = false;
   if (NET.pendingRound) { const r = NET.pendingRound; NET.pendingRound = null; guestRound(r); }
 }
