@@ -1239,7 +1239,7 @@ function volcanBot(M, r) {
   if (z >= 178 && z < 250) return wander(r, -2, 2);
   return wander(r, -3.5, 3.5);
 }
-const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel'];
+const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle'];
 /* ---- objets 3D Higgsfield (props) : remplacent les formes simples du décor ---- */
 const PROP_HIDE = /^(CLD\d+_|ISL\d+_|ISN\d+_|BLP_|DEC_donut|DEC_spr\d|DEC_l(stick|pop|sw)\d|DEC_gum\d|ENV_pad\d|ENV_bear)/;
 const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0] };
@@ -2509,7 +2509,7 @@ function buildGrid() {
   $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER · ' + charCost(chPick) : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
   $('charsOk').classList.toggle('on', eq);
 }
-const MAP_ORDER = ['toboggan', 'arcenciel', 'marteaux', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
+const MAP_ORDER = ['toboggan', 'pirate', 'arcenciel', 'marteaux', 'jungle', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
 const mapAt = i => MAP_ORDER[((i % MAP_ORDER.length) + MAP_ORDER.length) % MAP_ORDER.length]; // index toujours dans la liste, quel que soit le nombre de maps
 function buildMaps() {
