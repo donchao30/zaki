@@ -3913,7 +3913,7 @@ requestAnimationFrame(loop);
    La configuration publique du projet Firebase est dans firebase-config.js (window.ZAKI_FIREBASE).
    Aucun mot de passe ni secret ici. Dans l'APK, un pont natif optionnel window.AndroidAuth est utilisé (voir AUTH.md). */
 var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false }; // var : utilisé par store.set dès le démarrage
-var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked)$/;
+var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState)$/;
 function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
 // ancienne appli Android sans pont natif : Google y refuse la connexion web, on ne la propose pas
 function oldApk() { return /ZakiApp/.test(navigator.userAgent) && !(window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function'); }
@@ -3977,6 +3977,7 @@ function cloudLogin(kind) {
   cloudInit().then(fb => {
     const A = fb.auth();
     if (window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function') { window.AndroidAuth.signIn(kind); return; } // appli Android : connexion native
+    if (kind === 'google' && useGoogleRedirect()) { googleRedirect(); return; } // appli web (écran d'accueil) : pas de fenêtre, on passe par une redirection
     const pr = kind === 'facebook' ? new fb.auth.FacebookAuthProvider() : new fb.auth.GoogleAuthProvider();
     return A.signInWithPopup(pr).catch(e => { if (e && /popup/.test(e.code || '')) return A.signInWithRedirect(pr); throw e; })
       .then(() => { closeLogin(); bonusOnce(); });
@@ -3990,6 +3991,31 @@ window.onZakiAuth = r => {
   }).catch(() => toast('Connexion impossible, réessaie'));
 };
 window.onZakiAuthError = () => toast('Connexion annulée');
+// appli web installée (écran d'accueil) ou appli intégrée : la fenêtre Google ne revient pas au jeu
+function useGoogleRedirect() {
+  const C = window.ZAKI_FIREBASE || {};
+  if (!C.googleClientId || !C.googleRedirect) return false;
+  return !!(navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)));
+}
+function rnd() { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); }
+function googleRedirect() {
+  const C = window.ZAKI_FIREBASE, st = rnd();
+  try { localStorage.setItem('zaki_oauthState', st); } catch (e) { }
+  const q = new URLSearchParams({ client_id: C.googleClientId, redirect_uri: C.googleRedirect, response_type: 'id_token', scope: 'openid email profile', nonce: rnd(), state: st, prompt: 'select_account' });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
+}
+// retour de Google : #id_token=…&state=…
+(function googleReturn() {
+  if (!/[#&]id_token=/.test(location.hash) && !/[#&]error=/.test(location.hash)) return;
+  window.__zakiOauthBack = true;
+  const h = new URLSearchParams(location.hash.slice(1)), tok = h.get('id_token'), st = h.get('state');
+  let ok = false; try { ok = !!st && st === localStorage.getItem('zaki_oauthState'); localStorage.removeItem('zaki_oauthState'); } catch (e) { }
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!tok || !ok) { if (h.get('error')) setTimeout(() => toast('Connexion annulée'), 1500); return; }
+  cloudInit().then(fb => fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(tok)))
+    .then(() => { closeLogin(); bonusOnce(); })
+    .catch(() => setTimeout(() => toast('Connexion impossible, réessaie'), 1500));
+})();
 function bonusOnce() { if (store.get('authBonus', false)) return; store.set('authBonus', true); gems += 50; store.set('gems', gems); refreshLobby(); toast('+50 gemmes offertes !'); }
 function cloudPanel() {
   panel('Sauvegarde', b => {
@@ -4015,7 +4041,7 @@ function loginWindow(first) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
 if (cloudOn()) {
-  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk()) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
+  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
 window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];

@@ -7,5 +7,8 @@ window.ZAKI_FIREBASE = {
   authDomain: 'zaki-14cfe.firebaseapp.com',
   projectId: 'zaki-14cfe',
   appId: '1:465976346725:web:6645edccbf2c307c3c5e8c',
+  // connexion Google par redirection (appli web sur l'écran d'accueil iPhone, où la fenêtre de connexion ne revient pas au jeu)
+  googleClientId: '465976346725-n1g4m10fnvl6kik5dacgfumt1f6db56q.apps.googleusercontent.com',
+  googleRedirect: 'https://donchao30.github.io/zaki/',
   facebook: false // passer à true quand l'app Facebook est configurée dans Firebase (voir AUTH.md)
 };
