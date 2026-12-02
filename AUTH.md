@@ -54,19 +54,70 @@ Il reste à créer le projet Firebase et l'app Facebook, puis à remplir `fireba
 
 ## 4. Appli Android (APK)
 
-Dans une WebView, Google bloque la fenêtre de connexion web. L'APK doit donc fournir un pont natif,
-comme pour les achats (`AndroidBilling`) :
+Dans une WebView, Google **refuse** la fenêtre de connexion web (erreur « disallowed_useragent »).
+L'APK doit donc faire la connexion Google en natif et donner le jeton au jeu. Le jeu est déjà prêt :
+il appelle `AndroidAuth.signIn('google')` et attend `window.onZakiAuth(...)`.
 
-- `AndroidAuth.signIn('google')` ou `AndroidAuth.signIn('facebook')` — lance la connexion native
-  (Google Sign-In / Credential Manager, ou SDK Facebook).
-- En cas de succès, l'APK appelle :
+### 4.1 Déclarer l'appli Android dans Firebase
 
-  ```js
-  window.onZakiAuth({ provider: 'google', idToken: '…' })        // Google
-  window.onZakiAuth({ provider: 'facebook', accessToken: '…' })  // Facebook
-  ```
+1. Firebase > Paramètres du projet > Vos applications > **Ajouter une application** > **Android**.
+2. Nom du package : `fr.zaki.jeu`.
+3. **Empreinte SHA-1** de la clé qui signe l'APK
+   (`keytool -list -v -keystore ta-cle.jks` ; si l'appli est sur Google Play : Play Console >
+   Intégrité de l'appli > Signature d'application > SHA-1). Ajoute aussi la SHA-1 de la clé d'importation.
+4. Enregistrer (le fichier `google-services.json` n'est pas nécessaire pour ce pont).
 
-- En cas d'annulation ou d'erreur : `window.onZakiAuthError({ message: '…' })`.
+### 4.2 Code à ajouter dans l'APK (Credential Manager)
 
-Le jeu se connecte alors à Firebase avec ce jeton. Si `AndroidAuth` est absent (navigateur, PWA),
-le jeu utilise la fenêtre de connexion web de Firebase.
+Dépendances Gradle :
+
+```gradle
+implementation "androidx.credentials:credentials:1.3.0"
+implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+```
+
+Dans `MainActivity` (après la création de la WebView `web`) :
+
+```java
+// ID client Web du projet Firebase zaki-14cfe (public, ce n'est pas un secret)
+static final String WEB_CLIENT_ID = "465976346725-n1g4m10fnvl6kik5dacgfumt1f6db56q.apps.googleusercontent.com";
+
+web.addJavascriptInterface(new Object() {
+  @android.webkit.JavascriptInterface
+  public void signIn(String provider) {
+    runOnUiThread(() -> googleSignIn());
+  }
+}, "AndroidAuth");
+
+void googleSignIn() {
+  androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(this);
+  com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption opt =
+      new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build();
+  androidx.credentials.GetCredentialRequest req =
+      new androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build();
+  cm.getCredentialAsync(this, req, null, getMainExecutor(),
+    new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse,
+        androidx.credentials.exceptions.GetCredentialException>() {
+      public void onResult(androidx.credentials.GetCredentialResponse r) {
+        com.google.android.libraries.identity.googleid.GoogleIdTokenCredential c =
+            com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(r.getCredential().getData());
+        String tok = org.json.JSONObject.quote(c.getIdToken());
+        web.evaluateJavascript("window.onZakiAuth({provider:'google',idToken:" + tok + "})", null);
+      }
+      public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+        web.evaluateJavascript("window.onZakiAuthError({message:'annulé'})", null);
+      }
+    });
+}
+```
+
+Le jeu se connecte alors à Firebase avec ce jeton (`signInWithCredential`) : même compte que sur le site.
+
+### 4.3 Facebook (plus tard)
+
+Même principe avec le SDK Facebook : `AndroidAuth.signIn('facebook')` → connexion native →
+`window.onZakiAuth({ provider: 'facebook', accessToken: '…' })`.
+Puis mettre `facebook: true` dans `firebase-config.js`.
+
+Si `AndroidAuth` est absent (navigateur, PWA), le jeu utilise la fenêtre de connexion web de Firebase.

@@ -3909,6 +3909,8 @@ requestAnimationFrame(loop);
 var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false }; // var : utilisé par store.set dès le démarrage
 var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked)$/;
 function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
+// ancienne appli Android sans pont natif : Google y refuse la connexion web, on ne la propose pas
+function oldApk() { return /ZakiApp/.test(navigator.userAgent) && !(window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function'); }
 function loadJs(src) { return new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ko(new Error(src)); document.head.appendChild(e); }); }
 function cloudInit() {
   if (!cloudOn()) return Promise.reject(new Error('off'));
@@ -3964,6 +3966,7 @@ function cloudSyncIn() {
 }
 function cloudLogin(kind) {
   if (!cloudOn()) { toast('Connexion pas encore activée sur ce jeu'); return; }
+  if (oldApk()) { toast('Mets à jour l\'appli Zaki pour te connecter'); return; }
   sfx('tap');
   cloudInit().then(fb => {
     const A = fb.auth();
@@ -4006,7 +4009,7 @@ function loginWindow(first) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
 if (cloudOn()) {
-  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false)) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
+  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk()) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
 window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
