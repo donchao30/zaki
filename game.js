@@ -2025,16 +2025,17 @@ function respawn(r) {
 const PUNCH_PRICE = 1000;
 // coups spéciaux : un seul équipé à la fois (bouton de course), achetés dans le Casier
 const SPECIALS = [
-  { id: 'poing', n: 'Coup de poing', e: '🥊', price: 1000, d: 'Envoie valser les joueurs devant toi' },
-  { id: 'banane', n: 'Peau de banane', e: '🍌', price: 1000, d: 'Lance une peau : celui qui marche dessus glisse' },
-  { id: 'tacle', n: 'Tacle', e: '👟', price: 1000, d: 'Glisse en avant et fait tomber les joueurs' }
+  { id: 'poing', n: 'Coup de poing', e: '🥊', price: 1500, d: 'Envoie valser les joueurs devant toi' },
+  { id: 'banane', n: 'Peau de banane', e: '🍌', price: 1500, d: 'Lance une peau : celui qui marche dessus glisse' },
+  { id: 'tacle', n: 'Tacle', e: '👟', price: 2000, d: 'Glisse en avant et fait tomber les joueurs' }
 ];
 const SP = id => SPECIALS.find(x => x.id === id) || SPECIALS[0];
 let mySpecials = store.get('specials', null);
 if (!Array.isArray(mySpecials)) mySpecials = store.get('punch', false) ? ['poing'] : []; // l'ancien coup de poing reste à toi
-const SPECIAL_FREE = true; // essai : les 3 coups sont offerts (remettre à false pour les vendre)
+const SPECIAL_FREE = false; // true = les 3 coups offerts (essai)
 if (SPECIAL_FREE) SPECIALS.forEach(x => { if (!mySpecials.includes(x.id)) mySpecials.push(x.id); });
 let mySpecial = store.get('special', '') || mySpecials[0] || '';
+if (mySpecial && !mySpecials.includes(mySpecial)) mySpecial = mySpecials[0] || ''; // fin de l'essai : on garde un coup acheté
 let hasPunch = !!mySpecial && mySpecials.includes(mySpecial);
 function setSpecial(id) { mySpecial = id; store.set('special', id); hasPunch = mySpecials.includes(id); }
 // objets 3D des coups (props/*.glb), gardés une fois chargés
@@ -2342,7 +2343,7 @@ function refreshLobby() {
   $('lbLvl').textContent = 'Niv. ' + (Math.floor(xp / 100) + 1);
   $('lbXp').querySelector('i').style.width = (xp % 100) + '%'; $('lbXp').querySelector('span').textContent = (xp % 100) + ' / 100 XP';
   $('sh1').textContent = 'Voir';
-  const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+50 pièces';
+  const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+30 pièces';
 }
 let lobbyLook = null, podium = null, showLooks = [];
 const BUILD_VER = '20261129';
@@ -2549,7 +2550,7 @@ function openDaily() {
 }
 // quêtes du jour : 3 tirées chaque jour (même tirage pour la journée)
 const QPOOL = [['play', 'Joue 3 manches', 3], ['qual', 'Qualifie-toi 2 fois', 2], ['jump', 'Saute 25 fois', 25], ['dive', 'Fais 6 plongeons', 6], ['emote', 'Utilise 2 emotes', 2], ['punch', 'Utilise 3 coups spéciaux', 3], ['final', 'Atteins une finale', 1], ['play5', 'Joue 5 manches', 5]];
-const Q_RW = { xp: 25, coins: 30 };
+const Q_RW = { xp: 25, coins: 20 };
 let quests = store.get('quests', null);
 function questsToday() {
   const d = dayNum();
@@ -2953,7 +2954,7 @@ window.onZakiPurchaseError = () => { toast('Achat annulé'); };
 GEMPACKS.forEach((pack, i) => { const b = $('shGb' + i) || ($('shG' + i) && $('shG' + i).querySelector('button')); if (b) b.addEventListener('click', () => { sfx('tap'); Billing.buy(pack.sku); }); });
 if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing.close(); });
 $('shGoQ').addEventListener('click', () => openQuests());
-$('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 50; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+50 pièces !'); });
+$('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 30; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+30 pièces !'); });
 /* ---- fenêtre générique ---- */
 function panel(title, build) { $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }
 $('pnX').addEventListener('click', () => { show('panel', false); sfx('tap'); });
@@ -3485,7 +3486,7 @@ function showResult(passed, last) {
   state = 'result';
   const won = passed.includes(me);
   let gain = 0;
-  if (won) gain = FINAL ? 25 : 5; // gains de pièces bas déjà validés
+  if (won) gain = FINAL ? 15 : 3; // gains réduits : on doit jouer plus pour s'offrir un skin
   coins += gain; store.set('coins', coins);
   const lines = xpLines(passed, won);
   const xpGain = lines.reduce((s, x) => s + x[1], 0);

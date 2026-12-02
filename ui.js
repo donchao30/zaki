@@ -127,7 +127,7 @@ const UI = (() => {
   card('shC0', [292, 158, 628, 430], 'img/shop/coins.png', 'Pack de pièces', 'sh0', '10 gemmes → 200');
   card('shC1', [644, 158, 980, 430], 'img/shop/poing.png', 'Coups spéciaux', 'sh1', 'Voir');
   card('shC2', [996, 158, 1332, 430], 'img/shop/coffre.png', 'Coffre surprise', 'sh2', '800 pièces');
-  card('shC3', [292, 448, 628, 730], 'img/shop/cadeau.png', 'Cadeau du jour', 'sh3', '+50 pièces');
+  card('shC3', [292, 448, 628, 730], 'img/shop/cadeau.png', 'Cadeau du jour', 'sh3', '+30 pièces');
   card('shC4', [644, 448, 980, 730], 'img/shop/passe.png', 'Passe de la semaine', 'shGoPass', 'Voir le Passe');
   card('shC5', [996, 448, 1332, 730], 'img/shop/passe.png', 'Quêtes du jour', 'shGoQ', 'Voir les quêtes');
   [[100, '1,99', 'gems-1'], [280, '4,99', 'gems-2'], [480, '7,99', 'gems-3'], [950, '14,99', 'gems-4'], [2000, '29,99', 'gems-5'], [4200, '59,99', 'gems-6']].forEach(([g, eur, im], i) => { const r = [[292, 158, 628, 430], [644, 158, 980, 430], [996, 158, 1332, 430], [292, 448, 628, 730], [644, 448, 980, 730], [996, 448, 1332, 730]][i]; const d = put('shop', 'div', 'shcard tilt' + (i % 3), r, 'shG' + i); d.innerHTML = '<img class="shart" alt="" src="img/shop/' + im + '.png"><b class="sham">' + g.toLocaleString('fr-FR') + '</b><button type="button" id="shGb' + i + '" class="shbuy">€' + eur + '</button>'; if (i === 3) d.insertAdjacentHTML('beforeend', '<em class="shrib">Populaire</em>'); if (i === 5) d.insertAdjacentHTML('beforeend', '<em class="shrib best">Meilleure valeur</em>'); });
