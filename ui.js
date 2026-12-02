@@ -63,6 +63,7 @@ const UI = (() => {
   put('chars', 'div', 'skprev hide', [170, 110, 530, 530], 'skPrev', '');
   put('chars', 'div', 'chpanel', [700, 0, 1344, 752], 'chPanel');
   put('chars', 'button', 'chfilt', [714, 16, 804, 86], 'chFilt', '▾').setAttribute('aria-label', 'Filtrer');
+  put('chars', 'div', 'chcats', [714, 94, 1330, 148], 'chCats'); // catégories : un appui = la liste de cette rareté
   put('chars', 'div', 'cgrid', [714, 96, 1330, 736], 'charGrid');
   put('chars', 'div', 'shchip chbal', [820, 20, 1070, 72], 'chCoinsW').innerHTML = '<i><img class="rwcur" src="img/shop/coins.png" alt=""></i><span id="chCoins">0</span>';
   put('chars', 'button', 'hs round hide', [0, 0, 1, 1], 'chPlus').setAttribute('aria-label', 'Boutique');
