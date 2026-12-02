@@ -2056,15 +2056,16 @@ function spShow(r, dt) {
   if (f.userData.id !== id) { while (f.children.length) f.remove(f.children[0]); f.userData.id = id; f.userData.ok = false; }
   if (!f.userData.ok) {
     if (id === 'tacle') { f.add(spBubble()); f.userData.ok = true; }
-    else { const p = SPM[id === 'banane' ? 'peau_banane' : 'gant']; if (p) { const c = p.clone(); if (id === 'poing') { c.scale.setScalar(0.55); c.rotation.x = Math.PI / 2; } else c.scale.setScalar(0.3 / (p.userData.aspect || 1)); f.add(c); f.userData.ok = true; } }
+    else { const p = SPM[id === 'banane' ? 'peau_banane' : 'gant']; if (p) { const c = p.clone(); if (id === 'poing') { c.scale.setScalar(0.85); c.rotation.x = Math.PI / 2; } else c.scale.setScalar(0.3 / (p.userData.aspect || 1)); f.add(c); f.userData.ok = true; } }
   }
   f.visible = on;
   if (!on) return;
-  if (id === 'poing') { const k = Math.min(1, (0.45 - r.punch) / 0.1); f.position.set(0.42, 0.45, 0.25 + k * 0.45); }
+  if (id === 'poing') { const k = Math.min(1, (0.6 - r.punch) / 0.1); f.position.set(0.75, 0.75, 0.0 + k * 0.45); }
   else if (id === 'banane') { f.position.set(0.5, 0.55 + (0.45 - r.punch), 0.1); f.rotation.z = (0.45 - r.punch) * 6; }
   else f.position.set(0, 2.35 + Math.sin(time * 9) * 0.05, 0);
 }
 function knock(o, vx, vy, vz, st) {
+  if (MAP && MAP.type !== 'survival') vz = -Math.max(4, Math.abs(vz)); // en course : le coup fait perdre du terrain, jamais avancer
   o.vel.set(vx, vy, vz); o.stun = st; o.grounded = false; o.inv = 0.4;
   if (o === me) buzz(60);
   if (o.remote && NET.role === 'host') netSend({ t: 'kb', to: o.peer && o.peer.id, vx: Math.round(vx * 100) / 100, vy, vz: Math.round(vz * 100) / 100 });
@@ -2075,7 +2076,7 @@ function tackleHits(r) {
     if (o === r || o.out || o.done || o.inv > 0) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z, d = Math.hypot(dx, dz) || 0.01;
     if (d > 1.25 || Math.abs(o.pos.y - r.pos.y) > 1) continue;
-    knock(o, fx * 4 + dx / d * 5, 7, fz * 4 + dz / d * 5, 1.1);
+    knock(o, dx / d * 4, 6, dz / d * 6, 1.1);
   }
 }
 // peaux de banane : lancées derrière soi, elles restent au sol ; celui qui marche dessus glisse
@@ -2094,7 +2095,7 @@ function throwPeel(r) {
   peelAdd(a, b, k); peels[peels.length - 1].owner = r;
   if (NET.role === 'host') netSend({ t: 'pl', k, a: a.map(v => Math.round(v * 100) / 100), b: b.map(v => Math.round(v * 100) / 100) });
 }
-function peelDel(q) { if (q.g.parent) q.g.parent.remove(q.g); peels = peels.filter(x => x !== q); }
+function peelDel(q) { if (q.g.parent) q.g.parent.remove(q.g); peels = peels.filter(x => x !== q); if (q.t >= q.fly) burst(q.b[0], q.b[1] + 0.3, q.b[2], 10); }
 function peelUpdate(dt) {
   for (const q of peels.slice()) {
     q.age += dt;
@@ -2104,12 +2105,12 @@ function peelUpdate(dt) {
       q.g.rotation.y += dt * 14; continue;
     }
     q.g.position.set(q.b[0], q.b[1] + 0.02, q.b[2]);
-    if (q.age > 25) { peelDel(q); continue; }
+    if (q.age > 8.5) { peelDel(q); continue; }
     if (NET.role === 'guest') continue; // l'hôte décide qui glisse
     for (const o of runners) {
       if (o.out || o.done || o.inv > 0 || (o === q.owner && q.age < 1.2)) continue;
       if (Math.hypot(o.pos.x - q.b[0], o.pos.z - q.b[2]) > 0.6 || Math.abs(o.pos.y - q.b[1]) > 0.8) continue;
-      knock(o, Math.sin(o.yaw) * 6, 3.5, Math.cos(o.yaw) * 6, 1.2); o.spinT = 1;
+      knock(o, 0, 3.5, -4, 1.2); o.spinT = 1;
       if (o === me || q.owner === me) sfx('punch');
       if (NET.role === 'host') netSend({ t: 'plx', k: q.k });
       peelDel(q); break;
@@ -2123,14 +2124,13 @@ function doPunch(r) {
   r.pcd = 8;
   if (id === 'tacle') { r.punch = 0.6; r.tackleT = 0.6; r.dive = 0.6; r.vel.x = fx * 13; r.vel.z = fz * 13; r.vel.y = Math.max(r.vel.y, 1); return; }
   if (id === 'banane') { r.punch = 0.45; if (NET.role !== 'guest') throwPeel(r); return; }
-  r.punch = 0.45;
+  r.punch = 0.6;
   for (const o of runners) {
     if (o === r || o.out || o.done) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z, d = Math.hypot(dx, dz);
     if (d > 1.9 || d < 0.01 || Math.abs(o.pos.y - r.pos.y) > 1.2) continue;
     if ((dx * fx + dz * fz) / d < 0.45) continue;
-    o.vel.set(dx / d * 11, 5, dz / d * 11); o.stun = 0.75; o.grounded = false; o.inv = 0.3;
-    if (o.remote && NET.role === 'host') netSend({ t: 'kb', to: o.peer && o.peer.id, vx: Math.round(dx / d * 1100) / 100, vy: 5, vz: Math.round(dz / d * 1100) / 100 });
+    knock(o, dx / d * 6, 5, dz / d * 9, 0.75);
   }
 }
 
@@ -3239,7 +3239,7 @@ async function prepRunners(ids, meIdx) {
   ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
   // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
   const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
-  runners.forEach((r, i) => { r.canPunch = botPunch && Math.random() < 0.3; r.sp = SPECIALS[(Math.random() * SPECIALS.length) | 0].id; if (NET.role === 'guest' && NET.sps && NET.sps[i]) r.sp = NET.sps[i]; });
+  runners.forEach((r, i) => { r.canPunch = false; r.sp = SPECIALS[(Math.random() * SPECIALS.length) | 0].id; if (NET.role === 'guest' && NET.sps && NET.sps[i]) r.sp = NET.sps[i]; });
   me = runners[meIdx]; me.name = pname; me.canPunch = hasPunch; me.sp = mySpecial || 'poing'; spPreload();
   field = runners.slice();
   show('loading', false);
