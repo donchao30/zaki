@@ -3,8 +3,9 @@
 // Tant que apiKey est vide, la connexion reste désactivée et le jeu marche comme avant (invité).
 // Où les trouver : console.firebase.google.com > ton projet > Paramètres du projet > Tes applications > Web (voir AUTH.md).
 window.ZAKI_FIREBASE = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  appId: ''
+  apiKey: 'AIzaSyAVG0ofvK07WKZnw2dQu2ZcD_IJ6z6RVdk',
+  authDomain: 'zaki-14cfe.firebaseapp.com',
+  projectId: 'zaki-14cfe',
+  appId: '1:465976346725:web:6645edccbf2c307c3c5e8c',
+  facebook: false // passer à true quand l'app Facebook est configurée dans Firebase (voir AUTH.md)
 };

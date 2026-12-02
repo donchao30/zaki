@@ -2963,7 +2963,7 @@ function renderSettings() {
     row('Langue', 'Zaki est en français', pval('🇫🇷 Français')).lastChild.style.color = '#6a2fd6';
     row('Vibrations', 'Sur les sauts, coups et victoires', toggle('vib', () => buzz(40)));
     row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
-    row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec Google ou Facebook', btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
+    row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec ' + (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? 'Google ou Facebook' : 'ton compte Google'), btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
     row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
     row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
@@ -3999,6 +3999,7 @@ function loginWindow(first) {
     + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>';
   document.body.appendChild(w);
   $('lgGoogle').addEventListener('click', () => cloudLogin('google'));
+  if (!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook)) $('lgFacebook').remove(); else
   $('lgFacebook').addEventListener('click', () => cloudLogin('facebook'));
   $('lgLater').addEventListener('click', () => { sfx('tap'); closeLogin(); });
   if (first) store.set('authAsked', true);
