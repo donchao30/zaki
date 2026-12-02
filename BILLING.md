@@ -30,12 +30,12 @@ Si `AndroidBilling` est absent (navigateur, iPhone, APK pas encore branché), le
 
 | ID produit (SKU) | Description              | Prix conseillé |
 |------------------|--------------------------|----------------|
-| `gems_250`       | 250 gemmes               | 1,99 €         |
-| `gems_800`       | 800 gemmes               | 4,99 €         |
-| `gems_1600`      | 1 600 gemmes             | 7,99 €         |
-| `gems_3500`      | 3 500 gemmes (Populaire) | 14,99 €        |
-| `gems_7500`      | 7 500 gemmes             | 29,99 €        |
-| `gems_16000`     | 16 000 gemmes (Meilleure valeur) | 59,99 € |
+| `gems_250`       | 100 gemmes | 1,99 €         |
+| `gems_800`       | 280 gemmes | 4,99 €         |
+| `gems_1600`      | 480 gemmes | 7,99 €         |
+| `gems_3500`      | 950 gemmes (Populaire) | 14,99 €        |
+| `gems_7500`      | 2 000 gemmes | 29,99 €        |
+| `gems_16000`     | 4 200 gemmes (Meilleure valeur) | 59,99 € |
 | `pass_premium`   | Passe Premium (semaine)  | 4,99 €         |
 
 Packs de gemmes : produits consommables (il faut les consommer après `onZakiPurchase` pour pouvoir les racheter).

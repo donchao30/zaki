@@ -2771,7 +2771,7 @@ $('sh1').addEventListener('click', () => {
   if (coins < PUNCH_PRICE) { sfx('lose'); toast('Il te faut ' + PUNCH_PRICE.toLocaleString('fr-FR') + ' pièces'); return; }
   coins -= PUNCH_PRICE; store.set('coins', coins); hasPunch = true; store.set('punch', true); refreshLobby(); sfx('win'); buzz(80); toast('Coup de poing débloqué !');
 });
-function shopCoins() { if (gems < 10) { toast('Il te faut 10 gemmes (gagne-les dans le Passe)'); sfx('tap'); return; } gems -= 10; store.set('gems', gems); coins += 500; store.set('coins', coins); refreshLobby(); sfx('win'); buzz(40); toast('+500 pièces !'); }
+function shopCoins() { if (gems < 10) { toast('Il te faut 10 gemmes (gagne-les dans le Passe)'); sfx('tap'); return; } gems -= 10; store.set('gems', gems); coins += 200; store.set('coins', coins); refreshLobby(); sfx('win'); buzz(40); toast('+200 pièces !'); }
 $('sh0').addEventListener('click', shopCoins); $('sh0b').addEventListener('click', shopCoins);
 function openChest() {
   const pool = EMOTES.filter(e => e.price && !hasEmote(e)).map(e => ['e', e]).concat(TRAILS.filter(t => t.price && !hasTrail(t)).map(t => ['t', t]));
@@ -2792,12 +2792,12 @@ function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).class
   if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; } }
 $('shMOffers').addEventListener('click', () => { sfx('tap'); shopTab('offers'); }); $('shMGems').addEventListener('click', () => { sfx('tap'); shopTab('gems'); }); $('shMGift').addEventListener('click', () => { sfx('tap'); shopTab('gift'); });
 const GEMPACKS = [
-  { sku: 'gems_250', gems: 250, eur: '1,99' },
-  { sku: 'gems_800', gems: 800, eur: '4,99' },
-  { sku: 'gems_1600', gems: 1600, eur: '7,99' },
-  { sku: 'gems_3500', gems: 3500, eur: '14,99' },
-  { sku: 'gems_7500', gems: 7500, eur: '29,99' },
-  { sku: 'gems_16000', gems: 16000, eur: '59,99' }
+  { sku: 'gems_250', gems: 100, eur: '1,99' },
+  { sku: 'gems_800', gems: 280, eur: '4,99' },
+  { sku: 'gems_1600', gems: 480, eur: '7,99' },
+  { sku: 'gems_3500', gems: 950, eur: '14,99' },
+  { sku: 'gems_7500', gems: 2000, eur: '29,99' },
+  { sku: 'gems_16000', gems: 4200, eur: '59,99' }
 ];
 const Billing = {
   buy(sku) {
