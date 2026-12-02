@@ -442,7 +442,7 @@ function clearWorld() {
   if (world) scene.remove(world);
   world = new T.Group(); scene.add(world);
   plats = []; sweepers = []; blocks = []; movers = []; spawners = []; balls = []; cps = []; finishZ = null; crown = null; hexes = []; blinks = [];
-  floaters = []; crowd = []; cannons = []; parts = []; doneSeen = 0; meteorT = 0; trailPool.length = 0;
+  floaters = []; crowd = []; cannons = []; parts = []; doneSeen = 0; meteorT = 0; trailPool.length = 0; peels = [];
 }
 function box(w, h, d, c, x, y, z) { const m = new T.Mesh(new T.BoxGeometry(w, h, d), LM(c)); m.position.set(x, y, z); world.add(m); return m; }
 function plat(x0, x1, z0, z1, top, c, o) {
@@ -1412,13 +1412,14 @@ const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'a
 const PROP_HIDE = /^(CLD\d+_|ISL\d+_|ISN\d+_|BLP_|DEC_donut|DEC_spr\d|DEC_l(stick|pop|sw)\d|DEC_gum\d|ENV_pad\d|ENV_bear)/;
 const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0] };
 const propCache = {};
+const PROP_COL = { peau_banane: 1, chaussure_foot: 1 }; // objets Blender sans texture : on garde leurs couleurs
 function loadProp(name) {
   if (!propCache[name]) propCache[name] = new Promise(res => {
     if (!loader) return res(null);
     loader.load('props/' + name + '.glb', gl => {
       try {
         const inner = gl.scene, fx = PROP_FIX[name]; if (fx) inner.rotation.set(fx[0], fx[1], fx[2]);
-        inner.traverse(o => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); const map = o.material && o.material.map; if (map) map.encoding = T.sRGBEncoding; o.material = new T.MeshLambertMaterial({ map: map || null, color: map ? 0xffffff : 0xff6fbf, emissive: map ? 0xffffff : 0x000000, emissiveMap: map || null, emissiveIntensity: 0.16 }); } });
+        inner.traverse(o => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); const map = o.material && o.material.map; if (map) map.encoding = T.sRGBEncoding; o.material = new T.MeshLambertMaterial({ map: map || null, color: map ? 0xffffff : PROP_COL[name] && o.material && o.material.color ? o.material.color.getHex() : 0xff6fbf, emissive: map ? 0xffffff : 0x000000, emissiveMap: map || null, emissiveIntensity: 0.16 }); } });
         const wrap = new T.Group(); wrap.add(inner); wrap.updateMatrixWorld(true);
         const b = new T.Box3().setFromObject(wrap), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3());
         inner.position.set(-c.x, -b.min.y, -c.z);
@@ -1575,7 +1576,7 @@ function burst(x, y, z, n) {
 }
 let playAcc = 0;
 function livingUpdate(dt) {
-  emoUpdate(dt); trailUpdate(dt);
+  emoUpdate(dt); trailUpdate(dt); peelUpdate(dt);
   if (state === 'play') { playAcc += dt; if (playAcc >= 10) { addPlay(Math.round(playAcc)); playAcc = 0; } }
   for (const f of floaters) { if (!f.o.parent) continue; f.o.position.y = f.by + Math.sin(time * f.sp + f.ph) * f.amp; if (f.sway) f.o.rotation.z = Math.sin(time * f.sp * 0.8 + f.ph) * f.sway; if (f.spin) f.o.rotation.y += f.spin * dt; }
   for (const c of crowd) { if (!c.o.parent) continue; c.o.position.y = Math.abs(Math.sin(time * 5.5 + c.ph)) * 0.45; animLook(c.o, time * 11 + c.ph, 1.0); }
@@ -1990,7 +1991,7 @@ const shadowMat = new T.MeshBasicMaterial({ map: shadowTex, transparent: true, d
 function mkRunner(ci, bot) {
   const g = new T.Group(), inner = new T.Group(); g.add(inner); scene.add(g);
   const sh = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), shadowMat); sh.rotation.x = -Math.PI / 2; sh.renderOrder = 1; scene.add(sh); g.userData.shadow = sh;
-  const fist = new T.Mesh(new T.SphereGeometry(0.22, 10, 8), LM(0xffd23f)); fist.position.set(0, 0.75, 0.75); fist.visible = false; g.add(fist);
+  const fist = new T.Group(); fist.visible = false; g.add(fist); // objet du coup spécial (gant, peau, icône)
   let arrow = null;
   const r = { ci, bot, mesh: g, inner, fist, arrow, look: null, pos: new T.Vector3(), vel: new T.Vector3(), grounded: true, gp: null, stun: 0, dive: 0, inv: 0, punch: 0, pcd: 0, cpi: 0, done: false, out: false, skill: 1, react: 0.6, tx: 0, tt: 0, yaw: 0, ph: Math.random() * 6, goal: null, name: CHARS[ci][0] };
   return r;
@@ -2022,12 +2023,107 @@ function respawn(r) {
   r.fallT = null; r.pos.set(x, c.y + 2.5, c.z + 1.2); r.vel.set(0, 0, 0); r.stun = 0; r.dive = 0; r.slam = false; r.taps = 0; r.inv = 1; r.yaw = 0; r.gp = null;
 }
 const PUNCH_PRICE = 1000;
-let hasPunch = store.get('punch', false);
+// coups spéciaux : un seul équipé à la fois (bouton de course), achetés dans le Casier
+const SPECIALS = [
+  { id: 'poing', n: 'Coup de poing', e: '🥊', price: 1000, d: 'Envoie valser les joueurs devant toi' },
+  { id: 'banane', n: 'Peau de banane', e: '🍌', price: 1000, d: 'Lance une peau : celui qui marche dessus glisse' },
+  { id: 'tacle', n: 'Tacle', e: '👟', price: 1000, d: 'Glisse en avant et fait tomber les joueurs' }
+];
+const SP = id => SPECIALS.find(x => x.id === id) || SPECIALS[0];
+let mySpecials = store.get('specials', null);
+if (!Array.isArray(mySpecials)) mySpecials = store.get('punch', false) ? ['poing'] : []; // l'ancien coup de poing reste à toi
+const SPECIAL_FREE = true; // essai : les 3 coups sont offerts (remettre à false pour les vendre)
+if (SPECIAL_FREE) SPECIALS.forEach(x => { if (!mySpecials.includes(x.id)) mySpecials.push(x.id); });
+let mySpecial = store.get('special', '') || mySpecials[0] || '';
+let hasPunch = !!mySpecial && mySpecials.includes(mySpecial);
+function setSpecial(id) { mySpecial = id; store.set('special', id); hasPunch = mySpecials.includes(id); }
+// objets 3D des coups (props/*.glb), gardés une fois chargés
+const SPM = {};
+function spPreload() { ['gant', 'peau_banane'].forEach(n => { if (!SPM[n]) loadProp(n).then(p => { if (p) SPM[n] = p; }); }); }
+let spBubbleTex = null;
+function spBubble() { // icône du tacle au-dessus de la tête
+  if (!spBubbleTex) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.strokeStyle = '#ffd23f'; x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.stroke();
+    spBubbleTex = new T.CanvasTexture(c);
+    const im = new Image(); im.onload = () => { x.drawImage(im, 14, 14, 100, 100); spBubbleTex.needsUpdate = true; }; im.src = 'img/specials/tacle.png';
+  }
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: spBubbleTex, transparent: true, depthTest: false })); sp.scale.set(0.75, 0.75, 1); sp.renderOrder = 998; return sp;
+}
+// l'objet du coup apparaît sur le perso pendant le coup
+function spShow(r, dt) {
+  const f = r.fist, id = r.sp || 'poing', on = r.punch > 0 && !r.out;
+  if (f.userData.id !== id) { while (f.children.length) f.remove(f.children[0]); f.userData.id = id; f.userData.ok = false; }
+  if (!f.userData.ok) {
+    if (id === 'tacle') { f.add(spBubble()); f.userData.ok = true; }
+    else { const p = SPM[id === 'banane' ? 'peau_banane' : 'gant']; if (p) { const c = p.clone(); if (id === 'poing') { c.scale.setScalar(0.55); c.rotation.x = Math.PI / 2; } else c.scale.setScalar(0.3 / (p.userData.aspect || 1)); f.add(c); f.userData.ok = true; } }
+  }
+  f.visible = on;
+  if (!on) return;
+  if (id === 'poing') { const k = Math.min(1, (0.45 - r.punch) / 0.1); f.position.set(0.42, 0.45, 0.25 + k * 0.45); }
+  else if (id === 'banane') { f.position.set(0.5, 0.55 + (0.45 - r.punch), 0.1); f.rotation.z = (0.45 - r.punch) * 6; }
+  else f.position.set(0, 2.35 + Math.sin(time * 9) * 0.05, 0);
+}
+function knock(o, vx, vy, vz, st) {
+  o.vel.set(vx, vy, vz); o.stun = st; o.grounded = false; o.inv = 0.4;
+  if (o === me) buzz(60);
+  if (o.remote && NET.role === 'host') netSend({ t: 'kb', to: o.peer && o.peer.id, vx: Math.round(vx * 100) / 100, vy, vz: Math.round(vz * 100) / 100 });
+}
+function tackleHits(r) {
+  const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
+  for (const o of runners) {
+    if (o === r || o.out || o.done || o.inv > 0) continue;
+    const dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z, d = Math.hypot(dx, dz) || 0.01;
+    if (d > 1.25 || Math.abs(o.pos.y - r.pos.y) > 1) continue;
+    knock(o, fx * 4 + dx / d * 5, 7, fz * 4 + dz / d * 5, 1.1);
+  }
+}
+// peaux de banane : lancées derrière soi, elles restent au sol ; celui qui marche dessus glisse
+let peels = [], peelId = 0;
+function peelAdd(a, b, k) {
+  const g = new T.Group(); const p = SPM.peau_banane;
+  if (p) { const c = p.clone(); c.scale.setScalar(0.75 / (p.userData.aspect || 1)); g.add(c); }
+  else { const m = new T.Mesh(new T.SphereGeometry(0.25, 10, 6), LM(0xffd23a)); m.scale.y = 0.3; g.add(m); }
+  g.position.set(a[0], a[1], a[2]); world.add(g);
+  peels.push({ k, g, a, b, t: 0, fly: 0.45, age: 0 });
+}
+function throwPeel(r) {
+  const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), x = r.pos.x - fx * 1.7, z = r.pos.z - fz * 1.7;
+  const gp = groundAt(x, z, r.pos.y + 1.5), y = gp ? gp.top : r.pos.y;
+  const a = [r.pos.x + Math.cos(r.yaw) * 0.5, r.pos.y + 1, r.pos.z - Math.sin(r.yaw) * 0.5], b = [x, y, z], k = ++peelId;
+  peelAdd(a, b, k); peels[peels.length - 1].owner = r;
+  if (NET.role === 'host') netSend({ t: 'pl', k, a: a.map(v => Math.round(v * 100) / 100), b: b.map(v => Math.round(v * 100) / 100) });
+}
+function peelDel(q) { if (q.g.parent) q.g.parent.remove(q.g); peels = peels.filter(x => x !== q); }
+function peelUpdate(dt) {
+  for (const q of peels.slice()) {
+    q.age += dt;
+    if (q.t < q.fly) { // vol en arc
+      q.t = Math.min(q.fly, q.t + dt); const u = q.t / q.fly;
+      q.g.position.set(q.a[0] + (q.b[0] - q.a[0]) * u, q.a[1] + (q.b[1] - q.a[1]) * u + Math.sin(u * Math.PI) * 1.2, q.a[2] + (q.b[2] - q.a[2]) * u);
+      q.g.rotation.y += dt * 14; continue;
+    }
+    q.g.position.set(q.b[0], q.b[1] + 0.02, q.b[2]);
+    if (q.age > 25) { peelDel(q); continue; }
+    if (NET.role === 'guest') continue; // l'hôte décide qui glisse
+    for (const o of runners) {
+      if (o.out || o.done || o.inv > 0 || (o === q.owner && q.age < 1.2)) continue;
+      if (Math.hypot(o.pos.x - q.b[0], o.pos.z - q.b[2]) > 0.6 || Math.abs(o.pos.y - q.b[1]) > 0.8) continue;
+      knock(o, Math.sin(o.yaw) * 6, 3.5, Math.cos(o.yaw) * 6, 1.2); o.spinT = 1;
+      if (o === me || q.owner === me) sfx('punch');
+      if (NET.role === 'host') netSend({ t: 'plx', k: q.k });
+      peelDel(q); break;
+    }
+  }
+}
 function doPunch(r) {
   if (!r.canPunch || r.pcd > 0 || r.stun > 0 || r.out) return;
   if (r === me) qAdd('punch');
-  r.pcd = 8; r.punch = 0.3;
-  const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
+  const id = r.sp || 'poing', fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
+  r.pcd = 8;
+  if (id === 'tacle') { r.punch = 0.6; r.tackleT = 0.6; r.dive = 0.6; r.vel.x = fx * 13; r.vel.z = fz * 13; r.vel.y = Math.max(r.vel.y, 1); return; }
+  if (id === 'banane') { r.punch = 0.45; if (NET.role !== 'guest') throwPeel(r); return; }
+  r.punch = 0.45;
   for (const o of runners) {
     if (o === r || o.out || o.done) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z, d = Math.hypot(dx, dz);
@@ -2085,7 +2181,8 @@ function botInput(r, dt) {
   if (r.canPunch && r.pcd <= 0) for (const o of runners) {
     if (o === r || o.out || o.done) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - z, d = Math.hypot(dx, dz);
-    if (d < 1.6 && Math.abs(o.pos.y - r.pos.y) < 1 && (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (d || 1) > 0.5 && Math.random() < r.react * dt * 1.5) { inp.punch = true; break; }
+    const fwd = (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (d || 1), sp = r.sp || 'poing';
+    if (Math.abs(o.pos.y - r.pos.y) < 1 && (sp === 'banane' ? d < 3 && fwd < -0.5 : sp === 'tacle' ? d < 2.6 && fwd > 0.6 : d < 1.6 && fwd > 0.5) && Math.random() < r.react * dt * 1.5) { inp.punch = true; break; }
   }
   return inp;
 }
@@ -2158,6 +2255,7 @@ function step(r, inp, dt) {
     r.fallT = (r.fallT == null ? 1.1 : r.fallT) - dt; if (r.fallT <= 0) { r.fallT = null; respawn(r); }
   }
   r.stun -= dt; r.dive -= dt; r.inv -= dt; r.punch -= dt; r.pcd -= dt;
+  if (r.tackleT > 0) { r.tackleT -= dt; if (NET.role !== 'guest') tackleHits(r); }
   if (state === 'play' && !r.done) {
     if (MAP.type === 'race' && r.pos.z > finishZ && r.pos.y > (MAP.finY != null && MAP.type0 === 'final' ? MAP.finY : MAP.ext ? MAP.ext.finTop - 1 : -1)) { r.done = true; qual.push(r); refreshHq(); if (FINAL && !winner) { winner = r; crownOnHead(r); toast(r === me ? 'COURONNE !' : r.name + ' a la couronne'); } if (r.bot && Math.random() < 0.45) showEmote(r, ['👋', '👍', '🕺', '😂', '😎', '🏆'][(Math.random() * 6) | 0]); if (r === me) { bannerShow('QUALIFIÉ !', qual.length + (qual.length === 1 ? 'er' : 'e') + ' · tu regardes les autres', 4000); sfx('win'); buzz(60); camSnap = true; } }
     if (MAP.type === 'final' && crown && !winner && Math.hypot(r.pos.x - crown.x, r.pos.y + 0.7 - crown.y, r.pos.z - crown.z) < 1.4) { winner = r; r.done = true; qual = [r]; crownOnHead(r); toast(r === me ? 'COURONNE !' : r.name + ' a la couronne'); }
@@ -2243,7 +2341,7 @@ function refreshLobby() {
   $('lbName').textContent = pname; $('lbAvatar').src = thumb(myChar);
   $('lbLvl').textContent = 'Niv. ' + (Math.floor(xp / 100) + 1);
   $('lbXp').querySelector('i').style.width = (xp % 100) + '%'; $('lbXp').querySelector('span').textContent = (xp % 100) + ' / 100 XP';
-  $('sh1').textContent = hasPunch ? 'Débloqué ✓' : PUNCH_PRICE.toLocaleString('fr-FR') + ' pièces';
+  $('sh1').textContent = 'Voir';
   const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+50 pièces';
 }
 let lobbyLook = null, podium = null, showLooks = [];
@@ -2450,7 +2548,7 @@ function openDaily() {
   });
 }
 // quêtes du jour : 3 tirées chaque jour (même tirage pour la journée)
-const QPOOL = [['play', 'Joue 3 manches', 3], ['qual', 'Qualifie-toi 2 fois', 2], ['jump', 'Saute 25 fois', 25], ['dive', 'Fais 6 plongeons', 6], ['emote', 'Utilise 2 emotes', 2], ['punch', 'Donne 3 coups de poing', 3], ['final', 'Atteins une finale', 1], ['play5', 'Joue 5 manches', 5]];
+const QPOOL = [['play', 'Joue 3 manches', 3], ['qual', 'Qualifie-toi 2 fois', 2], ['jump', 'Saute 25 fois', 25], ['dive', 'Fais 6 plongeons', 6], ['emote', 'Utilise 2 emotes', 2], ['punch', 'Utilise 3 coups spéciaux', 3], ['final', 'Atteins une finale', 1], ['play5', 'Joue 5 manches', 5]];
 const Q_RW = { xp: 25, coins: 30 };
 let quests = store.get('quests', null);
 function questsToday() {
@@ -2604,7 +2702,7 @@ const TRAILS = [
   { id: 'neige', n: 'Neige', e: '❄️', c: [0xffffff, 0xbfe8ff, 0x8fd0ff], price: 500 }, { id: 'coeurs', n: 'Cœurs', e: '💖', c: [0xff4fa6, 0xff8fd0, 0xffffff], price: 500 },
   { id: 'or', n: 'Or royal', e: '✨', c: [0xffd23f, 0xffb300, 0xfff6c0], gems: 30 }
 ];
-let tab = 'chars', emPick = null, trPick = null;
+let tab = 'chars', emPick = null, trPick = null, spPick = null;
 let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owned = store.get('owned', []), myTrail = store.get('trail', 'none');
 // persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
 const CHAR_PRICE = { 'Commun': 0, 'Inhabituel': 300, 'Rare': 600, 'Épique': 1000, 'Légendaire': 1600, 'Noël': 600, 'Premium': 2500 };
@@ -2617,9 +2715,9 @@ const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.incl
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
 function setTab(t) {
   tab = t; sfx('tap'); if (t !== 'chars') { skPick = -1; const sp = $('skPrev'); if (sp) sp.classList.add('hide'); }
-  ['tabEmotes', 'tabTrails', 'tabChars'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars')));
+  ['tabEmotes', 'tabTrails', 'tabChars', 'tabSpecial'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars') || (id === 'tabSpecial' && t === 'special')));
   $('tabChars').innerHTML = '<img alt="" src="' + thumb(myChar) + '">';
-  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0];
+  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0]; if (t === 'special') spPick = spPick || SP(mySpecial);
   buildGrid();
 }
 function itemTile(it, picked, eq, locked, sub) {
@@ -2648,6 +2746,13 @@ function buildGrid() {
     EMOTES.forEach(e => { const own = hasEmote(e), b = itemTile(e, emPick === e, myEmotes.includes(e.id), !own, own ? e.n : lockText(e)); b.addEventListener('click', () => { emPick = e; sfx('tap'); emotePreview(e.e); buildGrid(); }); g.appendChild(b); });
     $('chName').textContent = emPick.e + ' ' + emPick.n; $('chCls').textContent = hasEmote(emPick) ? (myEmotes.includes(emPick.id) ? 'Équipée' : 'Touche Équiper') : lockText(emPick);
     $('charsOkTxt').textContent = !hasEmote(emPick) && emPick.price ? 'Acheter' : myEmotes.includes(emPick.id) ? 'Retirer' : 'Équiper';
+    return;
+  }
+  if (tab === 'special') {
+    SPECIALS.forEach(x => { const own = mySpecials.includes(x.id), b = itemTile(x, spPick === x, mySpecial === x.id && own, !own, own ? x.n : x.price + ' 🪙'); b.classList.add('trimg'); b.querySelector('i').innerHTML = '<img alt="" src="img/specials/' + x.id + '.png">'; b.addEventListener('click', () => { spPick = x; sfx('tap'); buildGrid(); }); g.appendChild(b); });
+    const own = mySpecials.includes(spPick.id);
+    $('chName').textContent = spPick.e + ' ' + spPick.n; $('chCls').textContent = own ? (mySpecial === spPick.id ? 'Équipé' : spPick.d) : spPick.price + ' pièces · ' + spPick.d;
+    $('charsOkTxt').textContent = own ? (mySpecial === spPick.id ? 'Équipé' : 'Équiper') : 'Acheter';
     return;
   }
   if (tab === 'trails') {
@@ -2743,6 +2848,14 @@ $('charsOk').addEventListener('click', () => {
     else { if (myEmotes.length >= 4) myEmotes.shift(); myEmotes.push(e.id); toast(e.n + ' équipée !'); }
     store.set('emoteEq', myEmotes); sfx('win'); buildGrid(); return;
   }
+  if (tab === 'special') {
+    const x = spPick;
+    if (!mySpecials.includes(x.id)) {
+      if (coins < x.price) { toast('Il te manque ' + (x.price - coins) + ' pièces'); sfx('tap'); return; }
+      coins -= x.price; store.set('coins', coins); mySpecials.push(x.id); store.set('specials', mySpecials); setSpecial(x.id); toast(x.n + ' débloqué et équipé !'); sfx('win'); buzz(60); refreshLobby(); buildGrid(); return;
+    }
+    setSpecial(x.id); toast(x.n + ' équipé !'); sfx('win'); buildGrid(); return;
+  }
   if (tab === 'trails') {
     const t = trPick;
     if (!hasTrail(t)) {
@@ -2771,6 +2884,7 @@ $('charsOk').addEventListener('click', () => {
 $('tabChars').addEventListener('click', () => setTab('chars'));
 $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
+$('tabSpecial').addEventListener('click', () => setTab('special'));
 $('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
 $('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
 
@@ -2778,11 +2892,7 @@ $('bQuest').addEventListener('click', openQuests);
 $('bGift').addEventListener('click', openDaily);
 // aperçu d'emote au-dessus du perso du Casier
 function emotePreview(e) { const b = $('emoPrev'); b.textContent = e; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-$('sh1').addEventListener('click', () => {
-  if (hasPunch) { toast('Déjà à toi !'); return; }
-  if (coins < PUNCH_PRICE) { sfx('lose'); toast('Il te faut ' + PUNCH_PRICE.toLocaleString('fr-FR') + ' pièces'); return; }
-  coins -= PUNCH_PRICE; store.set('coins', coins); hasPunch = true; store.set('punch', true); refreshLobby(); sfx('win'); buzz(80); toast('Coup de poing débloqué !');
-});
+$('sh1').addEventListener('click', () => { sfx('tap'); openPage('chars'); setTab('special'); });
 function shopCoins() { if (gems < 10) { toast('Il te faut 10 gemmes (gagne-les dans le Passe)'); sfx('tap'); return; } gems -= 10; store.set('gems', gems); coins += 200; store.set('coins', coins); refreshLobby(); sfx('win'); buzz(40); toast('+200 pièces !'); }
 $('sh0').addEventListener('click', shopCoins); $('sh0b').addEventListener('click', shopCoins);
 function openChest() {
@@ -3093,9 +3203,9 @@ async function startGame(isTour, key) {
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
-  if (two) { NET.inGame = true; netSend({ t: 'start', ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)) }); }
+  if (two) { NET.inGame = true; netSend({ t: 'start', ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); }
   await prepRunners(ids, 0);
-  if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; r.canPunch = !!p.pu; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
+  if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
   runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
   const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
@@ -3129,8 +3239,8 @@ async function prepRunners(ids, meIdx) {
   ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
   // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
   const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
-  runners.forEach((r, i) => { r.canPunch = botPunch && Math.random() < 0.3; });
-  me = runners[meIdx]; me.name = pname; me.canPunch = hasPunch;
+  runners.forEach((r, i) => { r.canPunch = botPunch && Math.random() < 0.3; r.sp = SPECIALS[(Math.random() * SPECIALS.length) | 0].id; if (NET.role === 'guest' && NET.sps && NET.sps[i]) r.sp = NET.sps[i]; });
+  me = runners[meIdx]; me.name = pname; me.canPunch = hasPunch; me.sp = mySpecial || 'poing'; spPreload();
   field = runners.slice();
   show('loading', false);
 }
@@ -3159,7 +3269,7 @@ function setupRound(key) {
   introUI(n);
 }
 function introUI(n) {
-  show('bPunch', hasPunch);
+  show('bPunch', hasPunch); $('bPunch').textContent = SP(mySpecial).e; $('bPunch').setAttribute('aria-label', SP(mySpecial).n);
   if (UI.cur) { stopConfetti(); setShow([]); restoreVictoryLooks(); UI.open(null); }
   $('hmap').textContent = MAP.name;
   const total = tour ? 3 : 1;
@@ -3532,7 +3642,7 @@ $('onJoin').addEventListener('click', () => {
   $('onCode').textContent = code; netStatus('Connexion…');
   netConnect(() => {
     netStatus('Recherche du salon…');
-    const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, tr: myTrail }); setTimeout(knock, 2000); };
+    const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, sp: mySpecial, tr: myTrail }); setTimeout(knock, 2000); };
     knock();
   });
 });
@@ -3575,7 +3685,7 @@ function hostJoin(o, P) {
     if (NET.inGame || NET.peers.length >= 23) { netSend({ t: 'full', to: id }); return; }
     const used = [myChar].concat(NET.peers.map(p => p.ci));
     let ci = o.ci | 0; if (!CHARS[ci] || used.includes(ci)) ci = CHARS.findIndex((_, i) => !used.includes(i));
-    P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, tr: o.tr || 'none', rst: null, seen: { p: 0 } }; NET.peers.push(P);
+    P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, sp: SPECIALS.some(x => x.id === o.sp) ? o.sp : 'poing', tr: o.tr || 'none', rst: null, seen: { p: 0 } }; NET.peers.push(P);
     toast(P.name + ' est là !'); sfx('tap');
   }
   netSend({ t: 'welcome', to: id, ci: myChar, tr: myTrail });
@@ -3648,7 +3758,7 @@ function mmHost(code, expect) {
 function mmJoin(code) {
   mmStop(); mmUI0('Partie trouvée ! Connexion…');
   NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
-  const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, tr: myTrail }); setTimeout(knock, 1500); };
+  const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, sp: mySpecial, tr: myTrail }); setTimeout(knock, 1500); };
   netConnect(knock, { fail: () => { netLeave(); mmSolo(); } });
   setTimeout(() => { if (NET.role === 'guest' && NET.code === code && !NET.busy && !runners.length) { netLeave(); mmSolo(); } }, 14000);
 }
@@ -3676,13 +3786,15 @@ function onNet(o) {
   else if (o.t === 'round') guestRound(o);
   else if (o.t === 'count') { if (MAP && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; } }
   else if (o.t === 's') { NET.snap = o; NET.snapNew = true; }
+  else if (o.t === 'pl' && world && Array.isArray(o.a) && Array.isArray(o.b)) peelAdd(o.a, o.b, o.k);
+  else if (o.t === 'plx') { const q = peels.find(x => x.k === o.k); if (q) peelDel(q); }
   else if (o.t === 'kb') { if (me && !me.out) { me.vel.set(o.vx, o.vy, o.vz); me.stun = 0.75; me.grounded = false; me.inv = 0.3; } }
   else if (o.t === 'res') { if (MAP && runners.length) { const passed = o.p.map(i => runners[i]).filter(Boolean); showResult(passed, o.last); } }
   else if (o.t === 'home') { enterLobby(); if (!salonLive()) show('online', true); netStatus('L\'hôte prépare la suite…'); }
 }
 async function guestStart(o) {
   const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
-  NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; show('mm', false);
+  NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null; show('mm', false);
   show('online', false); show('lobby', false); show('result', false); show('intro', false); show('loading', true);
   let done = 0; $('loadBar').style.width = '0%';
   await Promise.all(o.ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / o.ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + o.ids.length; })));
@@ -3732,6 +3844,7 @@ function remoteApply(r, dt) {
   r.vel.set(s.vx, s.vy, s.vz); r.yaw = lerpAngle(r.yaw, s.yw, k);
   r.grounded = !!(s.f & 1); r.dive = s.f & 2 ? 0.1 : 0; r.stun = s.f & 4 ? 0.1 : 0; r.cpi = Math.max(r.cpi, s.c | 0);
   r.pcd -= dt; r.punch -= dt; r.inv -= dt;
+  if (r.tackleT > 0) { r.tackleT -= dt; tackleHits(r); }
   if (r.grounded) { const gp = groundAt(r.pos.x, r.pos.z, r.pos.y + 0.05); if (gp && gp.hex && !gp.disc && gp.t < 0) gp.t = 2.5; }
   if (MAP.type === 'survival' && r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; return; }
   if (state === 'play' && !r.done) {
@@ -3744,7 +3857,7 @@ function guestLocal(dt) {
   if (state === 'play' || state === 'end') {
     let inp = state === 'play' ? playerInput() : { x: 0, z: 0 };
     if (me.done) inp = { x: 0, z: 0 };
-    if (inp.punch) { NET.out.p++; inp.punch = false; }
+    if (inp.punch) { NET.out.p++; inp.punch = false; if (me.canPunch && me.pcd <= 0 && me.stun <= 0) doPunch(me); }
     if (me.done && state === 'end') { inp.x = 0; inp.z = 0; }
     step(me, inp, dt);
     for (const o of field) { if (o === me || o.out) continue; const dx = me.pos.x - o.pos.x, dz = me.pos.z - o.pos.z, d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.001 && Math.abs(me.pos.y - o.pos.y) < 1) { me.pos.x += dx / d * (0.9 - d); me.pos.z += dz / d * (0.9 - d); } }
@@ -3867,11 +3980,12 @@ function loop(now) {
       if (NET.role !== 'guest' && hs > 0.6 && r.stun <= 0 && r.dive <= 0) r.yaw = lerpAngle(r.yaw, Math.atan2(r.vel.x, r.vel.z), 1 - Math.exp(-12 * dt));
       r.mesh.position.copy(r.pos); r.mesh.rotation.y = r.yaw;
       { const sh = r.mesh.userData.shadow; if (sh) { const gp = r.mesh.visible && !r.out ? groundAt(r.pos.x, r.pos.z, r.pos.y + 0.05) : null; sh.visible = !!gp && r.pos.y - gp.top < 6; if (gp) { sh.position.set(r.pos.x, gp.top + 0.03, r.pos.z); const k = Math.max(0.35, 1 - (r.pos.y - gp.top) * 0.15); sh.scale.setScalar(k); } } }
-      r.inner.rotation.x = r.dive > 0 ? 1.25 : 0;
+      r.inner.rotation.x = (r.tackleT > 0 || (r.punch > 0 && r.sp === 'tacle')) ? -0.75 : r.dive > 0 ? 1.25 : 0;
       r.inner.rotation.z = r.stun > 0 ? Math.sin(time * 30) * 0.35 : 0;
+      if (r.spinT > 0) { r.spinT -= dt; r.inner.rotation.y = (1 - Math.max(0, r.spinT)) * Math.PI * 4; } else r.inner.rotation.y = 0;
       r.inner.position.y = r.grounded && hs > 1 ? Math.abs(Math.sin(time * 14 + r.ph)) * 0.08 : 0;
       if (r.look) animLook(r.look, time * 13 + r.ph, r.grounded ? Math.min(1, hs / 5) * 0.9 : 0.35);
-      r.fist.visible = r.punch > 0;
+      spShow(r, dt);
       if (r.arrow) r.arrow.position.y = 2.2 + Math.sin(time * 4) * 0.12;
     }
     const still = field.filter(r => r !== me && !r.out && !r.done);

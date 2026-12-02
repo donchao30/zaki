@@ -55,6 +55,7 @@ const UI = (() => {
   put('chars', 'button', 'chtab on', [40, 116, 150, 226], 'tabChars').setAttribute('aria-label', 'Persos');
   put('chars', 'button', 'chtab', [166, 116, 246, 196], 'tabEmotes', '😄').setAttribute('aria-label', 'Emotes');
   put('chars', 'button', 'chtab', [166, 208, 246, 288], 'tabTrails', '✨').setAttribute('aria-label', 'Traînées');
+  put('chars', 'button', 'chtab', [166, 300, 246, 380], 'tabSpecial', '🥊').setAttribute('aria-label', 'Coups spéciaux');
   put('chars', 'div', 'chfloor', [80, 520, 620, 700], 'chFloor');
   put('chars', 'div', 'chtag', [200, 548, 500, 638], 'chTag').innerHTML = '<b id="chName">RoiZaki</b><small id="chCls">Ordinaire</small>';
   put('chars', 'button', 'cheq', [70, 656, 350, 736], 'charsOk', '');
@@ -124,7 +125,7 @@ const UI = (() => {
   put('shop', 'div', 'shtag', [292, 108, 640, 156], 'shTag', 'Offres');
   const card = (id, r, img, name, btnId, btnTxt) => { const c = put('shop', 'div', 'shcard', r, id); c.innerHTML = '<img class="shart" alt="" src="' + img + '"><b>' + name + '</b><button type="button" id="' + btnId + '" class="shbuy">' + btnTxt + '</button>'; return c; };
   card('shC0', [292, 158, 628, 430], 'img/shop/coins.png', 'Pack de pièces', 'sh0', '10 gemmes → 200');
-  card('shC1', [644, 158, 980, 430], 'img/shop/poing.png', 'Coup de poing', 'sh1', '1 000 pièces');
+  card('shC1', [644, 158, 980, 430], 'img/shop/poing.png', 'Coups spéciaux', 'sh1', 'Voir');
   card('shC2', [996, 158, 1332, 430], 'img/shop/coffre.png', 'Coffre surprise', 'sh2', '800 pièces');
   card('shC3', [292, 448, 628, 730], 'img/shop/cadeau.png', 'Cadeau du jour', 'sh3', '+50 pièces');
   card('shC4', [644, 448, 980, 730], 'img/shop/passe.png', 'Passe de la semaine', 'shGoPass', 'Voir le Passe');
