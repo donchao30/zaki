@@ -184,7 +184,7 @@ const CHARS = [
 const CLS = { 'Commun': '#8a8a99', 'Inhabituel': '#3fb84a', 'Rare': '#3d7bff', 'Épique': '#9b4dff', 'Légendaire': '#ff8a1c', 'Premium': '#d4a000', 'Noël': '#d62828' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem('zaki_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('zaki_' + k, JSON.stringify(v)); } catch (e) { } }
+  set(k, v) { try { localStorage.setItem('zaki_' + k, JSON.stringify(v)); } catch (e) { } if (k !== 'cloudT') cloudDirty(); }
 };
 const CHAR0 = Math.max(0, CHARS.findIndex(c => c[1] === 'poire')); // perso de départ : un skin offert
 let myChar = store.get('char', CHAR0); if (!(myChar >= 0 && myChar < CHARS.length)) myChar = CHAR0;
@@ -2940,7 +2940,7 @@ $('pfBack').addEventListener('click', () => { sfx('tap'); openPage('lobby'); });
 $('lbProfile').addEventListener('click', () => { sfx('tap'); openPage('profile'); });
 $('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); });
 /* ---- réglages ---- */
-function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } }
+function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } cloudDirty(); }
 const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 };
 let setTabK = 'general';
 const SETTABS = [['general', '⚙️', 'Général'], ['audio', '🔊', 'Audio'], ['gfx', '🖼️', 'Graphismes'], ['ui', '🧩', 'Interface'], ['ctl', '🎮', 'Commandes'], ['cam', '🎥', 'Caméra']];
@@ -2963,6 +2963,7 @@ function renderSettings() {
     row('Langue', 'Zaki est en français', pval('🇫🇷 Français')).lastChild.style.color = '#6a2fd6';
     row('Vibrations', 'Sur les sauts, coups et victoires', toggle('vib', () => buzz(40)));
     row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
+    row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec Google ou Facebook', btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
     row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
     row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
@@ -3901,6 +3902,111 @@ function loop(now) {
 }
 enterLobby();
 requestAnimationFrame(loop);
+
+/* ---------- Compte : connexion Google / Facebook et sauvegarde en ligne (Firebase) ----------
+   La configuration publique du projet Firebase est dans firebase-config.js (window.ZAKI_FIREBASE).
+   Aucun mot de passe ni secret ici. Dans l'APK, un pont natif optionnel window.AndroidAuth est utilisé (voir AUTH.md). */
+var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false }; // var : utilisé par store.set dès le démarrage
+var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked)$/;
+function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
+function loadJs(src) { return new Promise((ok, ko) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ko(new Error(src)); document.head.appendChild(e); }); }
+function cloudInit() {
+  if (!cloudOn()) return Promise.reject(new Error('off'));
+  if (CLOUD.ready) return CLOUD.ready;
+  CLOUD.ready = loadJs('lib/firebase/firebase-app-compat.js').then(() => loadJs('lib/firebase/firebase-auth-compat.js')).then(() => loadJs('lib/firebase/firebase-firestore-compat.js')).then(() => {
+    const fb = window.firebase; if (!fb.apps.length) fb.initializeApp(window.ZAKI_FIREBASE);
+    CLOUD.db = fb.firestore();
+    return new Promise(ok => { let first = true; fb.auth().onAuthStateChanged(u => { CLOUD.user = u; CLOUD.prov = u ? provName(u) : ''; if (first) { first = false; ok(fb); } else if (u) cloudSyncIn(); refreshCloudRow(); }); });
+  });
+  CLOUD.ready.catch(() => { CLOUD.ready = null; });
+  return CLOUD.ready;
+}
+function provName(u) { const p = (u.providerData[0] || {}).providerId || ''; return p.includes('facebook') ? 'Facebook' : p.includes('google') ? 'Google' : 'ton compte'; }
+function refreshCloudRow() { if ($('setCloud')) renderSettings(); }
+function localSnap() { const d = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('zaki_') && !CLOUD_SKIP.test(k)) d[k] = localStorage.getItem(k); } } catch (e) { } return d; }
+function cloudDirty() {
+  try { localStorage.setItem('zaki_cloudT', String(Date.now())); } catch (e) { }
+  if (!CLOUD || !CLOUD.user || !CLOUD.db) return;
+  clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(cloudSave, 4000);
+}
+function cloudSave() {
+  if (!CLOUD.user || !CLOUD.db || CLOUD.busy || localStorage.getItem('zaki_cloudUid') !== CLOUD.user.uid) return Promise.resolve();
+  const t = Number(localStorage.getItem('zaki_cloudT')) || Date.now();
+  return CLOUD.db.collection('joueurs').doc(CLOUD.user.uid).set({ data: localSnap(), t, maj: new Date().toISOString() }).catch(() => { });
+}
+function cloudLoad(cloud) {
+  Object.keys(localSnap()).forEach(k => localStorage.removeItem(k));
+  Object.entries(cloud.data).forEach(([k, v]) => { if (k.startsWith('zaki_') && !CLOUD_SKIP.test(k)) localStorage.setItem(k, v); });
+  localStorage.setItem('zaki_cloudT', String(cloud.t)); localStorage.setItem('zaki_cloudUid', CLOUD.user.uid);
+  toast('Progression retrouvée !'); setTimeout(() => location.reload(), 900);
+}
+const snapInfo = d => { const g = k => { try { return JSON.parse(d['zaki_' + k]); } catch (e) { return 0; } }; return 'Niv. ' + (Math.floor((g('xp') || 0) / 100) + 1) + ' · ' + (g('coins') || 0) + ' pièces · ' + (g('gems') || 0) + ' gemmes'; };
+// à la connexion : sur un téléphone déjà relié, la sauvegarde la plus récente gagne ;
+// sur un nouveau téléphone qui a déjà une partie en cours, le joueur choisit laquelle garder
+function cloudSyncIn() {
+  if (!CLOUD.user || !CLOUD.db || CLOUD.busy) return Promise.resolve();
+  CLOUD.busy = true;
+  const uid = CLOUD.user.uid;
+  return CLOUD.db.collection('joueurs').doc(uid).get().then(doc => {
+    const cloud = doc.exists ? doc.data() : null, linked = localStorage.getItem('zaki_cloudUid') === uid;
+    const local = Number(localStorage.getItem('zaki_cloudT')) || 0;
+    const done = () => { CLOUD.busy = false; localStorage.setItem('zaki_cloudUid', uid); return cloudSave().then(() => toast('Compte sauvegardé ✓')); };
+    if (!cloud || !cloud.data) return done();
+    if (linked) { if (Number(cloud.t) > local) return cloudLoad(cloud); return done(); }
+    const fresh = !store.get('games', 0) && !store.get('xp', 0);
+    if (fresh) return cloudLoad(cloud);
+    CLOUD.busy = false;
+    panel('Quelle partie garder ?', b => {
+      prow(b, 'En ligne : ' + snapInfo(cloud.data), pbtn('Garder', '', () => { show('panel', false); cloudLoad(cloud); }));
+      prow(b, 'Ce téléphone : ' + snapInfo(localSnap()), pbtn('Garder', '', () => { show('panel', false); done(); }));
+    });
+  }).catch(() => { CLOUD.busy = false; toast('Sauvegarde impossible pour le moment'); });
+}
+function cloudLogin(kind) {
+  if (!cloudOn()) { toast('Connexion pas encore activée sur ce jeu'); return; }
+  sfx('tap');
+  cloudInit().then(fb => {
+    const A = fb.auth();
+    if (window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function') { window.AndroidAuth.signIn(kind); return; } // appli Android : connexion native
+    const pr = kind === 'facebook' ? new fb.auth.FacebookAuthProvider() : new fb.auth.GoogleAuthProvider();
+    return A.signInWithPopup(pr).catch(e => { if (e && /popup/.test(e.code || '')) return A.signInWithRedirect(pr); throw e; })
+      .then(() => { closeLogin(); bonusOnce(); });
+  }).catch(e => { if (e && e.code === 'auth/popup-closed-by-user') return; toast('Connexion impossible, réessaie'); });
+}
+// réponse du pont natif Android : { provider: 'google'|'facebook', idToken?, accessToken? }
+window.onZakiAuth = r => {
+  cloudInit().then(fb => {
+    const c = r.provider === 'facebook' ? fb.auth.FacebookAuthProvider.credential(r.accessToken) : fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
+    return fb.auth().signInWithCredential(c).then(() => { closeLogin(); bonusOnce(); });
+  }).catch(() => toast('Connexion impossible, réessaie'));
+};
+window.onZakiAuthError = () => toast('Connexion annulée');
+function bonusOnce() { if (store.get('authBonus', false)) return; store.set('authBonus', true); gems += 50; store.set('gems', gems); refreshLobby(); toast('+50 gemmes offertes !'); }
+function cloudPanel() {
+  panel('Sauvegarde', b => {
+    prow(b, 'Compte relié', pval(CLOUD.prov));
+    prow(b, 'Sauvegarder maintenant', pbtn('Sauvegarder', '', () => cloudSave().then(() => toast('Sauvegardé ✓'))));
+    prow(b, 'Se déconnecter', pbtn('Déconnexion', 'off', () => { cloudSave().then(() => window.firebase.auth().signOut()).then(() => { show('panel', false); toast('Déconnecté'); renderSettings(); }); }));
+  });
+}
+function closeLogin() { const w = $('loginWin'); if (w) w.remove(); }
+function loginWindow(first) {
+  closeLogin();
+  const w = document.createElement('div'); w.id = 'loginWin'; w.className = 'loginwin';
+  w.innerHTML = '<div class="lgbox"><div class="lggift">+50 💎 offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
+    + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>Continuer avec Google</span></button>'
+    + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>Continuer avec Facebook</span></button>'
+    + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>';
+  document.body.appendChild(w);
+  $('lgGoogle').addEventListener('click', () => cloudLogin('google'));
+  $('lgFacebook').addEventListener('click', () => cloudLogin('facebook'));
+  $('lgLater').addEventListener('click', () => { sfx('tap'); closeLogin(); });
+  if (first) store.set('authAsked', true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
+if (cloudOn()) {
+  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false)) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
+}
 window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });

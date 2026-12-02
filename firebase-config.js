@@ -1,0 +1,10 @@
+// Zaki — configuration PUBLIQUE du projet Firebase (connexion Google / Facebook + sauvegarde en ligne).
+// Ces valeurs ne sont pas des mots de passe : Firebase les prévoit visibles dans le jeu.
+// Tant que apiKey est vide, la connexion reste désactivée et le jeu marche comme avant (invité).
+// Où les trouver : console.firebase.google.com > ton projet > Paramètres du projet > Tes applications > Web (voir AUTH.md).
+window.ZAKI_FIREBASE = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  appId: ''
+};
