@@ -186,7 +186,8 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('zaki_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('zaki_' + k, JSON.stringify(v)); } catch (e) { } }
 };
-let myChar = store.get('char', 18); if (!(myChar >= 0 && myChar < CHARS.length)) myChar = 18;
+const CHAR0 = Math.max(0, CHARS.findIndex(c => c[1] === 'poire')); // perso de départ : un skin offert
+let myChar = store.get('char', CHAR0); if (!(myChar >= 0 && myChar < CHARS.length)) myChar = CHAR0;
 let coins = store.get('coins', 0);
 
 /* ---------- Rendu ---------- */
@@ -2589,7 +2590,7 @@ function enterLobby() {
   openPage('lobby');
 }
 function setLobbyLook() { if (UI.cur === 'lobby') { if (salonLive()) { if (NET.role === 'host') hostLobby(); else showParty(); } else setShow([[myChar, 0]]); } }
-let chPick = 18, chFilt = 'all';
+let chPick = CHAR0, chFilt = 'all';
 /* ---- Emotes et traînées (Casier) ---- */
 const EMOTES = [
   { id: 'salut', n: 'Salut', e: '👋' }, { id: 'bravo', n: 'Bravo', e: '👍' }, { id: 'danse', n: 'Danse', e: '🕺' }, { id: 'colere', n: 'Grr', e: '😡' },
@@ -2606,9 +2607,11 @@ const TRAILS = [
 let tab = 'chars', emPick = null, trPick = null;
 let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owned = store.get('owned', []), myTrail = store.get('trail', 'none');
 // persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
-const CHAR_PRICE = { 'Commun': 0, 'Inhabituel': 100, 'Rare': 150, 'Épique': 300, 'Légendaire': 500, 'Noël': 250, 'Premium': 800 };
+const CHAR_PRICE = { 'Commun': 0, 'Inhabituel': 300, 'Rare': 600, 'Épique': 1000, 'Légendaire': 1600, 'Noël': 600, 'Premium': 2500 };
+const MYTH_GEMS = 400; // un Mythique s'achète aussi en gemmes
+const STARTERS = ['poire', 'fromage', 'donut', 'pomme', 'poussin']; // skins offerts au départ
 const charCost = i => CHAR_PRICE[CHARS[i][3]] || 0;
-const hasChar = i => !charCost(i) || owned.includes('c_' + i) || CHARS[i][1] === 'cyberninja' || CHARS[i][1] === 'alien' || CHARS[i][1] === 'jardinier' || CHARS[i][1] === 'fromage' || CHARS[i][1] === 'poussin' || CHARS[i][1] === 'cookie' || ['diablotin', 'donut', 'citrouille', 'fraise', 'avocat', 'croissant', 'popcorn', 'ananas', 'burger', 'brocoli', 'cupcake', 'cactus', 'slime', 'fantome', 'champi', 'bonbon', 'pingouin', 'meduse', 'fugu', 'cadeau', 'soleil', 'etoilemer', 'gateau', 'cyclope', 'hotdog', 'sushi', 'taco', 'frites', 'pieuvre', 'crabe', 'baleine', 'tortue', 'poulpe', 'sapin', 'tournesol', 'ballon', 'etoile', 'saturne', 'ovni', 'troisyeux', 'yeti', 'hibou', 'lapin', 'herisson', 'dauphin', 'painepice', 'hippocampe', 'fleur', 'flocon', 'lunaire', 'comete', 'meteore', 'momie', 'golem', 'sucreorge', 'arcenciel', 'orage', 'disco', 'koala', 'lion', 'renard', 'tigre', 'raton', 'elephant', 'flamant', 'croco', 'loup', 'marais', 'ombre', 'lave', 'oeuf', 'bouleneige', 'automne', 'paresseux', 'requin', 'licorne', 'grenouille', 'squelette', 'loupgarou', 'sorciere', 'gargouille', 'fee', 'genie', 'sirene', 'sorcier', 'roidore', 'griffon', 'troll', 'ange', 'druide', 'galaxie', 'poisson', 'corail', 'fusee', 'samourai', 'chef', 'chevalier', 'mage', 'robodj', 'corsaire', 'super', 'pompier', 'docteur', 'agent', 'chantier', 'fermier', 'peintre', 'mecano', 'savant', 'facteur', 'sauveteur', 'pilote', 'cowboy', 'rockeur', 'dj', 'boulanger', 'elfe', 'nain', 'princesse', 'paladin', 'basket', 'tennis', 'boxeur', 'skateur', 'surfeur', 'skieur', 'karate', 'nageur', 'cycliste', 'baseball', 'golfeur', 'sumo', 'pompom', 'hockey', 'pilotef', 'grimpeur', 'cosmo', 'cyborg', 'pirateespace', 'laser', 'mecha', 'androide', 'chatcosmique', 'scaphandre', 'marin', 'capitaine', 'amiral', 'bouee', 'spationaute', 'cornet', 'pandaroux', 'poire', 'braise', 'jardin', 'pasteque', 'pomme', 'orange', 'citron', 'peche', 'kiwi', 'cerise'].includes(CHARS[i][1]); // CyberNinjaZaki offert le temps de l'essai
+const hasChar = i => !charCost(i) || owned.includes('c_' + i) || STARTERS.includes(CHARS[i][1]);
 if (!hasChar(myChar)) { owned.push('c_' + myChar); store.set('owned', owned); }
 const hasEmote = e => !e.pass && !e.price || emotes.includes(e.id) || owned.includes('e_' + e.id);
 const hasTrail = t => (!t.price && !t.gems) || owned.includes('t_' + t.id);
@@ -2750,9 +2753,18 @@ $('charsOk').addEventListener('click', () => {
     myTrail = t.id; store.set('trail', myTrail); toast(t.n + ' équipée !'); sfx('win'); buildGrid(); return;
   }
   if (!hasChar(chPick)) {
-    const cost = charCost(chPick);
-    if (coins < cost) { toast('Il te manque ' + (cost - coins) + ' pièces'); sfx('tap'); return; }
-    coins -= cost; store.set('coins', coins); owned.push('c_' + chPick); store.set('owned', owned); toast(CHARS[chPick][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); return;
+    const cost = charCost(chPick), ci = chPick;
+    const unlock = () => { owned.push('c_' + ci); store.set('owned', owned); toast(CHARS[ci][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); };
+    const payCoins = () => { if (coins < cost) { toast('Il te manque ' + (cost - coins) + ' pièces'); sfx('tap'); return false; } coins -= cost; store.set('coins', coins); unlock(); return true; };
+    if (CHARS[ci][3] === 'Premium') { // Mythique : en pièces ou en gemmes
+      sfx('tap');
+      panel(CHARS[ci][0], b => {
+        prow(b, cost + ' pièces', pbtn('Acheter', '', () => { if (payCoins()) show('panel', false); }));
+        prow(b, MYTH_GEMS + ' gemmes', pbtn('Acheter', '', () => { if (gems < MYTH_GEMS) { toast('Il te manque ' + (MYTH_GEMS - gems) + ' gemmes'); sfx('tap'); return; } gems -= MYTH_GEMS; store.set('gems', gems); show('panel', false); unlock(); }));
+      });
+      return;
+    }
+    payCoins(); return;
   }
   myChar = chPick; store.set('char', myChar); sfx('win'); toast(CHARS[myChar][0] + ' équipé !'); refreshLobby(); buildGrid();
 });
