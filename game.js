@@ -893,7 +893,7 @@ const MAPS = {
     noJump: z => (z > 52 && z < 83) || (z > 117 && z < 138) || (z > 154 && z < 161)
   },
   jungle: {
-    name: 'Temple de la Jungle', type: 'race', time: 180, tag: 'Course', col: '#2fae3a', glb: 'maps/jungle.glb', img: 'img/jungle3d.jpg', roll: 'piece',
+    name: 'Temple de la Jungle', type: 'race', time: 180, tag: 'Course', col: '#2fae3a', glb: 'maps/jungle.glb', img: 'img/jungle3d.jpg', roll: 'piece', hide: /^PIR_(pyramide_1875|mousse_18(35|40|45|50|55|60|65|70))$/, // pyramide_1875 = dalle sommitale du GLB à y 6.4 : elle recouvrait le pont d'arrivée (plat à 5), persos enfoncés et décor enterré ; mousse_18xx = gros carrés verts posés sur le pont
     build() {
       // Parcours unique : place du temple -> nénuphars sur la rivière -> escalade de l'arbre géant -> pont de la canopée -> escalier du temple -> couloir des totems -> pyramide de l'idole d'or
       plat(-6, 6, -9, 11, 0, 0xa8a690, { rail: true });
@@ -1636,7 +1636,52 @@ function endDeco(w) { // décor de fin propre à chaque map
     onGarden(L, 'champignon', 0, -1, 5, 0.3); onGarden(R, 'champignon', 0, 1, 4.5, 1.6); onGarden(L, 'cadeau', 2, 3, 1.4, 0); onGarden(R, 'cadeau', -2, -3, 1.4, 1);
   }
 }
+// Temple de la Jungle : pont d'arrivée (x -6..6, z 172..190, dessus à 5). Le GLB n'y met que des dalles lisses de même teinte :
+// on pose par-dessus de vraies dalles de pierre texturées, un damier d'arrivée, des rebords dorés et des braseros. Rien n'est solide en plus : la collision reste celle de plat() (même emprise, même hauteur).
+function templeDeck(w) {
+  const X0 = -6, X1 = 6, Z0 = 172, Z1 = 190, Y = 5, W = X1 - X0, D = Z1 - Z0;
+  const g = new T.Group(); w.add(g);
+  const tex = (cv) => { const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4); return t; };
+  let slabTex = null, checkTex = null;
+  try {
+    const cv = document.createElement('canvas'), CW = 8, CH = 12, P = 64; cv.width = CW * P; cv.height = CH * P; const x = cv.getContext('2d'), R = rng(172);
+    x.fillStyle = '#4c5a3c'; x.fillRect(0, 0, cv.width, cv.height); // joints verdâtres
+    const pal = ['#cdc59c', '#c1bc92', '#d6cea8', '#b7b88f', '#c9c6a2'], path = ['#e9d68c', '#e1cd80', '#efdd9a'];
+    for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+      const mid = i === 3 || i === 4, c = (mid ? path : pal)[(R() * (mid ? 3 : 5)) | 0], px = i * P, py = j * P;
+      x.fillStyle = c; x.beginPath(); x.roundRect ? x.roundRect(px + 3, py + 3, P - 6, P - 6, 9) : x.rect(px + 3, py + 3, P - 6, P - 6); x.fill();
+      x.fillStyle = 'rgba(255,255,240,.28)'; x.fillRect(px + 9, py + 6, P - 18, 4); // reflet du bord haut
+      x.fillStyle = 'rgba(70,80,50,.14)'; x.fillRect(px + 6, py + P - 10, P - 12, 5); // ombre du bord bas
+      x.fillStyle = 'rgba(90,100,60,.16)'; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(px + 8 + R() * (P - 16), py + 10 + R() * (P - 20), 2 + R() * 5, 0, 6.3); x.fill(); }
+      if (!mid && R() < 0.38) { x.fillStyle = 'rgba(96,150,60,.5)'; x.beginPath(); x.arc(px + (R() < 0.5 ? 6 : P - 6), py + (R() < 0.5 ? 6 : P - 6), 9 + R() * 6, 0, 6.3); x.fill(); } // mousse dans un coin
+      if (mid) { x.fillStyle = '#d99a14'; x.beginPath(); x.moveTo(px + P / 2, py + 17); x.lineTo(px + P / 2 + 13, py + P / 2); x.lineTo(px + P / 2, py + P - 17); x.lineTo(px + P / 2 - 13, py + P / 2); x.closePath(); x.fill(); x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(px + P / 2, py + 23); x.lineTo(px + P / 2 + 8, py + P / 2); x.lineTo(px + P / 2, py + P - 23); x.lineTo(px + P / 2 - 8, py + P / 2); x.closePath(); x.fill(); } // losange d'or sur le chemin
+      if (R() < 0.12) { x.strokeStyle = 'rgba(60,70,40,.5)'; x.lineWidth = 1.5; x.beginPath(); let qx = px + 10 + R() * 40, qy = py + 8; x.moveTo(qx, qy); for (let k = 0; k < 3; k++) { qx += (R() - 0.5) * 18; qy += 14; x.lineTo(qx, qy); } x.stroke(); }
+    }
+    slabTex = tex(cv);
+    const c2 = document.createElement('canvas'); c2.width = 12 * 32; c2.height = 2 * 32; const y = c2.getContext('2d');
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 12; i++) { y.fillStyle = (i + j) % 2 ? '#1b1b2f' : '#ffffff'; y.fillRect(i * 32, j * 32, 32, 32); }
+    checkTex = tex(c2);
+  } catch (e) { slabTex = checkTex = null; }
+  const mkMat = (map, col) => { const m = new T.MeshPhongMaterial({ color: map ? 0xffffff : new T.Color(col).convertSRGBToLinear(), map, shininess: 10, specular: 0x111111 }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; return m; };
+  const deck = new T.Mesh(new T.PlaneGeometry(W, D), mkMat(slabTex, 0xc9c29a)); deck.rotation.x = -Math.PI / 2; deck.position.set(0, Y + 0.02, (Z0 + Z1) / 2); g.add(deck);
+  const chk = new T.Mesh(new T.PlaneGeometry(12, 2), mkMat(checkTex, 0xffffff)); chk.rotation.x = -Math.PI / 2; chk.position.set(0, Y + 0.025, 183); chk.material.polygonOffsetFactor = -3; chk.material.polygonOffsetUnits = -3; g.add(chk); // ligne d'arrivée (finishZ = 182)
+  // rebords : muret de pierre bas, liseré d'or, bornes d'angle avec braseros
+  const stone = PM(0xb8b48a, 20), gold = PM(0xffc21a, 90), dark = PM(0x6b6a50, 20);
+  const bar = (cx, cz, sx, sz) => { const b = new T.Mesh(new T.BoxGeometry(sx, 0.4, sz), stone); b.position.set(cx, Y + 0.2, cz); g.add(b); const t = new T.Mesh(new T.BoxGeometry(sx * (sx > sz ? 1 : 0.4), 0.08, sz * (sz > sx ? 1 : 0.4)), gold); t.position.set(cx, Y + 0.43, cz); g.add(t); };
+  bar(X0 + 0.25, (Z0 + Z1) / 2, 0.5, D); bar(X1 - 0.25, (Z0 + Z1) / 2, 0.5, D);
+  bar(-4.3, Z1 - 0.25, 3.4, 0.5); bar(4.3, Z1 - 0.25, 3.4, 0.5);
+  [[-7, 181.5], [7, 181.5]].forEach(([px, pz]) => { const b = new T.Mesh(new T.BoxGeometry(2, 1.25, 2), stone); b.position.set(px, 4.375, pz + 1); g.add(b); const t = new T.Mesh(new T.BoxGeometry(2.1, 0.08, 2.1), gold); t.position.set(px, 4.99, pz + 1); g.add(t); }); // plinthes sous les piliers de l'arche (ils flottaient au-dessus du palier à 3.8)
+  const flameM = GM(0xff8a1a, 0.9), flameM2 = GM(0xffd23f, 0.95);
+  [[X0 + 0.25, Z0 + 0.4], [X1 - 0.25, Z0 + 0.4], [X0 + 0.25, Z1 - 0.4], [X1 - 0.25, Z1 - 0.4]].forEach(([px, pz]) => {
+    const post = new T.Mesh(new T.CylinderGeometry(0.42, 0.5, 1.5, 10), stone); post.position.set(px, Y + 0.75, pz); g.add(post);
+    const ring = new T.Mesh(new T.CylinderGeometry(0.46, 0.46, 0.12, 10), gold); ring.position.set(px, Y + 1.0, pz); g.add(ring);
+    const bowl = new T.Mesh(new T.CylinderGeometry(0.62, 0.38, 0.38, 10), dark); bowl.position.set(px, Y + 1.69, pz); g.add(bowl);
+    const f1 = new T.Mesh(new T.ConeGeometry(0.4, 1.05, 8), flameM); f1.position.set(px, Y + 2.4, pz); g.add(f1);
+    const f2 = new T.Mesh(new T.ConeGeometry(0.22, 0.7, 8), flameM2); f2.position.set(px, Y + 2.28, pz); g.add(f2);
+  });
+}
 const MAP_PROPS = {
+  jungle(w) { templeDeck(w); },
   volcan(w) {
     // Les îles de basalte, volcans, palmiers, cristaux et coulées de lave sont dans maps/volcan.glb.
     startDeco(w, 11, 6); finishDeco(w, 312, 3, 6);
