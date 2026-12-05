@@ -2722,6 +2722,9 @@ function openPage(id) {
   if (id === 'shop') shopTab('gems');
 }
 function enterLobby() {
+  // fin d'une partie rapide (Jouer) : on quitte la partie en ligne, chacun revient à son propre accueil
+  if (NET.mmGame && NET.role !== 'solo') { if (NET.role === 'host') netSend({ t: 'home' }); netLeave(); }
+  else if (NET.mmGame) NET.mmGame = false;
   if (NET.role === 'host' || NET.role === 'guest') NET.inGame = false;
   if (crown && crown.head && crown.g.parent) crown.g.parent.remove(crown.g);
   if (window.__pendingReload) { location.reload(); return; }
@@ -3175,7 +3178,13 @@ function sfx(kind) {
   else if (kind === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, f * 1.01, 0.16, 'triangle', i * 0.09));
   else if (kind === 'lose') [392, 330, 262].forEach((f, i) => tone(f, f * 0.97, 0.2, 'triangle', i * 0.14));
 }
-function quitGame() { clearTimeout(autoT); nextPassed = null; show('pmenu', false); show('roul', false); if (NET.role === 'host') netSend({ t: 'home' }); if (NET.role === 'guest') netLeave(); enterLobby(); }
+function quitGame() {
+  clearTimeout(autoT); nextPassed = null; show('pmenu', false); show('roul', false);
+  if (NET.role === 'host') netSend({ t: 'home' });
+  // invité d'un salon d'amis : il reste dans le salon (l'hôte reprend son perso en bot) ; partie rapide : il s'en va
+  if (NET.role === 'guest') { if (NET.mmGame || !NET.code) netLeave(); else { netSend({ t: 'quit', id: NET.id }); NET.inGame = false; } }
+  enterLobby();
+}
 $('resHome').addEventListener('click', quitGame);
 // menu pendant la partie (comme Stumble) : continuer ou quitter
 $('bMenu').addEventListener('click', () => { sfx('tap'); show('pmenu', true); });
@@ -3249,9 +3258,9 @@ async function startGame(isTour, key) {
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
-  if (two) { NET.inGame = true; netSend({ t: 'start', ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); }
+  if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
   await prepRunners(ids, 0);
-  if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
+  if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; if (!r) return; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
   runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
   const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
@@ -3311,7 +3320,7 @@ function setupRound(key) {
     if (r.bot) { r.skill = 0.84 + Math.random() * 0.13; r.react = 0.35 + Math.random() * 0.55; r.miss = Math.random() < (1 - r.react) * 0.5; r.miss2 = Math.random() < (1 - r.react) * 0.6; }
     r.mesh.visible = true;
   });
-  if (NET.role === 'host') netSend({ t: 'round', key, f: field.map(r => runners.indexOf(r)), ri: roundIdx, tg: target, tour, fin: FINAL ? 1 : 0 });
+  if (NET.role === 'host') { NET.rk++; NET.lastRes = null; netSend(NET.lastRound = { t: 'round', g: NET.gid, rk: NET.rk, key, f: field.map(r => runners.indexOf(r)), ri: roundIdx, tg: target, tour, fin: FINAL ? 1 : 0 }); }
   introUI(n);
 }
 function introUI(n) {
@@ -3425,7 +3434,7 @@ function finishRound() {
     runners.filter(r => (r === me || r.remote) && !passed.includes(r)).forEach(h => { const k = passed.map(r => r.remote || r === me).lastIndexOf(false); if (k >= 0 && passed.length >= target) passed[k] = h; else passed.push(h); });
   }
   if (passed.includes(me)) store.set('quals', store.get('quals', 0) + 1);
-  if (NET.role === 'host') netSend({ t: 'res', p: passed.map(r => runners.indexOf(r)), last });
+  if (NET.role === 'host') netSend(NET.lastRes = { t: 'res', g: NET.gid, rk: NET.rk, p: passed.map(r => runners.indexOf(r)), last });
   showResult(passed, last);
   if (!last && (passed.includes(me) || (NET.role === 'host' && passed.some(r => r.remote)))) {
     // comme Stumble : ça enchaîne tout seul sur la manche suivante (map tirée au hasard)
@@ -3434,7 +3443,8 @@ function finishRound() {
     autoNext(passed);
   } else {
     $('resNext').textContent = 'Rejouer'; show('resNext', true);
-    nextAction = () => startGame(tour, mapKey);
+    // partie rapide : rejouer = nouvelle recherche (on ne garde pas les inconnus ensemble)
+    nextAction = NET.mmGame ? () => { quitGame(); mmStart(); } : () => startGame(tour, mapKey);
   }
 }
 let vicLooks = [];
@@ -3524,7 +3534,7 @@ function showXpScreen() {
     }, delay + i * 280);
   });
 }
-if ($('xpOk')) $('xpOk').addEventListener('click', () => { sfx('tap'); $('xpScreen').classList.add('hide'); if (NET.role === 'host' || NET.role === 'guest') { enterLobby(); if (salonLive()) showParty(); } else enterLobby(); });
+if ($('xpOk')) $('xpOk').addEventListener('click', () => { sfx('tap'); $('xpScreen').classList.add('hide'); if (NET.role === 'host' || NET.role === 'guest') { quitGame(); if (salonLive()) showParty(); } else enterLobby(); });
 
 function showResult(passed, last) {
   if (crown && crown.fly) { crown.fly.t = 1; crownFly(0); }
@@ -3648,24 +3658,26 @@ function fadeTo(cb) {
 }
 
 /* ---------- En ligne (2 joueurs, relais public) ---------- */
-const NET = { id: Math.random().toString(36).slice(2, 10), peers: [], inGame: false, mmGame: false, trs: null, lob: null, role: 'solo', code: '', client: null, base: '', peerCi: null, rin: { x: 0, z: 0, j: 0, d: 0, p: 0 }, seen: { j: 0, d: 0, p: 0 }, out: { j: 0, d: 0, p: 0 }, sendT: 0, snap: null, hostCi: null, joined: false, ready: false, pendingRound: null, busy: false };
+const NET = { id: Math.random().toString(36).slice(2, 10), peers: [], inGame: false, mmGame: false, trs: null, lob: null, role: 'solo', code: '', client: null, base: '', peerCi: null, rin: { x: 0, z: 0, j: 0, d: 0, p: 0 }, seen: { j: 0, d: 0, p: 0 }, out: { j: 0, d: 0, p: 0 }, sendT: 0, snap: null, hostCi: null, joined: false, ready: false, pendingRound: null, busy: false, gid: '', rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, hostHeard: 0, tickAt: 0, mmIds: null, bi: 0 };
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 function netStatus(t) { $('onStatus').textContent = t || 'Crée un salon ou tape le code de ton ami'; const c = $('onCode'); if (!NET.code) c.textContent = ''; c.classList.toggle('empty', !NET.code); c.dataset.hint = 'Appuie sur CRÉER'; }
-function netSend(o) { if (!NET.client || !NET.client.connected) return; try { NET.client.publish(NET.base + (NET.role === 'host' ? 'h' : 'g'), JSON.stringify(o)); } catch (e) { } }
+const NET_FAST = { s: 1, me: 1, ack: 1, hb: 1 };
+function netSend(o) { if (!NET.client || !NET.client.connected) return; try { NET.client.publish(NET.base + (NET.role === 'host' ? 'h' : 'g'), JSON.stringify(o), { qos: NET_FAST[o.t] ? 0 : 1 }); } catch (e) { } }
 function netConnect(onReady, opt) {
   opt = opt || {};
   if (typeof mqtt === 'undefined') { netStatus('Le module en ligne ne s\'est pas chargé. Recharge la page.'); return; }
+  const order = BROKERS.map((_, k) => (k + (opt.bi | 0)) % BROKERS.length);
   let i = 0, ready = false;
   const fail = () => { i++; if (i < BROKERS.length) tryOne(); else if (opt.fail) opt.fail(); else netStatus('Connexion impossible. Vérifie Internet et réessaie.'); };
   const tryOne = () => {
     let c = null;
-    try { c = mqtt.connect(BROKERS[i], { clientId: 'zaki_' + Math.random().toString(36).slice(2, 10), connectTimeout: 7000, reconnectPeriod: 2000, clean: true, keepalive: 30 }); } catch (e) { c = null; }
+    try { c = mqtt.connect(BROKERS[order[i]], { clientId: 'zaki_' + Math.random().toString(36).slice(2, 10), connectTimeout: 7000, reconnectPeriod: 2000, clean: true, keepalive: 30 }); } catch (e) { c = null; }
     if (!c) { fail(); return; }
     const timer = setTimeout(() => { if (!ready) { try { c.end(true); } catch (e) { } fail(); } }, 8000);
     c.on('connect', () => {
       clearTimeout(timer);
       c.subscribe(opt.sub || NET.base + (NET.role === 'host' ? 'g' : 'h'));
-      if (!ready) { ready = true; if (!opt.sub) NET.client = c; onReady(c); }
+      if (!ready) { ready = true; if (!opt.sub) { NET.client = c; NET.bi = order[i]; NET.hostHeard = Date.now(); } onReady(c, order[i]); }
     });
     c.on('message', (t, m) => { let o; try { o = JSON.parse(m.toString()); } catch (e) { return; } (opt.msg || onNet)(o); });
     c.on('offline', () => { if (ready) toast('Connexion perdue…'); });
@@ -3673,7 +3685,7 @@ function netConnect(onReady, opt) {
   };
   tryOne();
 }
-function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('online'); }
+function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); if (NET.role === 'host') netSend({ t: 'close' }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null, busy: false, gid: '', rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, mmIds: null, onPeer: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('online'); }
 function newCode() { const L = 'ABCDEFGHJKMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[(Math.random() * L.length) | 0]; return c; }
 $('onClose').addEventListener('click', () => { sfx('tap'); if (NET.role !== 'solo') netLeave(); openPage('lobby'); });
 $('onCreate').addEventListener('click', () => {
@@ -3728,10 +3740,10 @@ if ($('onInfo')) $('onInfo').addEventListener('click', () => {
 function hostJoin(o, P) {
   const id = o.id || 'old';
   if (!P) {
-    if (NET.inGame || NET.peers.length >= 23) { netSend({ t: 'full', to: id }); return; }
+    if (NET.inGame || NET.peers.length >= 23 || (NET.mmIds && !NET.mmIds.includes(id))) { netSend({ t: 'full', to: id }); return; }
     const used = [myChar].concat(NET.peers.map(p => p.ci));
     let ci = o.ci | 0; if (!CHARS[ci] || used.includes(ci)) ci = CHARS.findIndex((_, i) => !used.includes(i));
-    P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, sp: SPECIALS.some(x => x.id === o.sp) ? o.sp : 'poing', tr: o.tr || 'none', rst: null, seen: { p: 0 } }; NET.peers.push(P);
+    P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, sp: SPECIALS.some(x => x.id === o.sp) ? o.sp : 'poing', tr: o.tr || 'none', rst: null, seen: { p: 0 }, heard: Date.now() }; NET.peers.push(P);
     toast(P.name + ' est là !'); sfx('tap');
   }
   netSend({ t: 'welcome', to: id, ci: myChar, tr: myTrail });
@@ -3769,43 +3781,47 @@ function mmStart() {
   if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
   const tick = () => {
     if (NET.mm !== M) return; const now = Date.now();
-    for (const id in M.peers) if (now - M.peers[id].seen > 3500) delete M.peers[id];
+    for (const id in M.peers) if (now - M.peers[id].seen > 5000) delete M.peers[id];
     if (M.c) try { M.c.publish(MMQ, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
     const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
     if (g[0].id === NET.id && (now - M.t0 >= MM_WAIT || g.length >= 8)) {
-      if (g.length < 2) { mmSolo(); return; }
+      if (g.length < 2) { if (now - M.t0 > MM_WAIT + 4000) mmSolo(); return; } // seul : on laisse encore une chance à un joueur d'arriver
       const code = newCode(), ids = g.slice(1, 8).map(x => x.id);
-      try { M.c.publish(MMQ, JSON.stringify({ t: 'go', id: NET.id, code, ids })); } catch (e) { }
-      mmHost(code, ids.length); return;
+      // le message « go » est renvoyé plusieurs fois : sur un relais public, un message unique peut se perdre
+      const c = M.c, go = JSON.stringify({ t: 'go', id: NET.id, code, ids }); M.c = null;
+      [0, 500, 1100, 1800, 2600].forEach(d => setTimeout(() => { try { c.publish(MMQ, go, { qos: 1 }); } catch (e) { } }, d));
+      setTimeout(() => { try { c.end(); } catch (e) { } }, 3200);
+      mmHost(code, ids, M.bi); return;
     }
     if (now - M.t0 > MM_WAIT + 12000) mmSolo(); // personne n'a lancé : on joue avec des bots
   };
-  netConnect(c => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; tick(); }, {
+  netConnect((c, bi) => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; M.bi = bi | 0; tick(); }, {
     sub: MMQ, fail: () => { if (NET.mm === M) mmSolo(); },
     msg: o => {
       if (NET.mm !== M || !o || o.id === NET.id) return;
       if (o.t === 'hey' && typeof o.ts === 'number') M.peers[o.id] = { ts: o.ts, seen: Date.now() };
       else if (o.t === 'bye') delete M.peers[o.id];
-      else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) mmJoin(o.code);
+      else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) mmJoin(o.code, M.bi);
       else if (o.t === 'go' && Array.isArray(o.ids)) { delete M.peers[o.id]; o.ids.forEach(id => delete M.peers[id]); }
     }
   });
   M.iv = setInterval(tick, 1000);
 }
-function mmHost(code, expect) {
+function mmHost(code, ids, bi) {
+  const expect = ids.length;
   mmStop(); mmUI0('Partie trouvée ! Les joueurs arrivent…');
-  NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
+  NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true; NET.mmIds = ids.slice();
   let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; show('mm', false); UI.open(null); startGame(true); };
   NET.onPeer = () => { if (NET.peers.length >= expect) setTimeout(launch, 600); };
-  netConnect(() => setTimeout(launch, 5000), { fail: () => { NET.role = 'solo'; launch(); } });
+  netConnect(() => setTimeout(launch, 5000), { bi, fail: () => { NET.role = 'solo'; launch(); } });
 }
-function mmJoin(code) {
+function mmJoin(code, bi) {
   mmStop(); mmUI0('Partie trouvée ! Connexion…');
   NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
   const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, sp: mySpecial, tr: myTrail }); setTimeout(knock, 1500); };
-  netConnect(knock, { fail: () => { netLeave(); mmSolo(); } });
+  netConnect(knock, { bi, fail: () => { netLeave(); mmSolo(); } });
   setTimeout(() => { if (NET.role === 'guest' && NET.code === code && !NET.busy && !runners.length) { netLeave(); mmSolo(); } }, 14000);
 }
 function mmUI0(t) { $('mmT').textContent = t; }
@@ -3815,31 +3831,51 @@ function onNet(o) {
   if (NET.role === 'host') {
     const P = NET.peers.find(p => p.id === (o.id || 'old'));
     if (o.t === 'emo') { const r = P && runners.find(x => x.peer === P); if (r) { showEmote(r, o.e); netSend({ t: 'emo', i: runners.indexOf(r), e: o.e }); } }
+    if (P) P.heard = Date.now();
     if (o.t === 'join') hostJoin(o, P);
-    else if (o.t === 'bye' && P && !NET.inGame) { NET.peers = NET.peers.filter(p => p !== P); hostLobby(); }
+    else if (o.t === 'bye' && P) dropPeer(P, true);
+    else if (o.t === 'quit' && P) dropPeer(P, false);
     else if (o.t === 'ready' && P && !NET.inGame) { P.ready = !!o.ready; hostLobby(); }
-    else if (o.t === 'me' && P) P.rst = o;
+    else if ((o.t === 'me' || o.t === 'ack') && P) {
+      // on ignore ce qui vient d'une autre partie ou d'une manche déjà finie (sinon le perso se téléporte ou reste figé)
+      if (o.g && o.g === NET.gid) { P.ag = o.g; if (o.rk != null) P.ar = o.rk; if (o.rs != null) P.ars = o.rs; }
+      if (o.t === 'me' && P.inG && o.g === NET.gid && o.rk === NET.rk) P.rst = o;
+      if (o.t === 'ack' && !NET.inGame && o.rd != null && !!o.rd !== !!P.ready) { P.ready = !!o.rd; hostLobby(); } // « prêt » perdu en route : rattrapé
+    }
     return;
   }
   if (NET.role !== 'guest') return;
+  NET.hostHeard = Date.now();
   if (o.to && o.to !== NET.id) return; // message pour un autre joueur du salon
+  if (o.t === 'hb' && NET.inGame && NET.gid && o.g !== NET.gid) { guestHome(); return; } // « retour » perdu : l'hôte n'est plus dans cette partie
+  if (o.t === 'hb') { if (Array.isArray(o.l) && JSON.stringify(o.l) !== JSON.stringify(NET.lob)) netList(o.l); return; }
+  if (o.t === 'kick' || o.t === 'close') { const ing = NET.inGame || state !== 'lobby'; toast(o.t === 'kick' ? 'Connexion perdue avec la partie' : 'L\'hôte a quitté'); netLeave(); if (ing) enterLobby(); return; }
+  // messages d'une partie précédente (ou d'une partie où l'on n'est plus) : ignorés
+  if ((o.t === 'round' || o.t === 's' || o.t === 'res' || o.t === 'roul' || o.t === 'count' || o.t === 'pl' || o.t === 'plx' || o.t === 'kb') && (!NET.inGame || (o.g && o.g !== NET.gid))) return;
   if (o.t === 'emo' && runners[o.i] && runners[o.i] !== me) showEmote(runners[o.i], o.e);
   if (o.t === 'lob') { NET.lob = o.l; netList(o.l); }
-  if (o.t === 'full') { netStatus('Salon plein (24 joueurs max)'); return; }
+  if (o.t === 'full') { if (NET.mmGame && !NET.inGame) { netLeave(); mmSolo(); return; } netStatus('Salon plein (24 joueurs max)'); return; }
   if (o.t === 'welcome') { NET.hostCi = o.ci; NET.hostTrail = o.tr || 'none'; if (!NET.joined) { NET.joined = true; NET.ready = false; netStatus('Connecté ! Attends le lancement…'); showParty(); } }
   else if (o.t === 'start') guestStart(o);
   else if (o.t === 'roul') { roundIdx = o.ri; fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
   else if (o.t === 'round') guestRound(o);
   else if (o.t === 'count') { if (MAP && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; } }
-  else if (o.t === 's') { NET.snap = o; NET.snapNew = true; }
+  else if (o.t === 's') { if (o.rk == null || o.rk === NET.rk) { NET.snap = o; NET.snapNew = true; } }
   else if (o.t === 'pl' && world && Array.isArray(o.a) && Array.isArray(o.b)) peelAdd(o.a, o.b, o.k);
   else if (o.t === 'plx') { const q = peels.find(x => x.k === o.k); if (q) peelDel(q); }
   else if (o.t === 'kb') { if (me && !me.out) { me.vel.set(o.vx, o.vy, o.vz); me.stun = 0.75; me.grounded = false; me.inv = 0.3; } }
-  else if (o.t === 'res') { if (MAP && runners.length) { const passed = o.p.map(i => runners[i]).filter(Boolean); showResult(passed, o.last); } }
-  else if (o.t === 'home') { enterLobby(); if (!salonLive()) show('online', true); netStatus('L\'hôte prépare la suite…'); }
+  else if (o.t === 'res') { if (MAP && runners.length && (o.rk == null || (o.rk === NET.rk && o.rk !== NET.resRk))) { NET.resRk = o.rk; const passed = o.p.map(i => runners[i]).filter(Boolean); showResult(passed, o.last); netAck(); } }
+  else if (o.t === 'home') guestHome();
+}
+function guestHome() {
+  // partie rapide : chacun rentre chez soi, sans salon commun ; salon d'amis : on revient ensemble dans le salon
+  if (NET.mmGame) { netLeave(); enterLobby(); return; }
+  enterLobby(); if (!salonLive()) show('online', true); netStatus('L\'hôte prépare la suite…');
 }
 async function guestStart(o) {
   const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
+  if (o.g && o.g === NET.gid) { netAck(); return; } // même partie renvoyée par l'hôte : déjà prise en compte
+  NET.gid = o.g || ''; NET.rk = -1; NET.resRk = -1; NET.pendingRound = null; NET.snap = null; netAck();
   NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null; show('mm', false);
   show('online', false); show('lobby', false); show('result', false); show('intro', false); show('loading', true);
   let done = 0; $('loadBar').style.width = '0%';
@@ -3850,10 +3886,12 @@ async function guestStart(o) {
   if (o.nms) runners.forEach((r, i) => { if (o.nms[i]) r.name = String(o.nms[i]).slice(0, 18); });
   nameTags();
   NET.busy = false;
-  if (NET.pendingRound) { const r = NET.pendingRound; NET.pendingRound = null; guestRound(r); }
+  if (NET.pendingRound) { const r = NET.pendingRound; NET.pendingRound = null; if (!r.g || r.g === NET.gid) guestRound(r); }
 }
 function guestRound(o) {
+  if (o.rk != null && o.rk === NET.rk) { netAck(); return; } // manche déjà construite (renvoi de l'hôte)
   if (NET.busy || !runners.length) { NET.pendingRound = o; return; }
+  if (o.rk != null) NET.rk = o.rk;
   mapKey = o.key; MAP = MAPS[o.key]; roundIdx = o.ri; target = o.tg; tour = o.tour;
   applyMode(o.key, !!o.fin);
   buildMap(MAP);
@@ -3862,8 +3900,36 @@ function guestRound(o) {
   qual = []; winner = null; clock = MAP.time; NET.snap = null;
   for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
   NET.snapNew = false; NET.sendT = 0;
-  introUI(field.length);
+  introUI(field.length); netAck();
 }
+// un joueur quitte la partie : son perso continue en bot ; s'il quitte aussi le salon, on le retire
+function dropPeer(P, gone) {
+  const r = runners.find(x => x.peer === P);
+  if (r && NET.inGame) { r.remote = false; r.peer = null; r.bot = true; r.skill = 0.86; r.react = 0.6; r.miss = false; r.miss2 = false; }
+  P.inG = false; P.rst = null;
+  if (gone) { NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
+}
+function netAck() { if (NET.role === 'guest') netSend({ t: 'ack', id: NET.id, g: NET.gid, rk: NET.rk, rs: NET.resRk, rd: NET.ready ? 1 : 0 }); }
+// toutes les secondes : l'hôte renvoie ce qui n'a pas été reçu (relais publics = messages perdus), chacun vérifie que les autres sont toujours là
+function netTick() {
+  const now = Date.now(), susp = NET.tickAt && now - NET.tickAt > 4000; NET.tickAt = now;
+  if (susp) { NET.hostHeard = now; NET.peers.forEach(p => { p.heard = now; }); } // le téléphone était en veille : on ne juge personne
+  if (!NET.client || !NET.client.connected) return;
+  if (NET.role === 'host') {
+    netSend(NET.inGame || !NET.lob ? { t: 'hb', g: NET.inGame ? NET.gid : '' } : { t: 'hb', g: '', l: NET.lob }); // hors partie : la liste du salon est renvoyée en continu
+    if (NET.inGame && NET.gid) {
+      const ing = NET.peers.filter(p => p.inG);
+      if (NET.lastStart && ing.some(p => p.ag !== NET.gid)) netSend(NET.lastStart);
+      if (NET.lastRound && ing.some(p => p.ar !== NET.rk)) netSend(NET.lastRound);
+      if (NET.lastRes && state === 'result' && ing.some(p => p.ars !== NET.lastRes.rk)) netSend(NET.lastRes);
+    }
+    for (const P of NET.peers.slice()) if (now - (P.heard || now) > (P.inG ? 15000 : 25000)) { netSend({ t: 'kick', to: P.id }); toast(P.name + ' a quitté'); dropPeer(P, true); }
+  } else if (NET.role === 'guest') {
+    if (NET.joined) netAck();
+    if (NET.joined && now - NET.hostHeard > 20000) { const ing = NET.inGame || state !== 'lobby'; toast('L\'hôte ne répond plus'); netLeave(); if (ing) enterLobby(); }
+  }
+}
+setInterval(netTick, 1000);
 function remoteInput() {
   const o = NET.rin, s = NET.seen;
   const inp = { x: +o.x || 0, z: +o.z || 0, jump: o.j !== s.j, dive: o.d !== s.d, punch: o.p !== s.p };
@@ -3875,7 +3941,7 @@ function hostSend(dt) {
   if (!NET.client || !runners.length || state === 'result') return;
   NET.sendT -= dt; if (NET.sendT > 0) return; NET.sendT = 1 / 20;
   const R = v => Math.round(v * 100) / 100;
-  const o = { t: 's', tm: R(time), st: state, ck: R(clock), q: qual.map(r => runners.indexOf(r)) };
+  const o = { t: 's', g: NET.gid, rk: NET.rk, tm: R(time), st: state, ck: R(clock), q: qual.map(r => runners.indexOf(r)) };
   o.r = field.map(r => [runners.indexOf(r), R(r.pos.x), R(r.pos.y), R(r.pos.z), R(r.yaw), (r.stun > 0 ? 1 : 0) | (r.dive > 0 ? 2 : 0) | (r.punch > 0 ? 4 : 0) | (r.out ? 8 : 0) | (r.done ? 16 : 0) | (r.grounded ? 32 : 0), R(Math.hypot(r.vel.x, r.vel.z)), R(Math.max(0, r.pcd))]);
   o.b = balls.map(b => [R(b.m.position.x), R(b.m.position.y), R(b.m.position.z)]);
   if (hexes.length) o.hx = hexes.map(p => p.alive ? (p.t >= 0 ? 1 : 0) : 2).join('');
@@ -3913,7 +3979,7 @@ function guestLocal(dt) {
     NET.sendT -= dt;
     if (NET.sendT <= 0) {
       NET.sendT = 1 / 20; const R = v => Math.round(v * 100) / 100;
-      netSend({ t: 'me', x: R(me.pos.x), y: R(me.pos.y), z: R(me.pos.z), vx: R(me.vel.x), vy: R(me.vel.y), vz: R(me.vel.z), yw: R(me.yaw), f: (me.grounded ? 1 : 0) | (me.dive > 0 ? 2 : 0) | (me.stun > 0 ? 4 : 0), c: me.cpi, p: NET.out.p });
+      netSend({ t: 'me', x: R(me.pos.x), y: R(me.pos.y), z: R(me.pos.z), vx: R(me.vel.x), vy: R(me.vel.y), vz: R(me.vel.z), yw: R(me.yaw), f: (me.grounded ? 1 : 0) | (me.dive > 0 ? 2 : 0) | (me.stun > 0 ? 4 : 0), c: me.cpi, p: NET.out.p, id: NET.id, g: NET.gid, rk: NET.rk });
     }
   }
 }
@@ -4228,5 +4294,5 @@ window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangle
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
 }
