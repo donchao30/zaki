@@ -2374,7 +2374,7 @@ function playerInputRaw() {
 /* ---------- Écrans ---------- */
 const show = (id, on) => { if (UI.PAGES[id]) { if (on) openPage(id); else if (UI.cur === id) UI.open(null); return; } $(id).classList.toggle('hide', !on); };
 const toastEl = $('toast'), countEl = $('count'); let toastT = 0;
-function toast(s) { toastEl.textContent = s; toastEl.style.opacity = 1; toastT = /Doublon/.test(s) ? 3.2 : 2; }
+function toast(s) { if (/Doublon/.test(s)) { toastEl.textContent = ''; s.split('💎').forEach((t, i) => { if (i) { const im = document.createElement('img'); im.src = 'img/shop/gem.png'; im.alt = ''; im.className = 'tgem'; toastEl.appendChild(im); } toastEl.appendChild(document.createTextNode(t)); }); } else toastEl.textContent = s; toastEl.style.opacity = 1; toastT = /Doublon/.test(s) ? 3.2 : 2; }
 let xp = store.get('xp', 0), crowns = store.get('crowns', 0), pname = store.get('name', 'Zak');
 const thumb = i => 'thumbs/' + CHARS[i][1] + '.png';
 const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2a6fe0'], 'Épique': ['#c27cff', '#7b3fe4'], 'Légendaire': ['#ffb347', '#ff7a1a'], 'Premium': ['#ffe066', '#e0a800'], 'Noël': ['#ff6b6b', '#c81d25'], 'Inhabituel': ['#7be07f', '#2fae3a'] }[c] || ['#ccc', '#999']);
@@ -2659,7 +2659,7 @@ function pwCard(i, prem) {
   const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
   const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '') + (prem && i === PW_N - 1 ? ' star' : '');
   const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '', dup = skin && !got && hasChar(v);
-  const em = dup ? '<em class="rar rdup">Doublon → 10 💎</em>' : skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
+  const em = dup ? '<em class="rar rdup">Doublon → 10 <img class="tgem" src="img/shop/gem.png" alt=""></em>' : skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
   const amt = (k === 'gems' || k === 'coins') ? '<b class="sham">' + rwText(k, v) + '</b>' : ('<b>' + rwText(k, v) + '</b>' + em);
   const art = pwArt(k, v); c.innerHTML = (art ? '<img class="shart' + (skin ? ' skin' : '') + '" alt="" src="' + art + '">' : '<i class="pwemo">' + rwIcon(k, v) + '</i>') + amt + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
   c.addEventListener('click', () => {
@@ -4282,7 +4282,7 @@ function closeLogin() { const w = $('loginWin'); if (w) w.remove(); }
 function loginWindow(first) {
   closeLogin();
   const w = document.createElement('div'); w.id = 'loginWin'; w.className = 'loginwin';
-  w.innerHTML = '<div class="lgbox"><div class="lggift">+50 💎 offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
+  w.innerHTML = '<div class="lgbox"><div class="lggift">+50 <img class="tgem" src="img/shop/gem.png" alt=""> offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
     + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>Continuer avec Google</span></button>'
     + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>Continuer avec Facebook</span></button>'
     + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>';
@@ -4297,7 +4297,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && CLO
 if (cloudOn()) {
   cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
-window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+window.__zaki = { toast, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {
