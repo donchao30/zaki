@@ -2391,6 +2391,7 @@ function refreshLobby() {
   const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+30 pièces';
 }
 let lobbyLook = null, podium = null, showLooks = [];
+const LOB = { yaw: 0, v: 0, drag: false, t: 0, k: () => 0.0125 * Math.min(1.6, 900 / Math.max(500, window.innerWidth || 900)) }; // rotation du skin de l'accueil : angle ajouté, vitesse (rad/s), doigt posé
 const BUILD_VER = '20261129';
 const LOBBY_POS = [657, 548, 300];
 const PARTY_POS = [[657, 548, 260], [480, 565, 220], [830, 565, 220], [340, 575, 200], [970, 575, 200], [560, 500, 190], [750, 500, 190], [420, 500, 180]];
@@ -2441,7 +2442,7 @@ function renderSalon() {
     row.appendChild(st); list.appendChild(row);
   });
   const canPlay = isHost && NET.peers.length > 0 && NET.peers.every(p => p.ready);
-  $('saPlay').classList.toggle('hide', !isHost); $('saPlay').disabled = !canPlay;
+  $('saPlay').classList.toggle('hide', !isHost); $('saPlay').disabled = !canPlay; $('saPlay').textContent = canPlay ? 'JOUER' : 'EN ATTENTE…';
   $('saReady').classList.toggle('hide', isHost); $('saWait').classList.toggle('hide', isHost);
   if (isHost) {
     $('saStatus').textContent = !NET.peers.length ? 'En attente de tes amis…' : canPlay ? 'Tout le monde est prêt !' : 'En attente que tous soient prêts…';
@@ -2554,8 +2555,12 @@ function placeShow() {
     const [sx, sy, sc] = UI.toScreen(UI.cur, a[0], a[1]);
     o.look.position.set((sx - W / 2) * k, -(sy - H / 2) * k, 0);
     o.look.scale.setScalar(a[2] * sc * k / 1.35);
-    o.spin += 0.016;
-    o.look.rotation.set(0, vic ? Math.sin(o.spin * 1.5) * 0.35 : (window.__norot ? 0 : o.spin * 0.8), 0);
+    const lob = UI.cur === 'lobby' && !vic && o.k === 0;
+    if (lob) {
+      const now = performance.now(), dtl = Math.min(0.05, Math.max(0, (now - (LOB.t || now)) / 1000)); LOB.t = now;
+      if (!LOB.drag) { LOB.yaw += LOB.v * dtl; LOB.v *= Math.exp(-1.7 * dtl); if (Math.abs(LOB.v) < 0.02) LOB.v = 0; o.spin += 0.016; } // lâché : il ralentit doucement puis reprend son tour tranquille
+    } else o.spin += 0.016;
+    o.look.rotation.set(0, vic ? Math.sin(o.spin * 1.5) * 0.35 : (window.__norot ? 0 : o.spin * 0.8) + (lob ? LOB.yaw : 0), 0);
     if (vic) o.look.position.y += Math.abs(Math.sin(time * 5 + o.k)) * a[2] * sc * k * 0.06;
     animLook(o.look, time * (vic ? 9 : 3), vic ? 0.6 : 0.25);
   }
@@ -2573,7 +2578,7 @@ function dailyStreakNext() { return daily.last === dayNum() - 1 ? daily.streak %
 function giveReward(kind, v) {
   if (kind === 'coins') { coins += v; store.set('coins', coins); return '+' + v + ' pièces'; }
   if (kind === 'gems') { gems += v; store.set('gems', gems); return '+' + v + ' gemmes'; }
-  if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + v; }
+  if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + ((EMOTES.find(e => e.id === v) || {}).n || v) + ' !'; }
   if (kind === 'trail') { if (!owned.includes('t_' + v)) { owned.push('t_' + v); store.set('owned', owned); } return 'Traînée ' + (TRAILS.find(t => t.id === v) || {}).n + ' !'; }
   if (kind === 'char') { if (!hasChar(v)) { owned.push('c_' + v); store.set('owned', owned); } return 'Skin ' + CHARS[v][0] + ' !'; }
   return '';
@@ -2631,32 +2636,24 @@ function openQuests() {
     prow(b, 'Nouvelles quêtes', pval('demain'));
   });
 }
-// Passe de la semaine : 10 paliers gratuits + 10 Premium (Premium débloqué avec des gemmes gagnées en jouant)
-const PW_STEP = 25, PW_PREM_EUR = '4,99';
+// Passe de la semaine : 25 paliers gratuits + 25 Premium (le Premium n'a qu'UN skin par semaine : le grand skin vedette, au palier 25)
+const PW_N = 25, PW_STEP = 30, PW_PREM_EUR = '4,99'; // 25 x 30 = 750 XP : environ 1 tournoi + les quêtes du jour, chaque jour
 const PW_FEAT = 17; // DiamantZaki, Mythique
-const PW_FREE = [['coins', 50], ['gems', 5], ['char', 22], ['coins', 80], ['gems', 10], ['gems', 8], ['coins', 150], ['gems', 12], ['coins', 200], ['char', 3]]; // gratuit : 2 skins (LutinZaki, DinoZaki Rare)
-const PW_PREMR = [['gems', 20], ['trail', 'or'], ['coins', 300], ['emote', 'feu'], ['gems', 50], ['char', 10], ['coins', 500], ['gems', 100], ['gems', 200], ['char', 17]]; // comme Stumble : 2 skins max, 1 emote spéciale, le reste en gemmes/pièces/traînée
+const PW_FREE = [['coins', 40], ['gems', 5], ['emote', 'Rire'], ['coins', 50], ['gems', 8], ['coins', 60], ['emote', 'Lunettes'], ['gems', 10], ['coins', 70],
+  ['char', 22], ['coins', 80], ['gems', 12], ['trail', 'etoiles'], ['coins', 90], ['emote', 'Cœur'], ['gems', 15], ['coins', 100], ['coins', 120],
+  ['gems', 20], ['char', 3], ['coins', 140], ['gems', 25], ['coins', 160], ['trail', 'neige'], ['gems', 50]]; // gratuit : gemmes, pièces, 3 emotes, 2 traînées, 2 skins Rares (Lutin, Dino)
+const PW_PREMR = [['gems', 20], ['trail', 'or'], ['coins', 150], ['emote', 'feu'], ['gems', 25], ['coins', 200], ['emote', 'couronne'], ['gems', 30], ['trail', 'arc'],
+  ['coins', 250], ['emote', 'fantome'], ['gems', 40], ['coins', 300], ['emote', 'gg'], ['trail', 'feu'], ['gems', 50], ['coins', 350], ['emote', 'dodo'],
+  ['gems', 60], ['coins', 400], ['trail', 'coeurs'], ['gems', 80], ['coins', 500], ['gems', 100], ['char', 17]]; // comme Stumble : gemmes, pièces, emotes, traînées ; un seul skin : DiamantZaki au palier 25
 let pw = store.get('pw', null);
 function passW() { const wk = weekId(); if (!pw || pw.wk !== wk) { pw = { wk, xp: 0, got: [], gotP: [], prem: false }; store.set('pw', pw); } return pw; }
-function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); if (Math.floor(p.xp / PW_STEP) > before && Math.floor(p.xp / PW_STEP) <= 10) toast('Palier ' + Math.min(10, Math.floor(p.xp / PW_STEP)) + ' du Passe atteint !'); }
-const pwLvl = () => Math.min(10, Math.floor(passW().xp / PW_STEP));
+function passAdd(v) { const p = passW(); const before = Math.floor(p.xp / PW_STEP); p.xp += v; store.set('pw', p); const now = Math.min(PW_N, Math.floor(p.xp / PW_STEP)); if (now > Math.min(PW_N, before)) toast('Palier ' + now + ' du Passe atteint !'); }
+const pwLvl = () => Math.min(PW_N, Math.floor(passW().xp / PW_STEP));
 const passReady = () => { const p = passW(), l = pwLvl(); let n = 0; for (let i = 0; i < l; i++) { if (!p.got.includes(i)) n++; if (p.prem && !p.gotP.includes(i)) n++; } return n; };
-function pwCell(i, prem) {
-  const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
-  const c = document.createElement('button'); c.className = 'pwc' + (got ? ' got' : open ? ' get' : ' lock') + (i === 9 ? ' last' : '');
-  c.innerHTML = '<i>' + rwIcon(k, v) + '</i><b>' + rwText(k, v) + '</b>' + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
-  c.addEventListener('click', () => {
-    if (got) { toast('Déjà récupéré'); return; }
-    if (prem && !p.prem) { toast('Débloque le Premium avec le bouton ACTIVER'); sfx('tap'); return; }
-    if (l <= i) { toast('Palier ' + (i + 1) + ' : encore ' + ((i + 1) * PW_STEP - p.xp) + ' XP'); sfx('tap'); return; }
-    (prem ? p.gotP : p.got).push(i); store.set('pw', p); toast(giveReward(k, v)); sfx('win'); buzz(40); refreshLobby(); renderPass();
-  });
-  return c;
-}
 function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'char' ? thumb(v) : k === 'trail' ? 'img/skins/tr_' + v + '.webp' : null; }
 function pwCard(i, prem) {
   const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
-  const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '');
+  const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '') + (prem && i === PW_N - 1 ? ' star' : '');
   const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '';
   const em = skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
   const amt = (k === 'gems' || k === 'coins') ? '<b class="sham">' + rwText(k, v) + '</b>' : ('<b>' + rwText(k, v) + '</b>' + em);
@@ -2669,10 +2666,11 @@ function pwCard(i, prem) {
   });
   return c;
 }
+let pwScrollInit = false;
 function renderPass() {
   const p = passW(), l = pwLvl();
   const days = 7 - ((dayNum() + 3) % 7) || 7; if ($('passDays')) $('passDays').textContent = 'J-' + days;
-  if ($('passXp')) $('passXp').textContent = l >= 10 ? 'Max' : (p.xp % PW_STEP) + ' / ' + PW_STEP;
+  if ($('passXp')) $('passXp').textContent = l >= PW_N ? 'Max' : (p.xp % PW_STEP) + ' / ' + PW_STEP;
   if ($('passCoins')) $('passCoins').textContent = coins.toLocaleString('fr-FR');
   if ($('passGems')) $('passGems').textContent = gems;
   const L = $('pwLeft'); if (L) {
@@ -2685,7 +2683,7 @@ function renderPass() {
     bt.addEventListener('click', () => { if (p.prem) return; sfx('tap'); Billing.buy('pass_premium'); });
     L.append(feat, bt);
   }
-  const el = $('pwWrap'); el.textContent = '';
+  const el = $('pwWrap'), keepX = el.scrollLeft; el.textContent = '';
   const track = document.createElement('div'); track.className = 'ptrack';
   const prem = document.createElement('div'); prem.className = 'prowline prem';
   const nodes = document.createElement('div'); nodes.className = 'pnodes';
@@ -2696,12 +2694,15 @@ function renderPass() {
   const labF = document.createElement('div'); labF.className = 'pwlab free'; labF.textContent = 'GRATUIT'; free.appendChild(labF);
   const sp = document.createElement('div'); sp.className = 'pnode sp'; nodes.appendChild(sp);
   const sp2 = document.createElement('div'); sp2.className = 'pticket sp'; free.appendChild(sp2);
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < PW_N; i++) {
     prem.appendChild(pwCard(i, true));
-    const n = document.createElement('div'); n.className = 'pnode' + (l > i ? ' done' : l === i ? ' now' : ''); n.innerHTML = '<i>' + (i + 1) + '</i>'; nodes.appendChild(n);
+    const n = document.createElement('div'); n.className = 'pnode' + (l > i ? ' done' : l === i ? ' now' : '') + (i === PW_N - 1 ? ' star' : ''); n.innerHTML = '<i>' + (i + 1) + '</i>'; nodes.appendChild(n);
     free.appendChild(pwCard(i, false));
   }
   track.append(prem, nodes, free); el.appendChild(track);
+  // on revient là où on était ; à l'ouverture, on se place sur le prochain palier à récupérer
+  if (pwScrollInit) el.scrollLeft = keepX;
+  else { pwScrollInit = true; let t = 0; while (t < PW_N && t < l && p.got.includes(t) && (!p.prem || p.gotP.includes(t))) t++; const cell = free.children[2 + Math.min(t, PW_N - 1)]; el.scrollLeft = cell && t > 2 ? Math.max(0, cell.offsetLeft - el.clientWidth * 0.25) : 0; }
 }
 
 function openPage(id) {
@@ -2718,7 +2719,7 @@ function openPage(id) {
   if (id === 'settings') syncSettings();
   if (id === 'ranked') renderRanked();
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
-  if (id === 'pass') { renderPass(); setShow([[PW_FEAT, 0]]); }
+  if (id === 'pass') { pwScrollInit = false; renderPass(); setShow([[PW_FEAT, 0]]); }
   if (id === 'shop') shopTab('gems');
 }
 function enterLobby() {
@@ -2881,6 +2882,29 @@ $('mapsNext').addEventListener('click', () => { mapSel = (mapSel + 1) % MAP_ORDE
 $('mapsRandom').addEventListener('click', () => { mapSel = (Math.random() * MAP_ORDER.length) | 0; sfx('tap'); UI.open(null); setShow([]); roulette(MAP_ORDER[mapSel], 0, () => { buildMaps(); playSel(); }, 'MAP AU HASARD'); });
 $('mapsPlay').addEventListener('click', playSel);
 const go = (id, page) => $(id).addEventListener('click', () => { sfx('tap'); openPage(page); });
+{ // glisser sur le skin de l'accueil : il tourne sur lui-même dans le sens du geste, plus vite si le geste est rapide, avec inertie
+  const z = $('lbPed'); let id = null, x0 = 0, lx = 0, lt = 0, dragged = false, hist = [];
+  z.addEventListener('pointerdown', e => {
+    if (id !== null || salonLive()) return; id = e.pointerId; x0 = lx = e.clientX; lt = performance.now(); dragged = false; hist = [[lt, e.clientX]];
+    try { z.setPointerCapture(e.pointerId); } catch (_) { }
+  });
+  z.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    if (!dragged && Math.abs(e.clientX - x0) < 8) return;
+    if (!dragged) { dragged = true; LOB.drag = true; LOB.v = 0; }
+    const t = performance.now(); LOB.yaw += (e.clientX - lx) * LOB.k(); lx = e.clientX;
+    hist.push([t, e.clientX]); while (hist.length > 2 && t - hist[0][0] > 90) hist.shift();
+  });
+  const end = e => {
+    if (e.pointerId !== id) return; id = null;
+    if (dragged) {
+      const t = performance.now(), a = hist[0], b = hist[hist.length - 1], dt = Math.max(0.016, (b[0] - a[0]) / 1000);
+      LOB.v = t - b[0] > 120 ? 0 : Math.max(-26, Math.min(26, (b[1] - a[1]) / dt * LOB.k())); LOB.drag = false;
+    }
+  };
+  z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
+  z.addEventListener('click', e => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); dragged = false; } }, true); // un glissement n'ouvre pas le Casier : seul un tap l'ouvre
+}
 go('bChars', 'chars'); go('lbPed', 'chars'); go('bMaps', 'maps'); go('lbShop', 'shop'); go('lbPass', 'pass'); go('lbGear', 'settings');
 $('bOnline').addEventListener('click', () => { if (!parent.online) { toast('Jeu en ligne bloqué par le contrôle parental'); sfx('tap'); return; } openPage('online'); });
 ['charsBack', 'mapsBack', 'shopBack', 'passBack', 'setClose'].forEach(id => go(id, 'lobby'));
@@ -2935,7 +2959,7 @@ $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
 $('tabSpecial').addEventListener('click', () => setTab('special'));
 $('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
-$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
+$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Paliers par semaine', pval(PW_N)); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
 
 $('bQuest').addEventListener('click', openQuests);
 $('bGift').addEventListener('click', openDaily);
@@ -4294,5 +4318,5 @@ window.__zaki = { stats() { return { calls: renderer.info.render.calls, triangle
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
 }

@@ -104,7 +104,7 @@ const UI = (() => {
   put('salon', 'div', 'sacount', [56, 126, 706, 188], 'saCount', 'Joueurs prêts 1/24');
   put('salon', 'div', 'salist', [46, 202, 724, 706], 'saList');
   const codeCard = put('salon', 'div', 'sacodecard', [790, 108, 1318, 342], 'saCodeCard');
-  codeCard.innerHTML = '<span>CODE DU SALON</span><b id="saCode">----</b><button type="button" id="saCopy" aria-label="Copier le code du salon"><i aria-hidden="true">⧉</i> COPIER</button>';
+  codeCard.innerHTML = '<span>CODE DU SALON</span><b id="saCode">----</b><button type="button" id="saCopy" aria-label="Copier le code du salon"><svg class="saico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5" fill="#fff" stroke="#10529e" stroke-width="1.6"/><path d="M16 5.5V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span>COPIER</span></button>';
   const action = put('salon', 'div', 'saaction', [790, 366, 1318, 724], 'saAction');
   action.innerHTML = '<em>JEU NORMAL · TOURNOI</em><strong id="saStatus">En attente de tes amis…</strong><button type="button" id="saPlay" class="saplay">JOUER</button><button type="button" id="saReady" class="saready hide">JE SUIS PRÊT</button><span id="saWait" class="sawait hide">En attente de l’hôte…</span><small id="saHint">Partage le code pour faire venir tes amis.</small>';
   // ---------- Classé (ligues de la saison)
@@ -166,7 +166,7 @@ const UI = (() => {
   put('victory', 'button', 'hs', [545, 610, 1000, 730], 'vNext').setAttribute('aria-label', 'Continuer');
 
   // Ancres 3D (pieds du perso, hauteur en px de l'image)
-  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[360, 500, 340]], pass: [[168, 430, 250]], profile: [[330, 470, 340]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
+  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[360, 500, 340]], pass: [[158, 556, 300]], profile: [[330, 470, 340]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
   const bg = document.getElementById('bg'), bgImg = document.getElementById('bgImg'), bgFill = bg.querySelector('.bgfill');
   let cur = null;
   function open(id) {
