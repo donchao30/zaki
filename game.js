@@ -2046,16 +2046,34 @@ function attachLook(r) {
   if (!looks[r.ci]) looks[r.ci] = l;
   r.look = l; r.inner.add(l); l.position.set(0, 0, 0); l.rotation.set(0, 0, 0);
 }
+function platCovers(p, x, z) { // (x, z) est sur le sol de cette plateforme (rond, rectangle, ou plaque découpée)
+  if (p.hex) { const dx = x - p.cx, dz = z - p.cz; if (dx * dx + dz * dz > p.rad * p.rad) return false; }
+  else if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) return false;
+  if (p.mask) { const m = p.mask, i = Math.min(m.nx - 1, ((x - p.x0) / 0.5) | 0), j = Math.min(m.nz - 1, ((z - p.z0) / 0.5) | 0); if (!m.b[j * m.nx + i]) return false; } // pas de sol visible ici : on tombe
+  return true;
+}
 function groundAt(x, z, y) {
   let best = null;
   for (const p of plats) {
-    if (!p.alive || p.top > y + 0.35) continue;
-    if (p.hex) { const dx = x - p.cx, dz = z - p.cz; if (dx * dx + dz * dz > p.rad * p.rad) continue; }
-    else if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue;
-    if (p.mask) { const m = p.mask, i = Math.min(m.nx - 1, ((x - p.x0) / 0.5) | 0), j = Math.min(m.nz - 1, ((z - p.z0) / 0.5) | 0); if (!m.b[j * m.nx + i]) continue; } // pas de sol visible ici : on tombe
-    if (!best || p.top > best.top) best = p;
+    if (!p.alive || p.top > y + 0.35 || (best && p.top <= best.top)) continue;
+    if (platCovers(p, x, z)) best = p;
   }
   return best;
+}
+// flanc des plateformes : en l'air et sous le bord d'un sol, on ne le traverse pas (on longe le bord en tombant)
+function sideBlock(r, x0, y0, z0) {
+  let hit = false;
+  const lo = Math.min(y0, r.pos.y), hi = Math.max(y0, r.pos.y);
+  for (const p of plats) {
+    if (!p.alive || p.mov || p.vert || p.kind === 'pad' || hi < p.top - 0.95 || lo > p.top - 0.37) continue;
+    const x1 = r.pos.x, z1 = r.pos.z;
+    if (!platCovers(p, x1, z1) || platCovers(p, x0, z0)) continue;
+    const ex = platCovers(p, x1, z0), ez = platCovers(p, x0, z1);
+    if (ex || !ez) { r.pos.x = x0; r.vel.x = 0; }
+    if (ez || !ex) { r.pos.z = z0; r.vel.z = 0; }
+    hit = true;
+  }
+  return hit;
 }
 function barHit(s, x, z) {
   const dx = Math.cos(s.a), dz = -Math.sin(s.a), pz = z - s.z, px = x - (s.cx || 0);
@@ -2064,8 +2082,13 @@ function barHit(s, x, z) {
 }
 function respawn(r) {
   const c = cps[Math.min(r.cpi, cps.length - 1)] || { z: 0, x0: -2, x1: 2, y: 0 };
-  const x = c.xs ? c.xs[(Math.random() * c.xs.length) | 0] : c.x0 + Math.random() * (c.x1 - c.x0);
-  r.fallT = null; r.pos.set(x, c.y + 2.5, c.z + 1.2); r.vel.set(0, 0, 0); r.stun = 0; r.dive = 0; r.slam = false; r.taps = 0; r.inv = 1; r.yaw = 0; r.gp = null;
+  let x = c.xs ? c.xs[(Math.random() * c.xs.length) | 0] : c.x0 + Math.random() * (c.x1 - c.x0), z = c.z + 1.2;
+  const solid = (a, b) => { const gr = groundAt(a, b, (c.y || 0) + 2.5); return !!gr && Math.abs(gr.top - (c.y || 0)) < 1.5; };
+  if (!solid(x, z)) { // pas de sol sous le point de réapparition (plateforme mobile partie, bord) : on recule jusqu'au sol le plus proche
+    const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1];
+    search: for (const dz of [1.2, 0.2, -0.8, -1.8, -3, -4.5]) for (const xx of [x].concat(xs)) if (solid(xx, c.z + dz)) { x = xx; z = c.z + dz; break search; }
+  }
+  r.fallT = null; r.pos.set(x, c.y + 2.5, z); r.vel.set(0, 0, 0); r.stun = 0; r.dive = 0; r.slam = false; r.taps = 0; r.inv = 1; r.yaw = 0; r.gp = null;
 }
 const PUNCH_PRICE = 1000;
 // coups spéciaux : un seul équipé à la fois (bouton de course), achetés dans le Casier
@@ -2239,6 +2262,23 @@ function blockHit(b, r) {
   b.hitT = 0.45;
   if (r === me) { buzz(35); sfx('punch'); }
 }
+// atterrissage balayé : on suit le trajet parcouru pendant l'image (frame longue, chute rapide, plongeon, tacle) pour ne jamais traverser un sol
+function sweepGround(r, x0, y0, z0) {
+  if (r.vel.y > 0) return null;
+  const x1 = r.pos.x, y1 = r.pos.y, z1 = r.pos.z;
+  const n = Math.min(12, Math.max(1, Math.ceil(Math.max(Math.hypot(x1 - x0, z1 - z0) / 0.2, (y0 - y1) / 0.25)))); // un pas normal (60 ou 30 images/s) reste à 1 : même comportement qu'avant
+  let py = y0;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n, y = y0 + (y1 - y0) * f, x = i === n ? x1 : x0 + (x1 - x0) * f, z = i === n ? z1 : z0 + (z1 - z0) * f;
+    const g = groundAt(x, z, py); // les sols qui étaient sous les pieds au pas précédent
+    if (g && y <= g.top + 0.02) {
+      if (i < n && groundAt(x1, z1, g.top) !== g) r.pos.set(x, g.top, z); else r.pos.y = g.top; // si l'arrivée est encore sur ce sol on garde l'avance, sinon on s'arrête au bord
+      return g;
+    }
+    py = y;
+  }
+  return null;
+}
 function step(r, inp, dt) {
   if (r.out) return;
   if (inp.punch) doPunch(r);
@@ -2256,10 +2296,12 @@ function step(r, inp, dt) {
   }
   if (inp.slam && !r.grounded && r.stun <= 0) { r.vel.x *= 0.12; r.vel.z *= 0.12; r.vel.y = -26; r.dive = 0.5; r.slam = true; }
   r.vel.y -= 24 * dt;
+  const sx = r.pos.x, sy = r.pos.y, sz = r.pos.z;
   r.pos.addScaledVector(r.vel, dt);
-  const g = groundAt(r.pos.x, r.pos.z, r.pos.y);
-  if (g && r.vel.y <= 0 && r.pos.y <= g.top + 0.02 && r.pos.y >= g.top - 0.8) {
-    r.pos.y = g.top; r.gp = g;
+  let g = sweepGround(r, sx, sy, sz);
+  if (!g && sideBlock(r, sx, sy, sz)) g = sweepGround(r, sx, sy, sz); // repoussé par un flanc : on revérifie l'atterrissage à la nouvelle position
+  if (g) {
+    r.gp = g;
     if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; } // rebond = comme un saut : un appui en l'air lance le plongeon
     else { r.vel.y = 0; r.grounded = true; }
     if (g.hex && !g.disc && g.t < 0) g.t = 2.5;
@@ -4301,7 +4343,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && CLO
 if (cloudOn()) {
   cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
-window.__zaki = { toast, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+window.__zaki = { toast, step, groundAt, respawn, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {
