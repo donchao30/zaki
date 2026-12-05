@@ -2374,7 +2374,7 @@ function playerInputRaw() {
 /* ---------- Écrans ---------- */
 const show = (id, on) => { if (UI.PAGES[id]) { if (on) openPage(id); else if (UI.cur === id) UI.open(null); return; } $(id).classList.toggle('hide', !on); };
 const toastEl = $('toast'), countEl = $('count'); let toastT = 0;
-function toast(s) { toastEl.textContent = s; toastEl.style.opacity = 1; toastT = 2; }
+function toast(s) { toastEl.textContent = s; toastEl.style.opacity = 1; toastT = /Doublon/.test(s) ? 3.2 : 2; }
 let xp = store.get('xp', 0), crowns = store.get('crowns', 0), pname = store.get('name', 'Zak');
 const thumb = i => 'thumbs/' + CHARS[i][1] + '.png';
 const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2a6fe0'], 'Épique': ['#c27cff', '#7b3fe4'], 'Légendaire': ['#ffb347', '#ff7a1a'], 'Premium': ['#ffe066', '#e0a800'], 'Noël': ['#ff6b6b', '#c81d25'], 'Inhabituel': ['#7be07f', '#2fae3a'] }[c] || ['#ccc', '#999']);
@@ -2580,7 +2580,11 @@ function giveReward(kind, v) {
   if (kind === 'gems') { gems += v; store.set('gems', gems); return '+' + v + ' gemmes'; }
   if (kind === 'emote') { if (!emotes.includes(v)) { emotes.push(v); store.set('emotes', emotes); } return 'Emote ' + ((EMOTES.find(e => e.id === v) || {}).n || v) + ' !'; }
   if (kind === 'trail') { if (!owned.includes('t_' + v)) { owned.push('t_' + v); store.set('owned', owned); } return 'Traînée ' + (TRAILS.find(t => t.id === v) || {}).n + ' !'; }
-  if (kind === 'char') { if (!hasChar(v)) { owned.push('c_' + v); store.set('owned', owned); } return 'Skin ' + CHARS[v][0] + ' !'; }
+  if (kind === 'char') {
+    // déjà possédé (Passe, cadeau, coffre, etc.) : échangé une seule fois, au moment de la réclamation
+    if (hasChar(v)) { gems += 10; store.set('gems', gems); return 'Doublon ! +10 💎'; }
+    owned.push('c_' + v); store.set('owned', owned); return 'Skin ' + CHARS[v][0] + ' !';
+  }
   return '';
 }
 const rwIcon = (k, v) => k === 'coins' ? '<img class="rwcur" src="img/shop/coins.png" alt="">' : k === 'gems' ? '<img class="rwcur" src="img/shop/gem.png" alt="">' : k === 'emote' ? ((EMOTES.find(e => e.id === v) || {}).e || '😄') : k === 'trail' ? ((TRAILS.find(t => t.id === v) || {}).e || '✨') : k === 'char' ? '🧸' : '🎁';
@@ -2654,8 +2658,8 @@ function pwArt(k, v) { return k === 'coins' ? 'img/shop/coins.png' : k === 'gems
 function pwCard(i, prem) {
   const p = passW(), l = pwLvl(), [k, v] = (prem ? PW_PREMR : PW_FREE)[i], got = (prem ? p.gotP : p.got).includes(i), open = l > i && (!prem || p.prem);
   const c = document.createElement('button'); c.className = 'pwc2 ' + (prem ? 'prem' : 'free') + (got ? ' got' : open ? ' get' : ' lock') + (!prem && l === i ? ' now' : '') + (prem && i === PW_N - 1 ? ' star' : '');
-  const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '';
-  const em = skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
+  const skin = k === 'char', rar = skin ? CHAR_RAR[CHARS[v][3]] : '', dup = skin && !got && hasChar(v);
+  const em = dup ? '<em class="rar rdup">Doublon → 10 💎</em>' : skin ? ('<em class="rar r' + rar + '">' + RAR6[rar][0] + '</em>') : k === 'emote' ? '<em class="rar rL">Emote spéciale</em>' : k === 'trail' ? '<em class="rar rE">Traînée</em>' : '';
   const amt = (k === 'gems' || k === 'coins') ? '<b class="sham">' + rwText(k, v) + '</b>' : ('<b>' + rwText(k, v) + '</b>' + em);
   const art = pwArt(k, v); c.innerHTML = (art ? '<img class="shart' + (skin ? ' skin' : '') + '" alt="" src="' + art + '">' : '<i class="pwemo">' + rwIcon(k, v) + '</i>') + amt + '<u>' + (got ? '✓' : open ? '!' : '🔒') + '</u>';
   c.addEventListener('click', () => {
@@ -2848,7 +2852,7 @@ function buildGrid() {
   $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER · ' + charCost(chPick) : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
   $('charsOk').classList.toggle('on', eq);
 }
-const MAP_ORDER = ['toboggan', 'pirate', 'arcenciel', 'marteaux', 'jungle', 'hexa', 'nuit', 'bonbon', 'atelier', 'volcan', 'couronne'];
+const MAP_ORDER = ['toboggan', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
 const mapAt = i => MAP_ORDER[((i % MAP_ORDER.length) + MAP_ORDER.length) % MAP_ORDER.length]; // index toujours dans la liste, quel que soit le nombre de maps
 function buildMaps() {
@@ -2940,7 +2944,7 @@ $('charsOk').addEventListener('click', () => {
   }
   if (!hasChar(chPick)) {
     const cost = charCost(chPick), ci = chPick;
-    const unlock = () => { owned.push('c_' + ci); store.set('owned', owned); toast(CHARS[ci][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); };
+    const unlock = () => { if (hasChar(ci)) { toast('Possédé'); buildGrid(); return; } owned.push('c_' + ci); store.set('owned', owned); toast(CHARS[ci][0] + ' débloqué !'); sfx('win'); refreshLobby(); buildGrid(); };
     const payCoins = () => { if (coins < cost) { toast('Il te manque ' + (cost - coins) + ' pièces'); sfx('tap'); return false; } coins -= cost; store.set('coins', coins); unlock(); return true; };
     if (CHARS[ci][3] === 'Premium') { // Mythique : en pièces ou en gemmes
       sfx('tap');
