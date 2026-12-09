@@ -227,6 +227,31 @@ function setSky(t, m, h, l) {
   ca.needsUpdate = true;
 }
 { const sky = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky); window.__sky = sky; }
+/* ---- fonds 2D cartoon par map (images Higgsfield) : ciel tout autour + décor sous la map ---- */
+const PANOS = { toboggan: 0xbfe6ec, marteaux: 0xd8e4f4, bonbon: 0xfdc1e0, nuit: 0x6a52b8, atelier: 0xc4dcea, volcan: 0xdc6e58, arcenciel: 0xfad9fa, pirate: 0xe3a85b, jungle: 0xc4d088, hexa: 0x9a64d8, couronne: 0xf7de76 };
+const PANO_URL = new RegExp('(?:^|/)(?:' + Object.keys(PANOS).join('|') + ')\\.glb$'); // clé de map -> couleur de brume (horizon de l'image)
+let PANO_ON = false;
+const skyPano = new T.Mesh(new T.SphereGeometry(320, 48, 24), new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide, fog: false, depthWrite: false }));
+skyPano.renderOrder = -1; skyPano.visible = false; scene.add(skyPano);
+skyPano.onBeforeRender = (r, sc, c) => { skyPano.position.copy(c.position); skyPano.updateMatrixWorld(); };
+const panoTex = {};
+function setPano(key) {
+  PANO_ON = PANOS[key] != null;
+  skyPano.visible = false; window.__sky.visible = true;
+  if (!PANO_ON) return;
+  const show = tx => { if (UKEY !== key) return; skyPano.material.map = tx; skyPano.material.needsUpdate = true; skyPano.visible = true; window.__sky.visible = false; };
+  if (panoTex[key]) return show(panoTex[key]);
+  new T.TextureLoader().load('img/fonds/' + key + '.jpg', tx => { tx.encoding = T.sRGBEncoding; panoTex[key] = tx; show(tx); });
+}
+// retire les mers/lacs/neige/lave posés sous la map (le fond 2D les remplace)
+function seaStrip(w, from) {
+  const flat = /^(PlaneGeometry|CircleGeometry|RingGeometry|PlaneBufferGeometry|CircleBufferGeometry|RingBufferGeometry)$/;
+  w.children.slice(from).forEach(o => {
+    if (!o.isMesh || o.position.y > 0) return;
+    const t = o.geometry && o.geometry.type || '';
+    if ((flat.test(t) && Math.abs(Math.abs(o.rotation.x) - Math.PI / 2) < 0.01) || (t === 'CylinderGeometry' && o.position.y < -1.5 && o.position.y > -4)) w.remove(o);
+  });
+}
 const cam = new T.PerspectiveCamera(60, 1, 0.3, 400); // near 0.3 : meilleure précision de profondeur sur mobile (anti-scintillement)
 const hemi = new T.HemisphereLight(0xfff0dc, 0xb05a8a, 0.62); scene.add(hemi);
 const sun = new T.DirectionalLight(0xffd9a8, 0.72); sun.position.set(14, 30, -12); scene.add(sun);
@@ -259,6 +284,7 @@ let UKEY = 'def';
 function applyUniverse(k) {
   const u = UNIV[k] || UNIV.def; UKEY = UNIV[k] ? k : 'def';
   setSky(...u.sky); clouds.visible = u.cl != null; if (u.cl != null) cloudMat.color.set(u.cl).convertSRGBToLinear(); scene.fog.color.set(u.fog).convertSRGBToLinear(); scene.fog.near = u.fn; scene.fog.far = u.ff;
+  setPano(UKEY); if (PANO_ON) { clouds.visible = false; scene.fog.color.set(PANOS[UKEY]).convertSRGBToLinear(); scene.fog.near = 120; scene.fog.far = 340; }
   hemi.color.set(u.hemi[0]); hemi.groundColor.set(u.hemi[1]); hemi.intensity = u.hemi[2];
   sun.color.set(u.sun[0]); sun.intensity = u.sun[1]; rim.color.set(u.rim[0]); rim.intensity = u.rim[1];
 }
@@ -996,7 +1022,7 @@ function xarch(th, z, top) {
 // ===== Fins de parcours : une fin DIFFÉRENTE par map =====
 const starOn = gr => ((time + gr * 2.5) % 5 + 5) % 5 < 3;
 const starLeft = gr => 3 - ((time + gr * 2.5) % 5 + 5) % 5;
-function water(z0, z1, y, c, op) { const m = new T.Mesh(new T.PlaneGeometry(36, z1 - z0), new T.MeshPhongMaterial({ color: c, transparent: true, opacity: op || 0.85, shininess: 120, specular: 0x886655 })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, (z0 + z1) / 2); world.add(m); return m; }
+function water(z0, z1, y, c, op) { if (PANO_ON && z1 - z0 > 40) { const g = new T.Group(); g.material = new T.MeshBasicMaterial(); return g; } const m = new T.Mesh(new T.PlaneGeometry(36, z1 - z0), new T.MeshPhongMaterial({ color: c, transparent: true, opacity: op || 0.85, shininess: 120, specular: 0x886655 })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, (z0 + z1) / 2); world.add(m); return m; }
 function stripes(x, y, z, h, r, c1, c2, n) { for (let k = 0; k < n; k++) { const s = new T.Mesh(new T.CylinderGeometry(r, r, h / n, 16), PM(k % 2 ? c2 : c1, 80)); s.position.set(x, y + h / n * (k + 0.5), z); world.add(s); } }
 function sandPlat(x0, x1, z0, z1, top) {
   const p = plat(x0, x1, z0, z1, top, 0xf3d38c, { rail: true }); if (p.mesh) p.mesh.visible = false;
@@ -1987,6 +2013,11 @@ function loadMapGlb(url, hide, floor) {
           const keepIsland = originalIslands && /^IS[LN]\d+_/.test(o.name);
           if (!o.isMesh || /^OBS_/.test(o.name) || (o.parent && /^OBS_/.test(o.parent.name)) || (PROP_HIDE.test(o.name) && !keepIsland) || (hide && hide.test(o.name))) return;
           if (floor && FLOOR_MARK.test(o.name)) return; // marquages au sol retirés
+          if (PANO_URL.test(url) && o.material && /^(water|water_pink|foam)$/.test((Array.isArray(o.material) ? o.material[0] : o.material).name || '')) { // mer sous la map : remplacée par la mer de nuages
+            const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3());
+            if (Math.max(sz.x, sz.z) > 30 && sz.y < 3) return; // grande nappe d'eau
+            if (/foam/.test(o.material.name || '') && sz.y < 1.2 && !/falls/i.test(o.name)) return; // écume au niveau de la mer
+          }
           let geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld);
           for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
           if (!geo.attributes.normal) geo.computeVertexNormals();
@@ -2012,7 +2043,7 @@ function loadMapGlb(url, hide, floor) {
 function buildMap(M) {
   const key = Object.keys(MAPS).find(k => MAPS[k] === M); BKEY = key;
   clearWorld(); applyUniverse(key); rollPrep(M.roll); M.ext = null; VIS = !M.glb; M.build(); VIS = true; cps.sort((a, b) => a.z - b.z);
-  if (UDECO[key]) UDECO[key](world);
+  if (UDECO[key]) { const n0 = world.children.length; UDECO[key](world); if (PANO_ON) seaStrip(world, n0); }
   if (M.glb) applyMask(key);
   if (!M.glb && MAP_PROPS[key]) MAP_PROPS[key](world);
   if (M.dglb) { // décor GLB supplémentaire : enrichit l'univers sans changer les collisions ni masques
