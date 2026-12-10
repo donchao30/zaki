@@ -1567,6 +1567,32 @@ function trailModel(id) {
   if (!(id in trailMdl)) { trailMdl[id] = null; loadProp(TRAIL_GLB[id]).then(p => { if (!p) return; const g = new T.Group(); p.position.y = -0.5; g.add(p); trailMdl[id] = g; }); }
   return trailMdl[id];
 }
+// Casier : aperçu du coup spécial choisi, joué en boucle par le skin (même s'il est verrouillé)
+const spPrev = { g: null, glove: null, peel: null, bub: null, t: 0, id: null };
+function showSpecialUpdate(dt) {
+  const o = UI.cur === 'chars' && tab === 'special' && spPick ? showLooks.find(q => q.k === 0) : null;
+  const P = spPrev;
+  if (!P.g) { P.g = new T.Group(); showScene.add(P.g); }
+  if (!o) { P.g.visible = false; P.id = null; return; }
+  if (P.id !== spPick.id) { P.id = spPick.id; P.t = 0; }
+  if (!P.glove && SPM.gant) { P.glove = SPM.gant.clone(); P.glove.scale.setScalar(0.6); P.glove.rotation.x = Math.PI / 2; P.g.add(P.glove); }
+  if (!P.peel && SPM.peau_banane) { P.peel = SPM.peau_banane.clone(); P.g.add(P.peel); }
+  if (!P.bub) { P.bub = spBubble(); P.bub.scale.set(0.5, 0.5, 1); P.g.add(P.bub); }
+  const L = o.look, id = spPick.id; L.rotation.order = id === 'tacle' ? 'YXZ' : 'XYZ'; // penché dans son propre axe
+  P.t = (P.t + Math.min(dt || 0, 0.05)) % 1.8; const t = P.t;
+  P.g.visible = true; P.g.position.copy(L.position); P.g.rotation.set(0, L.rotation.y, 0); P.g.scale.copy(L.scale);
+  if (P.glove) P.glove.visible = false; if (P.peel) P.peel.visible = false; P.bub.visible = false;
+  if (id === 'poing' && P.glove && t < 0.6) { P.glove.visible = true; P.glove.position.set(0.75, 0.75, Math.min(1, t / 0.1) * 0.45); }
+  else if (id === 'banane' && P.peel) {
+    const as = SPM.peau_banane.userData.aspect || 1; P.peel.visible = true;
+    if (t < 0.45) { P.peel.scale.setScalar(0.3 / as); P.peel.position.set(0.5, 0.55 + t, 0.1); P.peel.rotation.set(0, 0, t * 6); }
+    else if (t < 0.9) { const u = (t - 0.45) / 0.45; P.peel.scale.setScalar((0.3 + 0.45 * u) / as); P.peel.position.set(0.5 * (1 - u), 1 * (1 - u) + Math.sin(u * Math.PI) * 0.9, -0.85 * u); P.peel.rotation.set(0, u * 6, 0); }
+    else { P.peel.scale.setScalar(0.75 / as); P.peel.position.set(0, 0.02, -0.85); P.peel.rotation.set(0, 0, 0); }
+  } else if (id === 'tacle') {
+    P.bub.visible = true; P.bub.position.set(0, 1.35 + Math.sin(time * 9) * 0.05, -0.35);
+    if (t < 0.9) { const u = Math.sin(Math.min(1, t / 0.9) * Math.PI); L.rotation.x = -0.75; L.position.addScaledVector(new T.Vector3(Math.sin(L.rotation.y), 0, Math.cos(L.rotation.y)), u * 0.5 * L.scale.x); P.g.position.copy(L.position); }
+  }
+}
 // Casier : aperçu de la traînée choisie, qui sort derrière le skin (même si elle est verrouillée)
 const showTr = []; let showTrT = 0;
 function showTrailUpdate(dt) {
@@ -2660,8 +2686,8 @@ function placeShow() {
     } else o.spin += 0.016;
     o.look.rotation.set(0, vic ? Math.sin(o.spin * 1.5) * 0.35 : (window.__norot ? 0 : o.spin * 0.8) + (lob ? LOB.yaw : 0), 0);
     // aperçu d'une traînée : le skin court de trois-quarts pour qu'on la voie sortir derrière lui
-    const trRun = UI.cur === 'chars' && tab === 'trails' && trPick && trPick.id !== 'none' && o.k === 0;
-    if (trRun) { o.look.rotation.y = (window.__trYaw || -1.05); o.look.position.y += Math.abs(Math.sin(time * 9)) * a[2] * sc * k * 0.035; }
+    const trRun = UI.cur === 'chars' && o.k === 0 && ((tab === 'trails' && trPick && trPick.id !== 'none') || (tab === 'special' && spPick));
+    if (trRun) { o.look.rotation.y = tab === 'special' && spPick.id !== 'banane' ? 1.05 : -1.05; /* coup vers l'espace libre à droite */ o.look.position.y += Math.abs(Math.sin(time * 9)) * a[2] * sc * k * 0.035; }
     if (vic) o.look.position.y += Math.abs(Math.sin(time * 5 + o.k)) * a[2] * sc * k * 0.06;
     animLook(o.look, time * (vic || trRun ? 9 : 3), vic ? 0.6 : trRun ? 0.7 : 0.25);
   }
@@ -2873,7 +2899,7 @@ function setTab(t) {
   tab = t; sfx('tap'); if (t !== 'chars') { skPick = -1; const sp = $('skPrev'); if (sp) sp.classList.add('hide'); }
   ['tabEmotes', 'tabTrails', 'tabChars', 'tabSpecial'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars') || (id === 'tabSpecial' && t === 'special')));
   $('tabChars').innerHTML = '<img alt="" src="' + thumb(myChar) + '">';
-  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') { trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0]; TRAILS.forEach(x => { if (TRAIL_GLB[x.id]) trailModel(x.id); }); } if (t === 'special') spPick = spPick || SP(mySpecial);
+  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') { trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0]; TRAILS.forEach(x => { if (TRAIL_GLB[x.id]) trailModel(x.id); }); } if (t === 'special') { spPick = spPick || SP(mySpecial); spPreload(); }
   buildGrid();
 }
 function itemTile(it, picked, eq, locked, sub) {
@@ -4263,7 +4289,7 @@ function loop(now) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.opacity = 0; }
   drawConfetti(dt);
   if (!UI.cur && world) livingUpdate(dt);
-  if (UI.cur) { placeShow(); showTrailUpdate(dt); renderer.render(showScene, showCam); } else renderer.render(scene, cam);
+  if (UI.cur) { placeShow(); showTrailUpdate(dt); showSpecialUpdate(dt); renderer.render(showScene, showCam); } else renderer.render(scene, cam);
   requestAnimationFrame(loop);
 }
 enterLobby();
