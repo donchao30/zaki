@@ -1436,7 +1436,7 @@ function volcanBot(M, r) {
 const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle'];
 /* ---- objets 3D Higgsfield (props) : remplacent les formes simples du décor ---- */
 const PROP_HIDE = /^(CLD\d+_|ISL\d+_|ISN\d+_|BLP_|DEC_donut|DEC_spr\d|DEC_l(stick|pop|sw)\d|DEC_gum\d|ENV_pad\d|ENV_bear)/;
-const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0] };
+const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0], tr_etoile: [0, Math.PI / 2, 0], tr_coeur: [0, Math.PI / 2, 0], tr_flocon: [0, Math.PI / 2, 0], tr_flamme: [0, Math.PI / 2, 0], tr_piece: [0, Math.PI / 2, 0] };
 const propCache = {};
 const PROP_COL = { peau_banane: 1, chaussure_foot: 1 }; // objets Blender sans texture : on garde leurs couleurs
 function loadProp(name) {
@@ -1558,37 +1558,34 @@ function emoUpdate(dt) {
     if (o.t > 2.5) { r.mesh.remove(o.s); r.emo = null; }
   }
 }
-/* ---- traînées derrière le perso ---- */
-const trailPool = []; let trailT = 0;
+/* ---- traînées derrière le perso : petites formes 3D qui tournent puis rapetissent ---- */
+const TRAIL_GLB = { etoiles: 'tr_etoile', coeurs: 'tr_coeur', neige: 'tr_flocon', feu: 'tr_flamme', or: 'tr_piece' };
+const trailPool = [], trailMdl = {}; let trailT = 0;
 function trailOf(r) { const id = r === me ? myTrail : (NET.role === 'host' && r.peer) ? r.peer.tr : (NET.role === 'guest' && NET.trs) ? NET.trs[runners.indexOf(r)] : null; return id && id !== 'none' ? TRAILS.find(t => t.id === id) : null; }
-const trailGeo = {}; // vraie forme de chaque traînée : étoile, cœur, flocon, flamme, bulle
-function trailShape(id) {
-  if (trailGeo[id]) return trailGeo[id];
-  let g;
-  if (id === 'etoiles' || id === 'or') g = new T.ShapeGeometry(starShape(0.3, 0.13));
-  else if (id === 'coeurs') { const h = new T.Shape(); h.moveTo(0, -0.28); h.bezierCurveTo(-0.05, -0.2, -0.32, -0.05, -0.3, 0.1); h.bezierCurveTo(-0.28, 0.28, -0.05, 0.3, 0, 0.14); h.bezierCurveTo(0.05, 0.3, 0.28, 0.28, 0.3, 0.1); h.bezierCurveTo(0.32, -0.05, 0.05, -0.2, 0, -0.28); g = new T.ShapeGeometry(h, 8); }
-  else if (id === 'neige') { const f = new T.Shape(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, rr = i % 2 ? 0.08 : 0.3; i ? f.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : f.moveTo(rr, 0); } g = new T.ShapeGeometry(f); }
-  else if (id === 'feu') { const f = new T.Shape(); f.moveTo(0, 0.34); f.quadraticCurveTo(0.26, 0.02, 0.16, -0.16); f.quadraticCurveTo(0, -0.3, -0.16, -0.16); f.quadraticCurveTo(-0.26, 0.02, 0, 0.34); g = new T.ShapeGeometry(f, 6); }
-  else g = new T.CircleGeometry(0.2, 12);
-  return (trailGeo[id] = g);
+// modèle 3D de la traînée, centré (chargé une seule fois, null tant qu'il charge)
+function trailModel(id) {
+  if (!(id in trailMdl)) { trailMdl[id] = null; loadProp(TRAIL_GLB[id]).then(p => { if (!p) return; const g = new T.Group(); p.position.y = -0.5; g.add(p); trailMdl[id] = g; }); }
+  return trailMdl[id];
 }
 function trailUpdate(dt) {
   trailT -= dt;
   if (trailT <= 0 && (state === 'play' || state === 'count' || state === 'end')) {
-    trailT = 0.03;
+    trailT = 0.045;
     for (const r of runners) {
       const t = trailOf(r); if (!t || r.out || !r.mesh.visible) continue;
       const lp = r._tp || (r._tp = r.pos.clone()), mv = Math.hypot(r.pos.x - lp.x, r.pos.z - lp.z) + Math.abs(r.pos.y - lp.y); lp.copy(r.pos);
       if (mv < 0.04) continue;
-      let p = trailPool.find(q => q.life <= 0);
-      if (!p) { if (trailPool.length > 140) continue; const m = new T.Mesh(trailShape(t.id), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false, side: T.DoubleSide })); p = { m, life: 0 }; trailPool.push(p); }
+      const mdl = trailModel(t.id); if (!mdl) continue;
+      let p = trailPool.find(q => q.life <= 0 && q.id === t.id);
+      if (!p) { if (trailPool.length >= 60) continue; p = { m: mdl.clone(), id: t.id, life: 0 }; trailPool.push(p); }
       if (p.m.parent !== world) world.add(p.m);
-      p.m.geometry = trailShape(t.id); p.m.material.color.setHex(t.c[(Math.random() * t.c.length) | 0]); p.life = 0.7; p.m.visible = true; p.spin = (Math.random() - 0.5) * 6;
+      p.life = 0.7; p.m.visible = true; p.spin = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3);
+      p.m.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * 6.3, (Math.random() - 0.5) * 0.6);
       // part des pieds et traîne au sol, derrière le perso
-      const vl = Math.hypot(r.vel.x, r.vel.z) || 1; p.m.position.set(r.pos.x - r.vel.x / vl * 0.45 + (Math.random() - 0.5) * 0.5, r.pos.y + 0.12 + Math.random() * 0.2, r.pos.z - r.vel.z / vl * 0.45 + (Math.random() - 0.5) * 0.5);
+      const vl = Math.hypot(r.vel.x, r.vel.z) || 1; p.m.position.set(r.pos.x - r.vel.x / vl * 0.45 + (Math.random() - 0.5) * 0.5, r.pos.y + 0.25 + Math.random() * 0.2, r.pos.z - r.vel.z / vl * 0.45 + (Math.random() - 0.5) * 0.5);
     }
   }
-  for (const p of trailPool) { if (p.life <= 0) continue; p.life -= dt; p.m.material.opacity = Math.max(0, p.life / 0.7); p.m.scale.setScalar(0.5 + p.life * 0.8); p.m.quaternion.copy(cam.quaternion); p.m.rotateZ((p.spin || 0) * p.life); p.m.position.y += dt * 0.15; if (p.life <= 0) p.m.visible = false; }
+  for (const p of trailPool) { if (p.life <= 0) continue; p.life -= dt; p.m.scale.setScalar(Math.max(0.001, 0.5 * Math.min(1, p.life / 0.5))); p.m.rotation.y += p.spin * dt; p.m.position.y += dt * 0.25; if (p.life <= 0) p.m.visible = false; }
 }
 function burst(x, y, z, n) {
   const cols = [0xffd23f, 0xff4fa6, 0x5fd6ff, 0x7bff8a, 0xb06cff, 0xffffff];
@@ -2719,7 +2716,7 @@ const PW_FEAT = 17; // DiamantZaki, Mythique
 const PW_FREE = [['coins', 40], ['gems', 5], ['emote', 'Rire'], ['coins', 50], ['gems', 8], ['coins', 60], ['emote', 'Lunettes'], ['gems', 10], ['coins', 70],
   ['char', 22], ['coins', 80], ['gems', 12], ['trail', 'etoiles'], ['coins', 90], ['emote', 'Cœur'], ['gems', 15], ['coins', 100], ['coins', 120],
   ['gems', 20], ['char', 3], ['coins', 140], ['gems', 25], ['coins', 160], ['trail', 'neige'], ['gems', 50]]; // gratuit : gemmes, pièces, 3 emotes, 2 traînées, 2 skins Rares (Lutin, Dino)
-const PW_PREMR = [['gems', 20], ['trail', 'or'], ['coins', 150], ['emote', 'feu'], ['gems', 25], ['coins', 200], ['emote', 'couronne'], ['gems', 30], ['trail', 'arc'],
+const PW_PREMR = [['gems', 20], ['trail', 'or'], ['coins', 150], ['emote', 'feu'], ['gems', 25], ['coins', 200], ['emote', 'couronne'], ['gems', 30], ['coins', 200],
   ['coins', 250], ['emote', 'fantome'], ['gems', 40], ['coins', 300], ['emote', 'gg'], ['trail', 'feu'], ['gems', 50], ['coins', 350], ['emote', 'dodo'],
   ['gems', 60], ['coins', 400], ['trail', 'coeurs'], ['gems', 80], ['coins', 500], ['gems', 100], ['char', 17]]; // comme Stumble : gemmes, pièces, emotes, traînées ; un seul skin : DiamantZaki au palier 25
 let pw = store.get('pw', null);
@@ -2824,13 +2821,14 @@ const EMOTES = [
   { id: 'gg', n: 'GG', e: '🏆', price: 400 }, { id: 'dodo', n: 'Dodo', e: '😴', price: 400 }
 ];
 const TRAILS = [
-  { id: 'none', n: 'Aucune', e: '🚫', c: [] }, { id: 'arc', n: 'Arc-en-ciel', e: '🌈', c: [0xff4f4f, 0xffa020, 0xffe040, 0x5fe05f, 0x4fb0ff, 0xb06cff], price: 500 },
+  { id: 'none', n: 'Aucune', e: '🚫', c: [] },
   { id: 'etoiles', n: 'Étoiles', e: '⭐', c: [0xffd23f, 0xfff2a0, 0xffffff], price: 500 }, { id: 'feu', n: 'Feu', e: '🔥', c: [0xff3b1a, 0xff8a1a, 0xffd23f], price: 500 },
   { id: 'neige', n: 'Neige', e: '❄️', c: [0xffffff, 0xbfe8ff, 0x8fd0ff], price: 500 }, { id: 'coeurs', n: 'Cœurs', e: '💖', c: [0xff4fa6, 0xff8fd0, 0xffffff], price: 500 },
   { id: 'or', n: 'Or royal', e: '✨', c: [0xffd23f, 0xffb300, 0xfff6c0], gems: 30 }
 ];
 let tab = 'chars', emPick = null, trPick = null, spPick = null;
 let myEmotes = store.get('emoteEq', ['salut', 'bravo', 'danse', 'colere']), owned = store.get('owned', []), myTrail = store.get('trail', 'none');
+if (myTrail === 'arc') { myTrail = 'none'; store.set('trail', myTrail); } // ancienne traînée Arc-en-ciel retirée
 // persos à débloquer avec des pièces selon leur rareté (celui déjà équipé reste à toi)
 const CHAR_PRICE = { 'Commun': 0, 'Inhabituel': 300, 'Rare': 600, 'Épique': 1000, 'Légendaire': 1600, 'Noël': 600, 'Premium': 2500 };
 const MYTH_GEMS = 400; // un Mythique s'achète aussi en gemmes
