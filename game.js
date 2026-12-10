@@ -1567,6 +1567,34 @@ function trailModel(id) {
   if (!(id in trailMdl)) { trailMdl[id] = null; loadProp(TRAIL_GLB[id]).then(p => { if (!p) return; const g = new T.Group(); p.position.y = -0.5; g.add(p); trailMdl[id] = g; }); }
   return trailMdl[id];
 }
+// Casier : aperçu de la traînée choisie, qui sort derrière le skin (même si elle est verrouillée)
+const showTr = []; let showTrT = 0;
+function showTrailUpdate(dt) {
+  dt = Math.min(dt || 0, 0.05);
+  const o = UI.cur === 'chars' && tab === 'trails' && trPick && trPick.id !== 'none' ? showLooks.find(q => q.k === 0) : null;
+  showTrT -= dt;
+  if (o && showTrT <= 0) {
+    showTrT = 0.08;
+    const mdl = trailModel(trPick.id);
+    if (mdl) {
+      let p = showTr.find(q => q.life <= 0 && q.id === trPick.id);
+      if (!p && showTr.filter(q => q.id === trPick.id).length < 18) { p = { m: mdl.clone(), id: trPick.id, life: 0, v: new T.Vector3() }; showTr.push(p); showScene.add(p.m); }
+      if (p) {
+        const L = o.look, s = L.scale.x, yaw = L.rotation.y, bx = -Math.sin(yaw), bz = -Math.cos(yaw);
+        p.s = s; p.life = 1.1; p.m.visible = true; p.spin = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3);
+        p.m.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * 6.3, (Math.random() - 0.5) * 0.6);
+        p.m.position.set(L.position.x + (bx * 0.4 + (Math.random() - 0.5) * 0.45) * s, L.position.y + (0.2 + Math.random() * 0.3) * s, L.position.z + (bz * 0.4 + (Math.random() - 0.5) * 0.3) * s);
+        p.v.set(bx * 0.9 * s, 0.25 * s, bz * 0.9 * s);
+      }
+    }
+  }
+  for (const p of showTr) {
+    if (p.life <= 0 || !o || p.id !== trPick.id) { if (p.m.visible) { p.m.visible = false; p.life = 0; } continue; }
+    p.life -= dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.y += p.spin * dt;
+    p.m.scale.setScalar(Math.max(0.001, (p.id === 'neige' ? 0.42 : 0.32) * p.s * Math.min(1, p.life / 0.6)));
+    if (p.life <= 0) p.m.visible = false;
+  }
+}
 function trailUpdate(dt) {
   trailT -= dt;
   if (trailT <= 0 && (state === 'play' || state === 'count' || state === 'end')) {
@@ -1577,7 +1605,7 @@ function trailUpdate(dt) {
       if (mv < 0.04) continue;
       const mdl = trailModel(t.id); if (!mdl) continue;
       let p = trailPool.find(q => q.life <= 0 && q.id === t.id);
-      if (!p) { if (trailPool.length >= 60) continue; p = { m: mdl.clone(), id: t.id, life: 0 }; trailPool.push(p); }
+      if (!p) { if (trailPool.filter(q => q.id === t.id).length >= 40) continue; p = { m: mdl.clone(), id: t.id, life: 0 }; trailPool.push(p); }
       if (p.m.parent !== world) world.add(p.m);
       p.life = 0.7; p.m.visible = true; p.spin = (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 3);
       p.m.rotation.set((Math.random() - 0.5) * 0.6, Math.random() * 6.3, (Math.random() - 0.5) * 0.6);
@@ -1585,7 +1613,7 @@ function trailUpdate(dt) {
       const vl = Math.hypot(r.vel.x, r.vel.z) || 1; p.m.position.set(r.pos.x - r.vel.x / vl * 0.45 + (Math.random() - 0.5) * 0.5, r.pos.y + 0.25 + Math.random() * 0.2, r.pos.z - r.vel.z / vl * 0.45 + (Math.random() - 0.5) * 0.5);
     }
   }
-  for (const p of trailPool) { if (p.life <= 0) continue; p.life -= dt; p.m.scale.setScalar(Math.max(0.001, 0.5 * Math.min(1, p.life / 0.5))); p.m.rotation.y += p.spin * dt; p.m.position.y += dt * 0.25; if (p.life <= 0) p.m.visible = false; }
+  for (const p of trailPool) { if (p.life <= 0) continue; p.life -= dt; p.m.scale.setScalar(Math.max(0.001, (p.id === 'neige' ? 0.65 : 0.5) * Math.min(1, p.life / 0.5))); p.m.rotation.y += p.spin * dt; p.m.position.y += dt * 0.25; if (p.life <= 0) p.m.visible = false; }
 }
 function burst(x, y, z, n) {
   const cols = [0xffd23f, 0xff4fa6, 0x5fd6ff, 0x7bff8a, 0xb06cff, 0xffffff];
@@ -2631,8 +2659,11 @@ function placeShow() {
       if (!LOB.drag) { LOB.yaw += LOB.v * dtl; LOB.v *= Math.exp(-1.7 * dtl); if (Math.abs(LOB.v) < 0.02) LOB.v = 0; o.spin += 0.016; } // lâché : il ralentit doucement puis reprend son tour tranquille
     } else o.spin += 0.016;
     o.look.rotation.set(0, vic ? Math.sin(o.spin * 1.5) * 0.35 : (window.__norot ? 0 : o.spin * 0.8) + (lob ? LOB.yaw : 0), 0);
+    // aperçu d'une traînée : le skin court de trois-quarts pour qu'on la voie sortir derrière lui
+    const trRun = UI.cur === 'chars' && tab === 'trails' && trPick && trPick.id !== 'none' && o.k === 0;
+    if (trRun) { o.look.rotation.y = (window.__trYaw || -1.05); o.look.position.y += Math.abs(Math.sin(time * 9)) * a[2] * sc * k * 0.035; }
     if (vic) o.look.position.y += Math.abs(Math.sin(time * 5 + o.k)) * a[2] * sc * k * 0.06;
-    animLook(o.look, time * (vic ? 9 : 3), vic ? 0.6 : 0.25);
+    animLook(o.look, time * (vic || trRun ? 9 : 3), vic ? 0.6 : trRun ? 0.7 : 0.25);
   }
 }
 let gems = store.get('gems', 0), emotes = store.get('emotes', []);
@@ -2842,7 +2873,7 @@ function setTab(t) {
   tab = t; sfx('tap'); if (t !== 'chars') { skPick = -1; const sp = $('skPrev'); if (sp) sp.classList.add('hide'); }
   ['tabEmotes', 'tabTrails', 'tabChars', 'tabSpecial'].forEach(id => $(id).classList.toggle('on', (id === 'tabEmotes' && t === 'emotes') || (id === 'tabTrails' && t === 'trails') || (id === 'tabChars' && t === 'chars') || (id === 'tabSpecial' && t === 'special')));
   $('tabChars').innerHTML = '<img alt="" src="' + thumb(myChar) + '">';
-  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0]; if (t === 'special') spPick = spPick || SP(mySpecial);
+  if (t === 'emotes') emPick = emPick || EMOTES[0]; if (t === 'trails') { trPick = trPick || TRAILS.find(x => x.id === myTrail) || TRAILS[0]; TRAILS.forEach(x => { if (TRAIL_GLB[x.id]) trailModel(x.id); }); } if (t === 'special') spPick = spPick || SP(mySpecial);
   buildGrid();
 }
 function itemTile(it, picked, eq, locked, sub) {
@@ -4232,7 +4263,7 @@ function loop(now) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) toastEl.style.opacity = 0; }
   drawConfetti(dt);
   if (!UI.cur && world) livingUpdate(dt);
-  if (UI.cur) { placeShow(); renderer.render(showScene, showCam); } else renderer.render(scene, cam);
+  if (UI.cur) { placeShow(); showTrailUpdate(dt); renderer.render(showScene, showCam); } else renderer.render(scene, cam);
   requestAnimationFrame(loop);
 }
 enterLobby();
