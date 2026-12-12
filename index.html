@@ -96,7 +96,7 @@ ol.list .me{color:#ffd23f;font-weight:900}
 .bar{height:14px;border:3px solid #1b1b2f;border-radius:999px;margin:12px auto 0;max-width:320px;overflow:hidden;background:#fff}
 .bar i{display:block;height:100%;background:#ffd23f;width:0}
 #rotate{display:none;position:fixed;inset:0;background:#1b1b2f;color:#fff;place-items:center;text-align:center;padding:20px;z-index:50;font:28px 'Lilita One',sans-serif}
-@media (orientation:portrait){#rotate{display:grid}}
+@media (orientation:portrait){html,body{background:#1b1b2f}#rotate{display:grid}} /* même fond partout : plus de bande violette en bas (iPhone, appli écran d'accueil) */
 
 /* ---- pages image (façon Stumble Guys) ---- */
 #bg{position:fixed;inset:0;z-index:0;background:#5a2fc9;overflow:hidden}
