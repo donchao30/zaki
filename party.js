@@ -1772,9 +1772,24 @@
     }
   }
 
+  function isGameMusicMuted() {
+    if (window.__zakiMusic && typeof window.__zakiMusic.isMuted === 'function') return window.__zakiMusic.isMuted();
+    try { const s = JSON.parse(localStorage.getItem('zaki_set') || '{}'); return typeof s.mus === 'number' && s.mus <= 0; } catch (e) { return false; }
+  }
+
+  function toggleGameMusic() {
+    if (window.__zakiMusic && typeof window.__zakiMusic.toggle === 'function') {
+      const muted = window.__zakiMusic.toggle();
+      if (typeof toast === 'function') toast(muted ? T('p_mus_toast_off') : T('p_mus_toast_on'));
+    }
+    renderControls();
+    renderHud();
+  }
+
   function renderControls() {
     const micBtn = $('partyMicBtn');
     const sndBtn = $('partySndBtn');
+    const musBtn = $('partyMusicBtn');
     if (micBtn) {
       const micOff = P.muted || P.micState !== 'ready';
       micBtn.className = 'p-ctrl ' + (micOff ? 'off' : 'on');
@@ -1783,6 +1798,12 @@
     if (sndBtn) {
       sndBtn.className = 'p-ctrl ' + (P.deafened ? 'off' : 'blue');
       sndBtn.innerHTML = P.deafened ? '🔇 <span>' + T('p_snd_off') + '</span>' : '🔊 <span>' + T('p_snd_on') + '</span>';
+    }
+    if (musBtn) {
+      const musOff = isGameMusicMuted();
+      musBtn.className = 'p-ctrl ' + (musOff ? 'off' : 'mus');
+      musBtn.innerHTML = (musOff ? '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="6" cy="18" r="3" fill="#fff" opacity=".55"/><circle cx="18" cy="16" r="3" fill="#fff" opacity=".55"/><line x1="3" y1="3" x2="21" y2="21" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' : '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg>') + '<span>' + (musOff ? T('p_mus_off') : T('p_mus_on')) + '</span>';
+      musBtn.setAttribute('aria-pressed', musOff ? 'true' : 'false');
     }
   }
 
@@ -1867,6 +1888,14 @@
       micBtn.className = 'ph-btn ' + (micOff ? 'off' : 'on');
       micBtn.textContent = micOff ? '🔇' : '🎙️';
     }
+    const musHudBtn = $('partyHudMusic');
+    if (musHudBtn) {
+      const musOff = isGameMusicMuted();
+      musHudBtn.className = 'ph-btn ' + (musOff ? 'off' : 'mus');
+      musHudBtn.innerHTML = musOff ? '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="6" cy="18" r="3" fill="#fff" opacity=".55"/><circle cx="18" cy="16" r="3" fill="#fff" opacity=".55"/><line x1="3" y1="3" x2="21" y2="21" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' : '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg>';
+      musHudBtn.setAttribute('aria-label', musOff ? T('p_mus_aria_on') : T('p_mus_aria_off'));
+      musHudBtn.setAttribute('aria-pressed', musOff ? 'true' : 'false');
+    }
 
     const badge = $('partyHudUnread');
     if (badge) {
@@ -1947,6 +1976,7 @@
     bind('partyInvIgnore', dismissInviteBanner);
     bind('partyMicBtn', toggleMute);
     bind('partySndBtn', toggleDeafen);
+    bind('partyMusicBtn', toggleGameMusic);
     bind('partyLeaveBtn', () => leaveParty(false));
     bind('partyMicRetry', () => initMic());
 
@@ -2008,6 +2038,8 @@
     // HUD buttons
     bind('partyHudMain', openParty);
     bind('partyHudMic', ev => { ev.stopPropagation(); toggleMute(); });
+    bind('partyHudMusic', ev => { ev.stopPropagation(); toggleGameMusic(); });
+    window.addEventListener('zaki:musicchange', () => { renderControls(); renderHud(); });
     bind('partyHudQuick', ev => {
       ev.stopPropagation();
       P.quickPopOpen = !P.quickPopOpen;

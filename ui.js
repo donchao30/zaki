@@ -149,12 +149,12 @@ const UI = (() => {
   put('settings', 'button', 'pillbtn navy', [28, 18, 190, 82], 'setClose', '‹ RETOUR');
   put('settings', 'div', 't big ptitle', [420, 12, 930, 92], 'setTitle', 'RÉGLAGES');
   put('settings', 'div', 'swrap', [28, 104, 1316, 736], 'setWrap');
-  // ---------- Profil (façon Stumble : barre de titre, perso à gauche, fiche à droite)
-  put('profile', 'div', 'phead', [0, 0, 1344, 92], 'pfHead');
-  put('profile', 'button', 'backred', [28, 12, 150, 78], 'pfBack', '‹');
-  put('profile', 'div', 't big ptitle', [420, 6, 930, 86], 'pfTitle', 'Profil');
-  put('profile', 'button', 'pfslots', [190, 618, 470, 704], 'pfSlots').setAttribute('aria-label', 'Mes émotes');
-  put('profile', 'div', 'pfcard', [610, 118, 1316, 736], 'pfCard');
+  // ---------- Profil (style 3D Zaki : scène podium à gauche, carte trophée 3D à droite)
+  put('profile', 'div', 'phead pfhead', [0, 0, 1344, 88], 'pfHead');
+  put('profile', 'button', 'backred pfback', [24, 14, 184, 74], 'pfBack', '‹ RETOUR');
+  put('profile', 'div', 't big ptitle pftitle', [420, 4, 924, 84], 'pfTitle', 'PROFIL');
+  put('profile', 'button', 'pfslots', [118, 616, 502, 714], 'pfSlots').setAttribute('aria-label', 'Mes émotes');
+  put('profile', 'div', 'pfcard', [548, 102, 1320, 738], 'pfCard');
 
   put('victory', 'div', 't status', [440, 156, 904, 206], 'vStatus', '');
   put('victory', 'div', 't dark', [500, 545, 690, 592], 'vName1', '');
@@ -168,8 +168,13 @@ const UI = (() => {
   put('victory', 'button', 'hs', [545, 610, 1000, 730], 'vNext').setAttribute('aria-label', 'Continuer');
 
   // Ancres 3D (pieds du perso, hauteur en px de l'image)
-  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[360, 500, 340]], pass: [[158, 556, 300]], profile: [[330, 470, 340]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
+  const ANCHORS = { lobby: [[657, 548, 300]], chars: [[360, 500, 340]], pass: [[158, 556, 300]], profile: [[310, 512, 355]], victory: [[595, 447, 190], [374, 514, 160], [805, 514, 160]] };
   const bg = document.getElementById('bg'), bgImg = document.getElementById('bgImg'), bgFill = bg.querySelector('.bgfill');
+  if (bg && !document.getElementById('pfBackdrop')) {
+    const pb = document.createElement('div'); pb.id = 'pfBackdrop'; pb.className = 'stage pfbg-stage';
+    pb.innerHTML = '<div class="pfbg-rays"></div><div class="pfbg-glow"></div><div class="pfbg-sparks"><i>✦</i><i>★</i><i>✦</i><i>★</i><i>✦</i><i>★</i></div><div class="pfbg-pod"><div class="pfbg-ring"></div><div class="pfbg-top"></div><div class="pfbg-base"></div><div class="pfbg-shadow"></div></div>';
+    bg.appendChild(pb);
+  }
   let cur = null;
   function open(id) {
     for (const k in PAGES) document.getElementById(k).classList.toggle('hide', k !== id);
@@ -183,6 +188,7 @@ const UI = (() => {
     bg.classList.toggle('groupbg', cur === 'online' || cur === 'salon');
     bg.classList.toggle('chbg', cur === 'chars');
     bg.classList.toggle('pwbg', cur === 'pass');
+    bg.classList.toggle('profbg', cur === 'profile');
   }
   // point de l'image -> pixels écran
   function toScreen(page, x, y) {

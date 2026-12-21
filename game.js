@@ -2396,13 +2396,13 @@ function step(r, inp, dt) {
     for (const s of sweepers) {
       if (Math.abs(r.pos.z - s.z) > s.L + 0.7 || Math.abs(r.pos.y - s.y) > 1.6) continue;
       const h = barHit(s, r.pos.x, r.pos.z);
-      if (h.d < 0.8 && r.pos.y - s.y < 1.15 && r.pos.y - s.y > -0.6) { const sg = Math.sign(h.t * s.w) || 1; r.vel.set(h.dz * sg * 10, 5, -h.dx * sg * 10); r.stun = 0.7; r.inv = 0.4; r.grounded = false; }
+      if (h.d < 0.8 && r.pos.y - s.y < 1.15 && r.pos.y - s.y > -0.6) { const sg = Math.sign(h.t * s.w) || 1; r.vel.set(h.dz * sg * 10, 5, -h.dx * sg * 10); r.stun = 0.7; r.inv = 0.4; r.grounded = false; hitBuzz(r, [45, 20, 35]); if (r === me) sfx('punch'); }
       const scx = s.cx || 0, pd = Math.hypot(r.pos.x - scx, r.pos.z - s.z);
       if (pd < 1 && pd > 0.001 && r.pos.y - s.y < 1.7) { r.pos.x = scx + (r.pos.x - scx) / pd; r.pos.z = s.z + (r.pos.z - s.z) / pd; }
     }
     for (const b of balls) {
       const p = b.m.position, dx = r.pos.x - p.x, dy = r.pos.y + 0.7 - p.y, dz = r.pos.z - p.z, d = Math.hypot(dx, dy, dz);
-      if (d < 1.5 && d > 0) { r.vel.set(dx / d * 6, 5, -4); r.stun = 0.6; r.inv = 0.6; r.grounded = false; }
+      if (d < 1.5 && d > 0) { r.vel.set(dx / d * 6, 5, -4); r.stun = 0.6; r.inv = 0.6; r.grounded = false; hitBuzz(r, [45, 20, 35]); if (r === me) sfx('punch'); }
     }
   }
   for (const b of blocks) {
@@ -2410,7 +2410,7 @@ function step(r, inp, dt) {
     if (ry < b.h && ry > -0.6 && Math.abs(dx) < ex && Math.abs(dz) < ez) {
       // astuce : on peut atterrir et rester debout sur un cube / un gant
       if (!b.hammer && ry > b.h - 0.45 && r.vel.y <= 0 && Math.abs(dx) < b.hw + 0.2 && Math.abs(dz) < b.hd + 0.2) { r.pos.y = b.y + b.h; r.vel.y = 0; r.grounded = true; r.pos.x += b.vx * dt; continue; }
-      if (b.hammer) { if (r.inv <= 0) { const sg = Math.sign(b.vx) || Math.sign(dx) || 1; r.vel.set(sg * 12, 5, -1); r.stun = 0.8; r.inv = 0.5; r.grounded = false; r.pos.x = b.x + sg * ex; } }
+      if (b.hammer) { if (r.inv <= 0) { const sg = Math.sign(b.vx) || Math.sign(dx) || 1; r.vel.set(sg * 12, 5, -1); r.stun = 0.8; r.inv = 0.5; r.grounded = false; r.pos.x = b.x + sg * ex; hitBuzz(r, [50, 20, 40]); if (r === me) sfx('punch'); } }
       else {
         // guimauve ou gants : de face comme de côté, on est repoussé, on tremble, et l'obstacle se moque
         const side = ex - Math.abs(dx) < ez - Math.abs(dz);
@@ -3403,7 +3403,25 @@ function goFull() {
 $('bPlay').addEventListener('click', () => { sfx('tap'); if (salonLive() && NET.role === 'guest') { toast('Attends que l\'hôte lance la partie'); return; } if (salonLive() && NET.role === 'host') { if (NET.peers.length) { UI.open(null); startGame(true); } else toast('Attends un ami'); return; } if (NET.mmGame) netLeave(); if (NET.role === 'guest') { openPage('online'); return; } if (NET.role === 'host' && NET.peers.length) { UI.open(null); startGame(true); return; } mmStart(); });
 
 /* ---- classement par saison (une saison = une semaine, du lundi au dimanche) ---- */
-const TIERS = [['Bronze', '🥉', 0], ['Argent', '🥈', 60], ['Or', '🥇', 160], ['Platine', '💠', 320], ['Diamant', '💎', 560], ['Champion', '👑', 900]];
+const TIERS = [['Bronze', 'bronze', 0], ['Argent', 'argent', 60], ['Or', 'or', 160], ['Platine', 'platine', 320], ['Diamant', 'diamant', 560], ['Champion', 'champion', 900]];
+function tierBadgeSvg(idx) {
+  const s = [
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 4h24l-4 14H16z" fill="#e04832" stroke="#2c1259" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="30" r="14" fill="#d97a3a" stroke="#2c1259" stroke-width="3"/><circle cx="24" cy="30" r="10" fill="#f3a668"/><path d="M24 22l2.4 5 5.4.7-4 3.8 1 5.3L24 34l-4.8 2.8 1-5.3-4-3.8 5.4-.7z" fill="#fff0d4"/></svg>',
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 4h24l-4 14H16z" fill="#2e7dff" stroke="#2c1259" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="30" r="14" fill="#cfd9ec" stroke="#2c1259" stroke-width="3"/><circle cx="24" cy="30" r="10" fill="#eef4ff"/><path d="M24 22l2.4 5 5.4.7-4 3.8 1 5.3L24 34l-4.8 2.8 1-5.3-4-3.8 5.4-.7z" fill="#89a0c7"/></svg>',
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 4h24l-4 14H16z" fill="#ff3b7f" stroke="#2c1259" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="30" r="14" fill="#ffb81c" stroke="#2c1259" stroke-width="3"/><circle cx="24" cy="30" r="10" fill="#ffe66d"/><path d="M24 21l2.6 5.3 5.8.8-4.2 4 1 5.8L24 34l-5.2 2.9 1-5.8-4.2-4 5.8-.8z" fill="#fff"/></svg>',
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,3 42,16 36,42 12,42 6,16" fill="#46e0d4" stroke="#1e1354" stroke-width="3" stroke-linejoin="round"/><polygon points="24,8 37,18 32,37 16,37 11,18" fill="#a8fff7"/><polygon points="24,13 31,24 24,35 17,24" fill="#1898c8"/></svg>',
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><polygon points="12,7 36,7 45,19 24,44 3,19" fill="#32d2ff" stroke="#1b1256" stroke-width="3" stroke-linejoin="round"/><polygon points="12,7 36,7 31,19 17,19" fill="#b8f4ff"/><polygon points="17,19 31,19 24,44" fill="#0095ff"/><polygon points="3,19 17,19 24,44" fill="#4ae3ff"/><polygon points="31,19 45,19 24,44" fill="#0066d6"/><path d="M10 11l1.5 3.5L15 16l-3.5 1.5L10 21l-1.5-3.5L5 16l3.5-1.5z" fill="#fff"/></svg>',
+    '<svg class="rksvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 34L4 14l11 9 9-13 9 13 11-9-2 20z" fill="#ffd23f" stroke="#2c1259" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="34" width="36" height="8" rx="3" fill="#ff9a1c" stroke="#2c1259" stroke-width="3"/><circle cx="24" cy="24" r="3.5" fill="#ff3b7f"/><circle cx="13" cy="27" r="2.6" fill="#2bd4ff"/><circle cx="35" cy="27" r="2.6" fill="#26e383"/></svg>'
+  ];
+  return s[idx] || s[0];
+}
+const PF_ICONS = {
+  copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="2.5" fill="#fff" stroke="#1b1256" stroke-width="2"/><path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10.6-10.6-3.2-3.2L5 15.8z" fill="#fff" stroke="#2b1258" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.6 6.2l3.2 3.2" stroke="#2b1258" stroke-width="1.8"/></svg>',
+  medal: '<svg class="pfsvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 4h22l-4 14H17z" fill="#ff4d79" stroke="#16216b" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="30" r="14" fill="#ffd23f" stroke="#16216b" stroke-width="3"/><circle cx="24" cy="30" r="9.5" fill="#fff2a6"/><path d="M24 22l2.3 4.8 5.2.7-3.8 3.6.9 5.2L24 33.8l-4.6 2.5.9-5.2-3.8-3.6 5.2-.7z" fill="#ff9500"/></svg>',
+  crown: '<svg class="pfsvg" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 33L4 13l11 9 9-13 9 13 11-9-2 20z" fill="#ffe04a" stroke="#5e2400" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="33" width="36" height="8" rx="3" fill="#ff9500" stroke="#5e2400" stroke-width="3"/><circle cx="24" cy="23" r="3.4" fill="#ff2e63"/><circle cx="14" cy="26" r="2.5" fill="#2bd4ff"/><circle cx="34" cy="26" r="2.5" fill="#26e383"/></svg>',
+  room: '<svg class="pfsvg sm" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="18" r="7" fill="#7ef2ff" stroke="#141a64" stroke-width="3"/><circle cx="31" cy="20" r="6" fill="#ffd23f" stroke="#141a64" stroke-width="3"/><path d="M6 38c0-6.5 5.5-10 12-10s12 3.5 12 10z" fill="#2bd4ff" stroke="#141a64" stroke-width="3" stroke-linejoin="round"/><path d="M25 38c0-5 4-8 9-8 4.5 0 8 3 8 8z" fill="#ff9f1c" stroke="#141a64" stroke-width="3" stroke-linejoin="round"/></svg>'
+};
 function seasonId() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function seasonEnd() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 8 - (d.getDay() || 7)); return d; }
 function rk() { let r = store.get('rk', { s: '', pts: 0, best: 0 }); const id = seasonId(); if (r.s !== id) { r = { s: id, pts: Math.floor(r.pts / 2), best: Math.max(r.best, r.pts) }; store.set('rk', r); } return r; }
@@ -3414,34 +3432,65 @@ function seasonLeft() { const ms = Math.max(0, seasonEnd() - Date.now()), d = Ma
 function renderProfile() {
   const C = $('pfCard'); C.textContent = '';
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const head = el('div', 'pfname'); const inp = document.createElement('input'); inp.id = 'pfName'; inp.value = pname; inp.maxLength = 14; inp.setAttribute('aria-label', 'Pseudo');
+  const head = el('div', 'pfname');
+  const inp = document.createElement('input'); inp.id = 'pfName'; inp.value = pname; inp.maxLength = 14; inp.setAttribute('aria-label', 'Pseudo');
   inp.addEventListener('change', () => { const n = inp.value.trim().slice(0, 14); if (n) { pname = n; store.set('name', n); refreshLobby(); toast('Pseudo enregistré'); } else inp.value = pname; });
-  const cp = el('button', 'pfcopy', '📋'); cp.setAttribute('aria-label', 'Copier le pseudo'); cp.addEventListener('click', () => { try { navigator.clipboard.writeText(pname); } catch (e) { } toast('Pseudo copié'); }); const pen = el('button', 'pfcopy', '✏️'); pen.setAttribute('aria-label', 'Modifier le pseudo'); pen.addEventListener('click', () => { inp.focus(); inp.select(); }); head.append(cp, inp, pen); C.appendChild(head);
+  const cp = el('button', 'pfcopy', PF_ICONS.copy); cp.type = 'button'; cp.setAttribute('aria-label', 'Copier le pseudo'); cp.addEventListener('click', () => { sfx('tap'); try { navigator.clipboard.writeText(pname); } catch (e) { } toast('Pseudo copié'); });
+  const pen = el('button', 'pfcopy pfedit', PF_ICONS.edit); pen.type = 'button'; pen.setAttribute('aria-label', 'Modifier le pseudo'); pen.addEventListener('click', () => { sfx('tap'); inp.focus(); inp.select(); });
+  head.append(cp, inp, pen); C.appendChild(head);
+
   const B = el('div', 'pfbody'); C.appendChild(B);
-  const lv = el('div', 'pflv'); lv.append(el('div', 'pfhex', String(Math.floor(xp / 100) + 1)), el('div', 'pfxp', '<i style="width:' + (xp % 100) + '%"></i><span>' + (xp % 100) + '/100</span>')); B.appendChild(lv);
-  const cn = el('div', 'pfcnt'); cn.append(el('div', '', '🏅<span id="pfQ">' + store.get('quals', 0) + '<small>Manches qualifiées</small></span>'), el('div', '', '👑<span id="pfC">' + crowns + '<small>Couronnes</small></span>')); B.appendChild(cn);
-  const cl = el('button', 'pfclub'); cl.id = 'pfClub'; const inRoom = NET.role !== 'solo' && NET.code;
-  cl.innerHTML = '<span><small>Salon</small>' + (inRoom ? 'Salon ' + NET.code : 'Pas de salon') + '</span><i>›</i>'; cl.addEventListener('click', () => { sfx('tap'); openPage('online'); }); B.appendChild(cl);
+  const lvl = Math.floor(xp / 100) + 1, curXp = xp % 100;
+  const lv = el('div', 'pflv');
+  lv.append(
+    el('div', 'pfhex', '<small>NIV.</small><b>' + lvl + '</b>'),
+    el('div', 'pfxp', '<i style="width:' + curXp + '%"></i><span>' + curXp + ' / 100 XP</span>')
+  );
+  B.appendChild(lv);
+
+  const grid = el('div', 'pfgrid');
+  const tQual = el('div', 'pftile t-blue', PF_ICONS.medal + '<div class="pft-txt"><b id="pfQ">' + store.get('quals', 0) + '</b><small>Manches qualifiées</small></div>');
+  const tCrown = el('div', 'pftile t-gold', PF_ICONS.crown + '<div class="pft-txt"><b id="pfC">' + crowns + '</b><small>Couronnes</small></div>');
+
   const r = rk(), t = tierOf(r.pts), bt = tierOf(r.best), nx = TIERS[t + 1];
-  const se = el('div', 'pfseas');
-  se.append(el('div', '', '<small>Rang de la saison en cours</small><b id="pfRank">' + TIERS[t][1] + ' ' + TIERS[t][0] + '</b>' + r.pts + ' pts' + (nx ? ' · ' + (nx[2] - r.pts) + ' pour ' + nx[0] : '') + '<small>La saison se finit dans : ' + seasonLeft() + '</small>'), el('div', '', '<small>Meilleur rang de la saison</small><b>' + TIERS[bt][1] + ' ' + TIERS[bt][0] + '</b>' + r.best + ' pts'));
-  se.style.cursor = 'pointer'; se.id = 'pfSeason'; se.addEventListener('click', () => { sfx('tap'); openPage('ranked'); }); B.appendChild(se);
-  if (cloudOn()) { // compte Google : relié ou à relier, comme le salon
-    const ac = el('button', 'pfclub'); ac.id = 'pfCloud';
+  const tRank = el('button', 'pftile t-vio', tierBadgeSvg(t) + '<div class="pft-txt"><em class="pft-k">Rang actuel</em><b id="pfRank">' + TIERS[t][0] + '</b><small>' + r.pts + ' pts' + (nx ? ' · ' + (nx[2] - r.pts) + ' → ' + nx[0] : ' · Max') + '</small></div>');
+  tRank.type = 'button'; tRank.id = 'pfSeason';
+  tRank.addEventListener('click', () => { sfx('tap'); openPage('ranked'); });
+
+  const tBest = el('button', 'pftile t-teal', tierBadgeSvg(bt) + '<div class="pft-txt"><em class="pft-k">Meilleur rang</em><b>' + TIERS[bt][0] + '</b><small>' + r.best + ' pts · ' + seasonLeft() + '</small></div>');
+  tBest.type = 'button';
+  tBest.addEventListener('click', () => { sfx('tap'); openPage('ranked'); });
+
+  grid.append(tQual, tCrown, tRank, tBest);
+  B.appendChild(grid);
+
+  const acts = el('div', 'pfacts');
+  const cl = el('button', 'pfclub pfroom'); cl.type = 'button'; cl.id = 'pfClub';
+  const inRoom = NET.role !== 'solo' && NET.code;
+  cl.innerHTML = PF_ICONS.room + '<span class="pfact-txt"><small>Salon</small><b>' + (inRoom ? 'Salon ' + NET.code : 'Pas de salon') + '</b></span><i class="pfchev">›</i>';
+  cl.addEventListener('click', () => { sfx('tap'); openPage('online'); });
+  acts.appendChild(cl);
+
+  if (cloudOn()) {
+    const ac = el('button', 'pfclub pfsave' + (CLOUD.user ? ' linked' : '')); ac.type = 'button'; ac.id = 'pfCloud';
     const glogo = '<svg class="pfg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>';
-    ac.innerHTML = '<span><small>Sauvegarde du compte</small><b class="pfgl">' + glogo + (CLOUD.user ? '✓ Relié à ' + CLOUD.prov : 'Relier à Google') + '</b></span><i>›</i>';
-    ac.addEventListener('click', () => { sfx('tap'); CLOUD.user ? cloudPanel() : loginWindow(false); }); B.appendChild(ac);
+    ac.innerHTML = glogo + '<span class="pfact-txt"><small>Sauvegarde du compte</small><b class="pfgl">' + (CLOUD.user ? '<em class="pfok">✓</em> Relié à ' + CLOUD.prov : 'Relier un compte') + '</b></span><i class="pfchev">›</i>';
+    ac.addEventListener('click', () => { sfx('tap'); CLOUD.user ? cloudPanel() : loginWindow(false); });
+    acts.appendChild(ac);
   }
-  const sl = $('pfSlots'); sl.textContent = ''; for (let k = 0; k < 4; k++) { const e = EMOTES.find(x => x.id === myEmotes[k]); sl.appendChild(el('b', '', e ? e.e : '')); }
+  B.appendChild(acts);
+
+  const sl = $('pfSlots'); sl.textContent = '';
+  for (let k = 0; k < 4; k++) { const e = EMOTES.find(x => x.id === myEmotes[k]); sl.appendChild(el('b', '', e ? e.e : '')); }
 }
 
 function renderRanked() {
   const W = $('rkWrap'); W.textContent = ''; const r = rk(), t = tierOf(r.pts), nx = TIERS[t + 1];
   const me = document.createElement('div'); me.className = 'rkme'; me.id = 'rkMe';
   const pct = nx ? Math.round((r.pts - TIERS[t][2]) / (nx[2] - TIERS[t][2]) * 100) : 100;
-  me.innerHTML = '<small>Ton rang cette saison</small><i>' + TIERS[t][1] + '</i><b>' + TIERS[t][0] + '</b><div class="rkbar"><i style="width:' + pct + '%"></i></div><small>' + r.pts + ' pts' + (nx ? ' · encore ' + (nx[2] - r.pts) + ' pour ' + nx[0] : ' · rang maximum !') + '</small><small>Gagne des points : +8 par manche qualifiée, +40 avec une couronne</small><small>Fin de saison dans : ' + seasonLeft() + '</small>';
+  me.innerHTML = '<small>Ton rang cette saison</small><i class="rkico">' + tierBadgeSvg(t) + '</i><b>' + TIERS[t][0] + '</b><div class="rkbar"><i style="width:' + pct + '%"></i></div><small>' + r.pts + ' pts' + (nx ? ' · encore ' + (nx[2] - r.pts) + ' pour ' + nx[0] : ' · rang maximum !') + '</small><small>Gagne des points : +8 par manche qualifiée, +40 avec une couronne</small><small>Fin de saison dans : ' + seasonLeft() + '</small>';
   const L = document.createElement('div'); L.className = 'rkl';
-  TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt' + (i === t ? ' on' : ''); d.innerHTML = '<i>' + x[1] + '</i><span>' + x[0] + '</span><em>' + (i === t ? 'Toi · ' : '') + x[2] + ' pts</em>'; L.appendChild(d); });
+  TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt' + (i === t ? ' on' : ''); d.innerHTML = '<i class="rkico">' + tierBadgeSvg(i) + '</i><span>' + x[0] + '</span><em>' + (i === t ? 'Toi · ' : '') + x[2] + ' pts</em>'; L.appendChild(d); });
   W.append(me, L);
 }
 let rkFrom = 'profile';
@@ -3505,9 +3554,9 @@ function renderSettings() {
     row(TR('set_cloud'), CLOUD.user ? TR('set_cloud_linked', { prov: CLOUD.prov }) : (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? TR('set_cloud_sub_gf') : TR('set_cloud_sub_g')), btn(CLOUD.user ? TR('set_connected') : TR('set_connect'), () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
     row(TR('set_parent'), TR('set_parent_sub'), btn(TR('open_btn'), () => askPin(parentPanel), 'setParent'));
     row(TR('set_tour'), TR('set_tour_sub'), btn(TR('set_tour_btn'), () => { sfx('tap'); window.__dailyShown = true; openPage('lobby'); setTimeout(() => { if (window.__zakiTour) window.__zakiTour.start(true); }, 220); }, 'setReplayTour'));
-    row(TR('set_reset'), TR('set_reset_sub'), btn(TR('set_reset_btn'), () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast(TR('set_reset_toast')); renderSettings(); }, 'setReset'));
+    row(TR('set_reset'), TR('set_reset_sub'), btn(TR('set_reset_btn'), () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; window.dispatchEvent(new CustomEvent('zaki:musicchange', { detail: { muted: SET.mus <= 0, mus: SET.mus } })); applyBtn(); applyGfx(); resize(); applyFps(); toast(TR('set_reset_toast')); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
-    row(TR('set_music'), null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
+    row(TR('set_music'), null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0) { try { localStorage.setItem('zaki_lastMus', String(SET.mus)); } catch (e) { } if (music.paused) music.play().catch(() => { }); } else { music.pause(); } window.dispatchEvent(new CustomEvent('zaki:musicchange', { detail: { muted: SET.mus <= 0, mus: SET.mus } })); }));
     row(TR('set_sfx'), null, slider('sfx', () => sfx('tap')));
   } else if (t === 'gfx') {
     row(TR('set_gfx'), TR('set_gfx_sub'), seg('gfx', [[0, TR('set_gfx_low')], [1, TR('set_gfx_med')], [2, TR('set_gfx_high')]], () => { applyGfx(); resize(); }));
@@ -3810,6 +3859,22 @@ function closeControlsEditor() {
 applyBtn(); applyFps();
 /* ---- musique + effets ---- */
 const music = new Audio('audio/zaki.mp3'); music.loop = true; music.preload = 'auto'; music.volume = SET.mus / 100 * 0.7;
+window.__zakiMusic = {
+  isMuted: () => SET.mus <= 0,
+  toggle() {
+    if (SET.mus > 0) {
+      try { localStorage.setItem('zaki_lastMus', String(SET.mus)); } catch (e) { }
+      SET.mus = 0; music.volume = 0; music.pause();
+    } else {
+      const prev = Math.max(10, Math.min(100, Number(localStorage.getItem('zaki_lastMus')) || DEFSET.mus));
+      SET.mus = prev; music.volume = SET.mus / 100 * 0.7; music.play().catch(() => { });
+    }
+    saveSet();
+    if (UI.cur === 'settings') renderSettings();
+    window.dispatchEvent(new CustomEvent('zaki:musicchange', { detail: { muted: SET.mus <= 0, mus: SET.mus } }));
+    return SET.mus <= 0;
+  }
+};
 let actx = null;
 window.addEventListener('pointerdown', () => {
   if (music.paused && SET.mus > 0) music.play().catch(() => { });
@@ -3817,7 +3882,9 @@ window.addEventListener('pointerdown', () => {
   if (state === 'lobby') goFull();
 }, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) music.pause(); else if (SET.mus > 0 && actx) music.play().catch(() => { }); });
-function buzz(ms) { if (SET.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } }
+let _lastHitBuzz = 0;
+function buzz(ms) { if (SET.vib && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') try { navigator.vibrate(ms); } catch (e) { } }
+function hitBuzz(r, pat) { if (r !== me) return; const now = performance.now(); if (now - _lastHitBuzz < 140) return; _lastHitBuzz = now; buzz(pat || [45, 20, 35]); }
 function sfx(kind) {
   if (!actx || SET.sfx <= 0) return;
   const v = SET.sfx / 100 * 0.22, t0 = actx.currentTime;
@@ -4815,7 +4882,7 @@ requestAnimationFrame(loop);
 /* ---------- Compte : connexion Google / Facebook et sauvegarde en ligne (Firebase) ----------
    La configuration publique du projet Firebase est dans firebase-config.js (window.ZAKI_FIREBASE).
    Aucun mot de passe ni secret ici. Dans l'APK, un pont natif optionnel window.AndroidAuth est utilisé (voir AUTH.md). */
-var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false }; // var : utilisé par store.set dès le démarrage
+var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false, manualAuth: false }; // var : utilisé par store.set dès le démarrage
 var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState)$/;
 function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
 // ancienne appli Android sans pont natif : Google y refuse la connexion web, on ne la propose pas
@@ -4827,7 +4894,7 @@ function cloudInit() {
   CLOUD.ready = loadJs('lib/firebase/firebase-app-compat.js').then(() => loadJs('lib/firebase/firebase-auth-compat.js')).then(() => loadJs('lib/firebase/firebase-firestore-compat.js')).then(() => {
     const fb = window.firebase; if (!fb.apps.length) fb.initializeApp(window.ZAKI_FIREBASE);
     CLOUD.db = fb.firestore();
-    return new Promise(ok => { let first = true; fb.auth().onAuthStateChanged(u => { CLOUD.user = u; CLOUD.prov = u ? provName(u) : ''; if (first) { first = false; ok(fb); } else if (u) cloudSyncIn(); refreshCloudRow(); }); });
+    return new Promise(ok => { let first = true; fb.auth().onAuthStateChanged(u => { CLOUD.user = u; CLOUD.prov = u ? provName(u) : ''; if (first) { first = false; ok(fb); } else if (u) cloudSyncIn(!CLOUD.manualAuth); refreshCloudRow(); }); });
   });
   CLOUD.ready.catch(() => { CLOUD.ready = null; });
   return CLOUD.ready;
@@ -4861,7 +4928,7 @@ function zakiAccount(mode, raw, pass, setErr) {
       const upd = (mode === 'create' && n.name) ? u.updateProfile({ displayName: n.name }).catch(() => { }) : Promise.resolve();
       return upd.then(() => {
         if (nm && (pname === 'Zak' || !store.get('name', '')) ) { pname = nm.slice(0, 14); store.set('name', pname); refreshLobby(); }
-        CLOUD.user = u; CLOUD.prov = provName(u); closeLogin(); bonusOnce(); refreshCloudRow(); return cloudSyncIn().then(() => true);
+        CLOUD.manualAuth = true; CLOUD.user = u; CLOUD.prov = provName(u); closeLogin(); bonusOnce(); refreshCloudRow(); return cloudSyncIn(false).then(() => true);
       });
     });
   }).catch(e => { setErr(zakiAuthMsg(e && e.code)); return false; });
@@ -4893,29 +4960,32 @@ function cloudLoad(cloud) {
 const snapInfo = d => { const g = k => { try { return JSON.parse(d['zaki_' + k]); } catch (e) { return 0; } }; return 'Niv. ' + (Math.floor((g('xp') || 0) / 100) + 1) + ' · ' + (g('coins') || 0) + ' pièces · ' + (g('gems') || 0) + ' gemmes'; };
 // à la connexion : sur un téléphone déjà relié, la sauvegarde la plus récente gagne ;
 // sur un nouveau téléphone qui a déjà une partie en cours, le joueur choisit laquelle garder
-function cloudSyncIn() {
+function cloudSyncIn(silent = true) {
   if (!CLOUD.user || !CLOUD.db || CLOUD.busy) return Promise.resolve();
+  const isSilent = silent !== false && !CLOUD.manualAuth;
+  CLOUD.manualAuth = false;
   CLOUD.busy = true;
   const uid = CLOUD.user.uid;
   return CLOUD.db.collection('joueurs').doc(uid).get().then(doc => {
     const cloud = doc.exists ? doc.data() : null, linked = localStorage.getItem('zaki_cloudUid') === uid;
     const local = Number(localStorage.getItem('zaki_cloudT')) || 0;
-    const done = () => { CLOUD.busy = false; localStorage.setItem('zaki_cloudUid', uid); return cloudSave().then(() => toast('Compte sauvegardé ✓')); };
-    if (!cloud || !cloud.data) return done();
-    if (linked) { if (Number(cloud.t) > local) return cloudLoad(cloud); return done(); }
+    const done = (quiet) => { CLOUD.busy = false; localStorage.setItem('zaki_cloudUid', uid); return cloudSave().then(() => { if (!quiet) toast('Compte relié ✓'); }); };
+    if (!cloud || !cloud.data) return done(isSilent);
+    if (linked) { if (Number(cloud.t) > local) return cloudLoad(cloud); return done(isSilent); }
     const fresh = !store.get('games', 0) && !store.get('xp', 0);
     if (fresh) return cloudLoad(cloud);
     CLOUD.busy = false;
     panel('Quelle partie garder ?', b => {
       prow(b, 'En ligne : ' + snapInfo(cloud.data), pbtn('Garder', '', () => { show('panel', false); cloudLoad(cloud); }));
-      prow(b, 'Ce téléphone : ' + snapInfo(localSnap()), pbtn('Garder', '', () => { show('panel', false); done(); }));
+      prow(b, 'Ce téléphone : ' + snapInfo(localSnap()), pbtn('Garder', '', () => { show('panel', false); done(false); }));
     });
-  }).catch(() => { CLOUD.busy = false; toast('Sauvegarde impossible pour le moment'); });
+  }).catch(() => { CLOUD.busy = false; if (!isSilent) toast('Sauvegarde impossible pour le moment'); });
 }
 function cloudLogin(kind) {
   if (!cloudOn()) { toast('Connexion pas encore activée sur ce jeu'); return; }
   if (oldApk()) { toast('Mets à jour l\'appli Zaki pour te connecter'); return; }
   sfx('tap');
+  CLOUD.manualAuth = true;
   cloudInit().then(fb => {
     const A = fb.auth();
     if (window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function') { window.AndroidAuth.signIn(kind); return; } // appli Android : connexion native
@@ -4927,6 +4997,7 @@ function cloudLogin(kind) {
 }
 // réponse du pont natif Android : { provider: 'google'|'facebook', idToken?, accessToken? }
 window.onZakiAuth = r => {
+  CLOUD.manualAuth = true;
   cloudInit().then(fb => {
     const c = r.provider === 'facebook' ? fb.auth.FacebookAuthProvider.credential(r.accessToken) : fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
     return fb.auth().signInWithCredential(c).then(() => { closeLogin(); bonusOnce(); });
@@ -4954,6 +5025,7 @@ function googleRedirect() {
   let ok = false; try { ok = !!st && st === localStorage.getItem('zaki_oauthState'); localStorage.removeItem('zaki_oauthState'); } catch (e) { }
   history.replaceState(null, '', location.pathname + location.search);
   if (!tok || !ok) { if (h.get('error')) setTimeout(() => toast('Connexion annulée'), 1500); return; }
+  CLOUD.manualAuth = true;
   cloudInit().then(fb => fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(tok)))
     .then(() => { closeLogin(); bonusOnce(); })
     .catch(() => setTimeout(() => toast('Connexion impossible, réessaie'), 1500));
@@ -4999,13 +5071,14 @@ function loginWindow(first) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
 if (cloudOn()) {
-  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby') || !localStorage.getItem('zaki_tour_done_v1') || (window.__zakiTour && window.__zakiTour.active)) return; loginWindow(true); }, 2500); }).catch(() => { });
+  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(true); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby') || !localStorage.getItem('zaki_tour_done_v1') || (window.__zakiTour && window.__zakiTour.active)) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
 if (window.__zakiI18n) {
   window.__zakiI18n.applyDom();
   window.__zakiI18n.onChange(() => {
     refreshLobby();
     if (UI.cur === 'settings') renderSettings();
+    if (UI.cur === 'profile') renderProfile();
     if (UI.cur === 'online') {
       const v = $('onVer'), rm = window.__zakiI18n.getRegionMeta();
       if (v) v.innerHTML = '<span>' + TR('gr_version') + ' : ' + BUILD_VER + '</span><b>' + TR('gr_server') + ' : ' + rm.badge + '</b>';
@@ -5016,7 +5089,7 @@ if (window.__zakiI18n) {
     if (NET.mm) mmUI();
   });
 }
-window.__zaki = { openLogin: () => loginWindow(false), setRegion: c => window.__zakiI18n && window.__zakiI18n.setRegion(c), getRegion: () => window.__zakiI18n ? window.__zakiI18n.getRegion() : 'intl', setLang: c => window.__zakiI18n && window.__zakiI18n.setLang(c), getLang: () => window.__zakiI18n ? window.__zakiI18n.getLang() : 'fr', getMmTopic: () => mmTopic(), toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, cloud: CLOUD, cloudSyncIn, setRegion: c => window.__zakiI18n && window.__zakiI18n.setRegion(c), getRegion: () => window.__zakiI18n ? window.__zakiI18n.getRegion() : 'intl', setLang: c => window.__zakiI18n && window.__zakiI18n.setLang(c), getLang: () => window.__zakiI18n ? window.__zakiI18n.getLang() : 'fr', getMmTopic: () => mmTopic(), toast, step, hitBuzz, buzz, get me() { return me; }, get sweepers() { return sweepers; }, get balls() { return balls; }, get blocks() { return blocks; }, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {
