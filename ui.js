@@ -86,9 +86,9 @@ const UI = (() => {
   put('online', 'div', 'grver', [980, 10, 1324, 92], 'onVer').innerHTML = '<span>Version : —</span><b>Serveur : EU</b>';
   const portal = put('online', 'div', 'grportal', [452, 70, 892, 510], 'onPortal');
   portal.innerHTML = '';
-  put('online', 'button', 'grinfo', [28, 436, 80, 488], 'onInfo', 'i').setAttribute('aria-label', 'Comment créer un groupe');
-  put('online', 'div', 'grh', [92, 428, 500, 492], 'onCreateL', 'CRÉER UN GROUPE');
-  put('online', 'button', 'grbtn', [100, 508, 440, 600], 'onCreate', 'NORMAL');
+  put('online', 'button', 'grinfo', [28, 564, 80, 616], 'onInfo', 'i').setAttribute('aria-label', 'Comment créer un groupe');
+  put('online', 'div', 'grh', [92, 556, 500, 620], 'onCreateL', 'CRÉER UN GROUPE');
+  put('online', 'button', 'grbtn', [100, 624, 440, 712], 'onCreate', 'NORMAL');
   put('online', 'div', 'grh', [860, 428, 1310, 492], 'onJoinL', 'REJOINDRE UN GROUPE');
   put('online', 'div', 'grsub', [860, 490, 1310, 528], 'onJoinS', 'Saisir le code du salon');
   const inp = put('online', 'input', 'codein grcode', [880, 536, 1148, 608], 'onInput');
