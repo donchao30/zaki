@@ -4800,7 +4800,45 @@ function cloudInit() {
   CLOUD.ready.catch(() => { CLOUD.ready = null; });
   return CLOUD.ready;
 }
-function provName(u) { const p = (u.providerData[0] || {}).providerId || ''; return p.includes('facebook') ? 'Facebook' : p.includes('google') ? 'Google' : 'ton compte'; }
+function provName(u) { const p = (u.providerData[0] || {}).providerId || ''; return p.includes('facebook') ? 'Facebook' : p.includes('google') ? 'Google' : p === 'password' ? 'Compte Zaki (' + zakiIdLabel(u) + ')' : 'ton compte'; }
+// Compte Zaki : un identifiant (ex. Ori30) devient <ori30>@id.zaki.jeu pour Firebase, un e-mail reste tel quel
+const ZID_DOM = '@id.zaki.jeu';
+function zakiIdLabel(u) { const e = (u && u.email) || ''; return e.endsWith(ZID_DOM) ? ((u.displayName) || e.slice(0, -ZID_DOM.length)) : e; }
+function zakiIdNorm(raw) {
+  const v = String(raw || '').trim();
+  if (v.includes('@')) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return { err: 'Adresse e-mail invalide' }; return { email: v.toLowerCase(), isMail: true }; }
+  if (v.length < 3) return { err: 'Identifiant trop court (3 caractères min.)' };
+  if (v.length > 20) return { err: 'Identifiant trop long (20 caractères max.)' };
+  if (!/^[A-Za-z0-9._-]+$/.test(v)) return { err: 'Identifiant : lettres, chiffres, point, tiret ou _ uniquement (sans espace)' };
+  return { email: v.toLowerCase() + ZID_DOM, isMail: false, name: v };
+}
+function zakiAuthMsg(c) {
+  return ({ 'auth/email-already-in-use': 'Cet identifiant ou e-mail est déjà utilisé', 'auth/wrong-password': 'Identifiant ou mot de passe incorrect', 'auth/invalid-credential': 'Identifiant ou mot de passe incorrect', 'auth/invalid-login-credentials': 'Identifiant ou mot de passe incorrect', 'auth/user-not-found': 'Aucun compte trouvé avec cet identifiant', 'auth/weak-password': 'Mot de passe trop court (6 caractères min.)', 'auth/invalid-email': 'Identifiant ou e-mail invalide', 'auth/too-many-requests': 'Trop d\'essais, patiente un peu puis réessaie', 'auth/network-request-failed': 'Pas de connexion internet', 'auth/operation-not-allowed': 'Connexion par identifiant pas encore activée sur le serveur Zaki' })[c] || 'Connexion impossible, réessaie';
+}
+function zakiAccount(mode, raw, pass, setErr) {
+  const n = zakiIdNorm(raw); if (n.err) return setErr(n.err), Promise.resolve(false);
+  if (String(pass || '').length < 6) return setErr('Mot de passe trop court (6 caractères min.)'), Promise.resolve(false);
+  if (!cloudOn()) return setErr('Connexion pas encore activée sur ce jeu'), Promise.resolve(false);
+  setErr('');
+  return cloudInit().then(fb => {
+    const A = fb.auth();
+    const go = mode === 'create' ? A.createUserWithEmailAndPassword(n.email, pass) : A.signInWithEmailAndPassword(n.email, pass);
+    return go.then(cr => {
+      const u = cr.user, nm = n.name || (u.displayName || '');
+      const upd = (mode === 'create' && n.name) ? u.updateProfile({ displayName: n.name }).catch(() => { }) : Promise.resolve();
+      return upd.then(() => {
+        if (nm && (pname === 'Zak' || !store.get('name', '')) ) { pname = nm.slice(0, 14); store.set('name', pname); refreshLobby(); }
+        CLOUD.user = u; CLOUD.prov = provName(u); closeLogin(); bonusOnce(); refreshCloudRow(); return cloudSyncIn().then(() => true);
+      });
+    });
+  }).catch(e => { setErr(zakiAuthMsg(e && e.code)); return false; });
+}
+function zakiForgot(raw, setErr, setOk) {
+  const n = zakiIdNorm(raw);
+  if (!String(raw || '').includes('@')) { setErr('Avec un identifiant sans e-mail, la réinitialisation n\'est pas possible : tape ton adresse e-mail'); return; }
+  if (n.err) { setErr(n.err); return; }
+  cloudInit().then(fb => fb.auth().sendPasswordResetEmail(n.email)).then(() => { setErr(''); setOk('E-mail de réinitialisation envoyé ✓'); }).catch(e => setErr(zakiAuthMsg(e && e.code)));
+}
 function refreshCloudRow() { if ($('setCloud')) renderSettings(); if ($('pfCloud')) renderProfile(); }
 function localSnap() { const d = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('zaki_') && !CLOUD_SKIP.test(k)) d[k] = localStorage.getItem(k); } } catch (e) { } return d; }
 function cloudDirty() {
@@ -4897,24 +4935,40 @@ function cloudPanel() {
 }
 function closeLogin() { const w = $('loginWin'); if (w) w.remove(); }
 function loginWindow(first) {
+  if (window.__zakiTour && window.__zakiTour.active) window.__zakiTour.stop(false);
   closeLogin();
   const w = document.createElement('div'); w.id = 'loginWin'; w.className = 'loginwin';
-  w.innerHTML = '<div class="lgbox"><div class="lggift">+50 <img class="tgem" src="img/shop/gem.png" alt=""> offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
+  w.innerHTML = '<div class="lgbox lg2"><div class="lgcol lgleft"><div class="lggift">+50 <img class="tgem" src="img/shop/gem.png" alt=""> offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
     + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>Continuer avec Google</span></button>'
     + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>Continuer avec Facebook</span></button>'
-    + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>';
+    + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>'
+    + '<div class="lgcol lgacc"><div class="lgacct">Compte Zaki</div><div class="lgseg"><button type="button" class="on" id="lgModeC">Créer un compte</button><button type="button" id="lgModeS">Se connecter</button></div>'
+    + '<input id="lgId" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Identifiant ou e-mail" aria-label="Identifiant ou e-mail">'
+    + '<div class="lgpw"><input id="lgPw" type="password" autocomplete="new-password" maxlength="64" placeholder="Mot de passe (6 caractères min.)" aria-label="Mot de passe"><button type="button" id="lgEye" aria-label="Afficher le mot de passe">👁</button></div>'
+    + '<div class="lgerr" id="lgErr" role="alert"></div><button type="button" class="lgsub" id="lgSubmit"><span>Créer mon compte</span></button><button type="button" class="lgforgot hide" id="lgForgot">Mot de passe oublié ?</button></div></div>';
   document.body.appendChild(w);
   $('lgGoogle').addEventListener('click', () => cloudLogin('google'));
   if (!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook)) $('lgFacebook').remove(); else
   $('lgFacebook').addEventListener('click', () => cloudLogin('facebook'));
   $('lgLater').addEventListener('click', () => { sfx('tap'); closeLogin(); });
+  let mode = 'create';
+  const err = $('lgErr'), setErr = t => { err.classList.remove('ok'); err.textContent = t || ''; }, setOk = t => { err.classList.add('ok'); err.textContent = t; };
+  const setMode = m => { mode = m; $('lgModeC').classList.toggle('on', m === 'create'); $('lgModeS').classList.toggle('on', m !== 'create'); $('lgSubmit').firstChild.textContent = m === 'create' ? 'Créer mon compte' : 'Se connecter'; $('lgForgot').classList.toggle('hide', m === 'create'); $('lgPw').setAttribute('autocomplete', m === 'create' ? 'new-password' : 'current-password'); setErr(''); };
+  $('lgModeC').addEventListener('click', () => { sfx('tap'); setMode('create'); });
+  $('lgModeS').addEventListener('click', () => { sfx('tap'); setMode('signin'); });
+  $('lgEye').addEventListener('click', () => { const p = $('lgPw'), sh = p.type === 'password'; p.type = sh ? 'text' : 'password'; $('lgEye').classList.toggle('on', sh); $('lgEye').setAttribute('aria-label', sh ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); });
+  let busy = false;
+  const submit = () => { if (busy) return; sfx('tap'); busy = true; $('lgSubmit').classList.add('busy'); zakiAccount(mode, $('lgId').value, $('lgPw').value, setErr).finally(() => { busy = false; const b = $('lgSubmit'); if (b) b.classList.remove('busy'); }); };
+  $('lgSubmit').addEventListener('click', submit);
+  $('lgPw').addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  $('lgForgot').addEventListener('click', () => { sfx('tap'); zakiForgot($('lgId').value, setErr, setOk); });
   if (first) store.set('authAsked', true);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
 if (cloudOn()) {
   cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby') || !localStorage.getItem('zaki_tour_done_v1') || (window.__zakiTour && window.__zakiTour.active)) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
-window.__zaki = { toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+window.__zaki = { openLogin: () => loginWindow(false), toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {
