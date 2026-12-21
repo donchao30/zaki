@@ -992,6 +992,28 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .ce-party{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border-radius:999px;background:linear-gradient(135deg,#12207e,#2e1476);border:3px solid #fff;white-space:nowrap}
 .ce-party .dot{width:9px;height:9px;border-radius:50%;background:#26e383}.ce-party .lbl{font:italic 12px/1 'Lilita One',sans-serif}
 .ce-party .ic{width:24px;height:24px;border-radius:50%;background:linear-gradient(#53e0ff,#1f7bff);border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}.ce-party .ic.g{background:linear-gradient(#5cff86,#1bb24a)}
+
+/* ---- i18n & Server Region ---- */
+.lb-i18n{display:none;position:absolute;align-items:center;justify-content:center;font-family:'Lilita One',sans-serif;color:#fff;letter-spacing:.3px;-webkit-text-stroke:.42cqh #1c1045;paint-order:stroke fill;text-shadow:0 .38cqh 0 rgba(20,8,55,.65);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 1.2cqh;border-radius:999px}
+body.i18n-nonfr .lb-i18n{display:flex}
+.lb-i18n.c-shop{left:34%;right:5%;top:17%;bottom:19%;font-size:4.4cqh;background:linear-gradient(180deg,#ff6eb8 0%,#e92b8e 100%)}
+.lb-i18n.c-locker{left:34%;right:5%;top:17%;bottom:19%;font-size:4.4cqh;background:linear-gradient(180deg,#39beff 0%,#127de6 100%)}
+.lb-i18n.c-pass{left:34%;right:5%;top:17%;bottom:19%;font-size:4.4cqh;background:linear-gradient(180deg,#b45eff 0%,#7b2ae0 100%)}
+.lb-i18n.c-maps{left:34%;right:5%;top:17%;bottom:19%;font-size:4.4cqh;background:linear-gradient(180deg,#38d957 0%,#139c34 100%)}
+.lb-i18n.c-play{left:31%;right:7%;top:15%;bottom:38%;font-size:8.6cqh;background:linear-gradient(180deg,#ffe44a 0%,#ffb700 100%);-webkit-text-stroke:.65cqh #522000;text-shadow:0 .5cqh 0 #522000}
+.srow.srow-stack{flex-direction:column;align-items:stretch;gap:1.3cqh;padding:1.6cqh 2.2cqh;min-height:auto}
+.srow-top{display:flex;align-items:baseline;justify-content:space-between;gap:1.4cqh}
+.srow-top>span{font-size:3.5cqh;color:#3b1a7a}
+.srow-top small{display:block;font-size:2.2cqh;opacity:.68}
+.spills{display:flex;flex-wrap:wrap;gap:1cqh;align-items:center}
+.spill{border:.38cqh solid #fff;border-radius:999px;height:5.6cqh;padding:0 1.75cqh;background:linear-gradient(#9b72ff,#6b3ee0);color:#fff;font:2.75cqh/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 .45cqh 0 #3b1a7a;display:inline-flex;align-items:center;justify-content:center;gap:.55cqh;white-space:nowrap;transition:transform .08s,filter .08s}
+.spill:active{transform:translateY(.35cqh);filter:brightness(1.08)}
+.spill.sel{background:linear-gradient(#ffe36a,#ffb916);color:#2b125a;box-shadow:0 .45cqh 0 #b86e00}
+#mm .mmreg{display:inline-flex;align-items:center;gap:1.2vh;padding:1vh 3.2vh;border-radius:999px;background:rgba(255,255,255,.18);border:.45vh solid rgba(255,255,255,.85);font-size:3.8vh;line-height:1.1;color:#fff;box-shadow:0 .5vh 0 rgba(20,8,55,.45)}
+.grbtn{white-space:nowrap}
+body.lang-ar .srow>span:first-child,body.lang-ar .srow-top>span,body.lang-ar #panel .qtitle,body.lang-ar #panel .qstat,body.lang-ar #panel .qcd,body.lang-ar #ztCard .zt-title,body.lang-ar #ztCard .zt-body,body.lang-ar #partyCard .pl-box p,body.lang-ar #partyMsgList,body.lang-ar #loginWin .lgleft h2,body.lang-ar #loginWin .lgleft p,body.lang-ar #mm .mmh,body.lang-ar #mm .mmt,body.lang-ar #mm .mms,body.lang-ar .grh,body.lang-ar .grsub{direction:rtl;unicode-bidi:plaintext}
+body.lang-ar .lb-i18n,body.lang-ar .pillbtn,body.lang-ar .grbtn,body.lang-ar .spill{font-family:'Nunito','Lilita One',sans-serif;font-weight:900}
+body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight:900}
 </style>
 </head>
 <body>
@@ -1017,7 +1039,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 <div class="screen dim hide" id="panel"><div class="card pcard"><h2 id="pnT"></h2><div id="pnB"></div><button class="play" id="pnX">Fermer</button></div></div>
 <div class="screen dim hide" id="chest"><div class="chestbox"><div class="cbx" id="cbx">🎁</div><div class="cres" id="cres"></div><button class="play hide" id="cOk">Super !</button></div></div>
 <div class="screen dim hide" id="pmenu"><div class="card"><h2>Menu</h2><p class="small">La partie continue pendant ce temps.</p><div class="col"><button class="play" id="pmGo">Continuer</button><button class="play ghost" id="pmQuit">Quitter la partie</button></div></div></div>
-<div id="mm" class="hide"><div class="mmcard"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmn" id="mmN">1 / 8</div><div class="mmdots" id="mmDots"></div><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div><button class="minibtn ghost" id="mmCancel">Annuler</button></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
+<div id="mm" class="hide"><div class="mmcard"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmreg" id="mmReg">🌍 International</div><div class="mmn" id="mmN">1 / 8</div><div class="mmdots" id="mmDots"></div><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div><button class="minibtn ghost" id="mmCancel">Annuler</button></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
 <div id="fade"></div>
 
 <div class="screen hide" id="loading" style="background:#8fdcff url(loading.jpg) center/cover no-repeat;align-items:end"><div class="card" style="max-width:420px;padding:10px 16px;margin-bottom:6px"><p id="loadTxt" style="margin:0;font-weight:900">Chargement des persos…</p><div class="bar" style="margin-top:8px"><i id="loadBar"></i></div></div></div>
@@ -1193,6 +1215,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 <script src="lib/skeletonutils.js"></script>
 <script src="lib/mqtt.min.js"></script>
 <script src="firebase-config.js"></script>
+<script src="i18n.js"></script>
 <script src="ui.js"></script>
 <script src="game.js"></script>
 <script src="party.js"></script>

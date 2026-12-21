@@ -381,11 +381,17 @@
   function renderStep() {
     if (!active || !curSteps.length) return;
     const def = curSteps[curIdx];
+    const idx = STEP_DEFS.indexOf(def);
+    const I18N = window.__zakiI18n;
     pillEl.textContent = (curIdx + 1) + ' / ' + curSteps.length;
-    titleEl.textContent = def.title;
-    if (def.html) bodyEl.innerHTML = def.html;
+    titleEl.textContent = (I18N && idx >= 0) ? I18N.t('tour_' + idx + '_t') : def.title;
+    if (I18N && idx >= 0) bodyEl.innerHTML = I18N.t('tour_' + idx + '_b');
+    else if (def.html) bodyEl.innerHTML = def.html;
     else bodyEl.textContent = def.text;
-    nextEl.textContent = (curIdx === curSteps.length - 1) ? "C'est parti !" : 'Suivant';
+    if (skipEl) skipEl.textContent = I18N ? I18N.t('tour_skip') : 'Passer';
+    nextEl.textContent = (curIdx === curSteps.length - 1)
+      ? (I18N ? I18N.t('tour_done') : "C'est parti !")
+      : (I18N ? I18N.t('tour_next') : 'Suivant');
     layout();
     scheduleLayout();
   }
@@ -450,6 +456,9 @@
     }, 500);
   }
 
+  if (window.__zakiI18n) {
+    window.__zakiI18n.onChange(() => { if (active) renderStep(); });
+  }
   window.__zakiTour = {
     start,
     next,

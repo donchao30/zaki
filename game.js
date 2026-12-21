@@ -1,6 +1,7 @@
 'use strict';
 {
 const $ = id => document.getElementById(id);
+const TR = (k, v) => (window.__zakiI18n ? window.__zakiI18n.t(k, v) : k);
 const T = THREE;
 
 /* ---------- Données ---------- */
@@ -2521,10 +2522,10 @@ function refreshLobby() {
   $('lname').textContent = CHARS[myChar][0];
   $('lcls').textContent = CHARS[myChar][3];
   $('lbName').textContent = pname; $('lbAvatar').src = thumb(myChar);
-  $('lbLvl').textContent = 'Niv. ' + (Math.floor(xp / 100) + 1);
+  $('lbLvl').textContent = TR('lb_lvl', { n: Math.floor(xp / 100) + 1 });
   $('lbXp').querySelector('i').style.width = (xp % 100) + '%'; $('lbXp').querySelector('span').textContent = (xp % 100) + ' / 100 XP';
-  $('sh1').textContent = 'Voir';
-  const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? 'Demain !' : '+30 pièces';
+  $('sh1').textContent = TR('sh_c1_btn');
+  const today = new Date().toDateString(); $('sh3').textContent = store.get('gift', '') === today ? TR('q_done') : TR('sh_c3_btn');
 }
 let lobbyLook = null, podium = null, showLooks = [];
 const LOB = { yaw: 0, v: 0, drag: false, t: 0, k: () => 0.0125 * Math.min(1.6, 900 / Math.max(500, window.innerWidth || 900)) }; // rotation du skin de l'accueil : angle ajouté, vitesse (rad/s), doigt posé
@@ -2564,7 +2565,7 @@ function renderSalon() {
   const mems = partyMembers(), isHost = NET.role === 'host';
   const readyN = mems.filter(m => m.ready).length;
   $('saCode').textContent = NET.code || '----';
-  $('saCount').textContent = 'Joueurs prêts ' + readyN + '/24';
+  $('saCount').textContent = TR('sa_ready_count', { n: readyN });
   const list = $('saList'); list.textContent = '';
   mems.forEach(m => {
     const row = document.createElement('div'); row.className = 'sarow' + (m.me ? ' me' : '');
@@ -2581,12 +2582,12 @@ function renderSalon() {
   $('saPlay').classList.toggle('hide', !isHost); $('saPlay').disabled = !canPlay; $('saPlay').textContent = canPlay ? 'JOUER' : 'EN ATTENTE…';
   $('saReady').classList.toggle('hide', isHost); $('saWait').classList.toggle('hide', isHost);
   if (isHost) {
-    $('saStatus').textContent = !NET.peers.length ? 'En attente de tes amis…' : canPlay ? 'Tout le monde est prêt !' : 'En attente que tous soient prêts…';
+    $('saStatus').textContent = !NET.peers.length ? TR('sa_wait_friends') : canPlay ? TR('sa_all_ready') : TR('sa_wait_ready');
     $('saHint').textContent = !NET.peers.length ? 'Partage le code pour faire venir tes amis.' : canPlay ? 'Lance le tournoi pour tout le salon.' : 'Les invités doivent appuyer sur JE SUIS PRÊT.';
   } else {
     $('saReady').textContent = NET.ready ? 'PRÊT ✓' : 'JE SUIS PRÊT';
     $('saReady').classList.toggle('on', !!NET.ready);
-    $('saStatus').textContent = NET.ready ? 'Tu es prêt !' : 'Appuie quand tu es prêt';
+    $('saStatus').textContent = NET.ready ? TR('sa_you_ready') : TR('sa_tap_ready');
     $('saHint').textContent = 'Le départ se fera automatiquement pour tout le monde.';
   }
 }
@@ -2855,7 +2856,7 @@ function flushPendingQuests() {
   const cnt = pendingCompletedQuests.length;
   pendingCompletedQuests = [];
   refreshLobby();
-  toast(cnt === 1 ? '1 quête terminée ! Récompense prête dans Quêtes' : cnt + ' quêtes terminées ! Récompenses prêtes dans Quêtes');
+  toast(cnt === 1 ? TR('q_toast_one') : TR('q_toast_many', { n: cnt }));
 }
 const questsReady = () => { const q = questsToday(); return q.ids.filter((id, j) => QMAP[id] && q.n[j] >= QMAP[id].goal && !q.got[j]).length; };
 function questRewardHtml(rw) {
@@ -2866,7 +2867,7 @@ function questRewardHtml(rw) {
   return h;
 }
 function openQuests() {
-  panel('Quêtes du jour', b => {
+  panel(TR('q_title'), b => {
     const card = document.querySelector('#panel .pcard');
     if (card) card.classList.add('qmodal');
     const q = questsToday();
@@ -2875,16 +2876,16 @@ function openQuests() {
     head.className = 'qhead';
     const stat = document.createElement('span');
     stat.className = 'qstat';
-    stat.textContent = doneCnt === Q_COUNT ? 'Toutes les quêtes terminées !' : doneCnt + ' / ' + Q_COUNT + ' terminées';
+    stat.textContent = doneCnt === Q_COUNT ? TR('q_all_done') : TR('q_progress', { done: doneCnt, total: Q_COUNT });
     const cd = document.createElement('span');
     cd.className = 'qcd';
-    cd.textContent = '⏱ Renouvellement dans ' + formatQuestCountdown();
+    cd.textContent = TR('q_renew', { t: formatQuestCountdown() });
     head.append(stat, cd);
     b.appendChild(head);
     clearQuestTimer();
     qCountdownTimer = setInterval(() => {
       if ($('panel').classList.contains('hide')) { clearQuestTimer(); return; }
-      cd.textContent = '⏱ Renouvellement dans ' + formatQuestCountdown();
+      cd.textContent = TR('q_renew', { t: formatQuestCountdown() });
     }, 30000);
 
     const list = document.createElement('div');
@@ -2902,7 +2903,7 @@ function openQuests() {
       info.className = 'qinfo';
       const ttl = document.createElement('div');
       ttl.className = 'qtitle';
-      ttl.textContent = def.label;
+      ttl.textContent = TR('q_' + def.id) || def.label;
       const meta = document.createElement('div');
       meta.className = 'qmeta';
       const prog = document.createElement('div');
@@ -2926,10 +2927,10 @@ function openQuests() {
       if (claimed) {
         const s = document.createElement('span');
         s.className = 'qdone';
-        s.textContent = '✓ Fait';
+        s.textContent = TR('q_done');
         act.appendChild(s);
       } else if (done) {
-        const btn = pbtn('RÉCLAMER', 'qclaim', () => {
+        const btn = pbtn(TR('q_claim').toUpperCase(), 'qclaim', () => {
           if (q.got[j]) return;
           q.got[j] = true; store.set('quests', quests);
           const parts = [];
@@ -2943,7 +2944,7 @@ function openQuests() {
       } else {
         const s = document.createElement('span');
         s.className = 'qwait';
-        s.textContent = 'En cours';
+        s.textContent = cur + '/' + def.goal;
         act.appendChild(s);
       }
 
@@ -2986,7 +2987,7 @@ function pwCard(i, prem) {
 let pwScrollInit = false;
 function renderPass() {
   const p = passW(), l = pwLvl();
-  const days = 7 - ((dayNum() + 3) % 7) || 7; if ($('passDays')) $('passDays').textContent = 'J-' + days;
+  const days = 7 - ((dayNum() + 3) % 7) || 7; if ($('passDays')) $('passDays').textContent = TR('pass_days', { d: days });
   if ($('passXp')) $('passXp').textContent = l >= PW_N ? 'Max' : (p.xp % PW_STEP) + ' / ' + PW_STEP;
   if ($('passCoins')) $('passCoins').textContent = coins.toLocaleString('fr-FR');
   if ($('passGems')) $('passGems').textContent = gems;
@@ -3032,7 +3033,7 @@ function openPage(id) {
   } else if (window.__zakiTour && window.__zakiTour.active) {
     window.__zakiTour.stop(false);
   }
-  else if (id === 'online') { if (salonLive()) { openPage('salon'); return; } setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); if (v) v.innerHTML = '<span>Version : ' + BUILD_VER + '</span><b>Serveur : EU</b>'; }
+  else if (id === 'online') { if (salonLive()) { openPage('salon'); return; } setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); const rm = window.__zakiI18n ? window.__zakiI18n.getRegionMeta() : { badge: '🌍 International' }; if (v) v.innerHTML = '<span>' + TR('gr_version') + ' : ' + BUILD_VER + '</span><b>' + TR('gr_server') + ' : ' + rm.badge + '</b>'; }
   else if (id === 'salon') { if (!salonLive()) { openPage('online'); return; } showPortal(false); setShow([]); renderSalon(); }
   else if (id === 'chars') { chPick = myChar; tab = 'chars'; setTab('chars'); setShow([[chPick, 0]]); }
   else if (id === 'maps') { buildMaps(); setShow([]); }
@@ -3117,23 +3118,23 @@ function buildGrid() {
   if (tab === 'emotes') {
     EMOTES.forEach(e => { const own = hasEmote(e), b = itemTile(e, emPick === e, myEmotes.includes(e.id), !own, own ? e.n : lockText(e)); b.addEventListener('click', () => { emPick = e; sfx('tap'); emotePreview(e.e); buildGrid(); }); g.appendChild(b); });
     $('chName').textContent = emPick.e + ' ' + emPick.n; $('chCls').textContent = hasEmote(emPick) ? (myEmotes.includes(emPick.id) ? 'Équipée' : 'Touche Équiper') : lockText(emPick);
-    $('charsOkTxt').textContent = !hasEmote(emPick) && emPick.price ? 'Acheter' : myEmotes.includes(emPick.id) ? 'Retirer' : 'Équiper';
+    $('charsOkTxt').textContent = !hasEmote(emPick) && emPick.price ? TR('ch_buy') : myEmotes.includes(emPick.id) ? TR('ch_remove') : TR('ch_equip');
     return;
   }
   if (tab === 'special') {
     SPECIALS.forEach(x => { const own = mySpecials.includes(x.id), b = itemTile(x, spPick === x, mySpecial === x.id && own, !own, own ? x.n : x.price + ' 🪙'); b.classList.add('trimg'); b.querySelector('i').innerHTML = '<img alt="" src="img/specials/' + x.id + '.png">'; b.addEventListener('click', () => { spPick = x; sfx('tap'); buildGrid(); }); g.appendChild(b); });
     const own = mySpecials.includes(spPick.id);
     $('chName').textContent = spPick.e + ' ' + spPick.n; $('chCls').textContent = own ? (mySpecial === spPick.id ? 'Équipé' : spPick.d) : spPick.price + ' pièces · ' + spPick.d;
-    $('charsOkTxt').textContent = own ? (mySpecial === spPick.id ? 'Équipé' : 'Équiper') : 'Acheter';
+    $('charsOkTxt').textContent = own ? (mySpecial === spPick.id ? TR('ch_equipped') : TR('ch_equip')) : TR('ch_buy');
     return;
   }
   if (tab === 'trails') {
     TRAILS.forEach(t => { const own = hasTrail(t), b = itemTile(t, trPick === t, myTrail === t.id, !own, own ? t.n : lockText(t)); if (t.id !== 'none') { b.classList.add('trimg'); b.querySelector('i').innerHTML = '<img alt="" src="img/skins/tr_' + t.id + '.webp">'; } b.addEventListener('click', () => { trPick = t; sfx('tap'); buildGrid(); }); g.appendChild(b); });
     $('chName').textContent = trPick.e + ' ' + trPick.n; $('chCls').textContent = hasTrail(trPick) ? (myTrail === trPick.id ? 'Équipée' : 'Touche Équiper') : lockText(trPick);
-    $('charsOkTxt').textContent = hasTrail(trPick) ? 'Équiper' : 'Acheter';
+    $('charsOkTxt').textContent = hasTrail(trPick) ? TR('ch_equip') : TR('ch_buy');
     return;
   }
-  $('charsOkTxt').textContent = 'Équiper';
+  $('charsOkTxt').textContent = TR('ch_equip');
   const secs = { M: [], L: [], E: [], R: [], U: [], O: [] }; // classés par rareté, comme dans Stumble
   CHARS.forEach((c, i) => {
     if (chFilt !== 'all' && CHAR_RAR[c[3]] !== chFilt) return;
@@ -3162,12 +3163,12 @@ function buildGrid() {
   if (skPick >= 0) {
     const [n, f, r] = SKINS2D[skPick]; sp.innerHTML = '<img alt="" src="img/skins/' + f + '">'; sp.className = 'skprev r' + r; sp.classList.remove('hide');
     $('chName').textContent = n; $('chCls').textContent = RAR6[r][0] + ' · Verrouillé';
-    $('charsOkTxt').textContent = '🔒 VERROUILLÉ'; $('charsOk').classList.remove('on'); return;
+    $('charsOkTxt').textContent = TR('ch_locked'); $('charsOk').classList.remove('on'); return;
   }
   sp.classList.add('hide');
   $('chName').textContent = CHARS[chPick][0]; $('chCls').textContent = RAR6[CHAR_RAR[CHARS[chPick][3]]][0];
   const eq = hasChar(chPick) && chPick === myChar;
-  $('charsOkTxt').textContent = !hasChar(chPick) ? 'ACHETER · ' + charCost(chPick) : eq ? 'ÉQUIPÉ' : 'ÉQUIPER';
+  $('charsOkTxt').textContent = !hasChar(chPick) ? TR('ch_buy') + ' · ' + charCost(chPick) : eq ? TR('ch_equipped') : TR('ch_equip');
   $('charsOk').classList.toggle('on', eq);
 }
 const MAP_ORDER = ['toboggan', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
@@ -3303,7 +3304,7 @@ $('sh2').addEventListener('click', openChest); $('sh2b').addEventListener('click
 $('cOk').addEventListener('click', () => { show('chest', false); sfx('tap'); });
 $('lbPlus').addEventListener('click', () => openPage('shop')); $('chPlus').addEventListener('click', () => openPage('shop'));
 $('shMPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); }); $('shGoPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); });
-function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).classList.toggle('on', k.toLowerCase() === t)); $('shTag').textContent = t === 'gems' ? 'Gemmes' : t === 'gift' ? 'Gratuit !' : 'Offres';
+function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).classList.toggle('on', k.toLowerCase() === t)); $('shTag').textContent = t === 'gems' ? TR('sh_gems') : t === 'gift' ? TR('sh_free') : TR('sh_offers');
   ['shC0', 'shC1', 'shC2', 'shC4'].forEach(id => $(id).classList.toggle('hide', t !== 'offers')); ['shC3', 'shC5'].forEach(id => $(id).classList.toggle('hide', t !== 'gift' && t !== 'offers'));
   for (let i = 0; i < 6; i++) $('shG' + i).classList.toggle('hide', t !== 'gems');
   if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; } }
@@ -3454,58 +3455,85 @@ $('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); })
 function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } cloudDirty(); }
 const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50, joyMode: 'dynamic' };
 let setTabK = 'general';
-const SETTABS = [['general', '⚙️', 'Général'], ['audio', '🔊', 'Audio'], ['gfx', '🖼️', 'Graphismes'], ['ui', '🧩', 'Interface'], ['ctl', '🎮', 'Commandes'], ['cam', '🎥', 'Caméra']];
+const SETTABS = [['general', '⚙️', 'set_tab_general'], ['audio', '🔊', 'set_tab_audio'], ['gfx', '🖼️', 'set_tab_gfx'], ['ui', '🧩', 'set_tab_ui'], ['ctl', '🎮', 'set_tab_ctl'], ['cam', '🎥', 'set_tab_cam']];
 function applyFps() { let e = document.getElementById('fpsC'); if (SET.showFps && !e) { e = document.createElement('div'); e.id = 'fpsC'; e.textContent = '-- FPS'; document.body.appendChild(e); } if (e) e.style.display = SET.showFps ? 'block' : 'none'; }
 function syncSettings() { renderSettings(); }
 function renderSettings() {
   const W = $('setWrap'); W.textContent = '';
   const tabs = document.createElement('div'); tabs.className = 'stabs';
-  SETTABS.forEach(([k, ic, t]) => { const b = document.createElement('button'); b.className = 'stab' + (k === setTabK ? ' on' : ''); b.id = 'stab_' + k; b.innerHTML = '<i>' + ic + '</i>' + t; b.addEventListener('click', () => { setTabK = k; sfx('tap'); renderSettings(); }); tabs.appendChild(b); });
+  SETTABS.forEach(([k, ic, tk]) => { const b = document.createElement('button'); b.className = 'stab' + (k === setTabK ? ' on' : ''); b.id = 'stab_' + k; b.innerHTML = '<i>' + ic + '</i>' + TR(tk); b.addEventListener('click', () => { setTabK = k; sfx('tap'); renderSettings(); }); tabs.appendChild(b); });
   const P = document.createElement('div'); P.className = 'spanel'; P.id = 'setPanel';
-  const h = document.createElement('h3'); h.textContent = SETTABS.find(x => x[0] === setTabK)[2]; P.appendChild(h);
+  const h = document.createElement('h3'); h.textContent = TR(SETTABS.find(x => x[0] === setTabK)[2]); P.appendChild(h);
   const row = (label, sub, ctl) => { const r = document.createElement('div'); r.className = 'srow'; const l = document.createElement('span'); l.innerHTML = label + (sub ? '<small>' + sub + '</small>' : ''); r.appendChild(l); if (ctl) r.appendChild(ctl); P.appendChild(r); return r; };
+  const stackRow = (label, sub, pillsEl) => { const r = document.createElement('div'); r.className = 'srow srow-stack'; const top = document.createElement('div'); top.className = 'srow-top'; const l = document.createElement('span'); l.innerHTML = label + (sub ? '<small>' + sub + '</small>' : ''); top.appendChild(l); r.append(top, pillsEl); P.appendChild(r); return r; };
   const slider = (k, onc, fmt) => { const w = document.createElement('span'); w.style.cssText = 'display:flex;align-items:center;gap:1.6cqh'; const s = document.createElement('input'); s.type = 'range'; s.min = 0; s.max = 100; s.className = 'slider'; s.id = 'set_' + k; s.value = SET[k]; s.style.setProperty('--v', SET[k] + '%'); const v = document.createElement('span'); v.className = 'val'; v.textContent = (fmt ? fmt(SET[k]) : SET[k] + '%'); s.addEventListener('input', () => { SET[k] = +s.value; s.style.setProperty('--v', SET[k] + '%'); v.textContent = fmt ? fmt(SET[k]) : SET[k] + '%'; saveSet(); if (onc) onc(); }); w.append(s, v); return w; };
-  const toggle = (k, onc) => { const b = document.createElement('button'); b.className = 'sbtn ' + (SET[k] ? 'on' : 'off'); b.id = 'set_' + k; b.textContent = SET[k] ? 'Activé' : 'Désactivé'; b.addEventListener('click', () => { SET[k] = !SET[k]; saveSet(); if (onc) onc(); sfx('tap'); renderSettings(); }); return b; };
+  const toggle = (k, onc) => { const b = document.createElement('button'); b.className = 'sbtn ' + (SET[k] ? 'on' : 'off'); b.id = 'set_' + k; b.textContent = SET[k] ? TR('on') : TR('off'); b.addEventListener('click', () => { SET[k] = !SET[k]; saveSet(); if (onc) onc(); sfx('tap'); renderSettings(); }); return b; };
   const seg = (k, opts, onc) => { const d = document.createElement('div'); d.className = 'sseg'; opts.forEach(([v, t]) => { const b = document.createElement('button'); b.className = 'sbtn' + (SET[k] === v ? ' sel' : ''); b.id = 'set_' + k + '_' + v; b.textContent = t; b.addEventListener('click', () => { SET[k] = v; saveSet(); if (onc) onc(); sfx('tap'); renderSettings(); }); d.appendChild(b); }); return d; };
   const btn = (t, fn, id) => { const b = document.createElement('button'); b.className = 'sbtn'; b.textContent = t; if (id) b.id = id; b.addEventListener('click', fn); return b; };
   const t = setTabK;
   if (t === 'general') {
-    row('Pseudo', 'Visible par tes amis', pval(pname)).lastChild.style.color = '#6a2fd6';
-    row('Langue', 'Zaki est en français', pval('🇫🇷 Français')).lastChild.style.color = '#6a2fd6';
-    row('Vibrations', 'Sur les sauts, coups et victoires', toggle('vib', () => buzz(40)));
-    row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
-    row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec ' + (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? 'Google ou Facebook' : 'ton compte Google'), btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
-    row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
-    row('Guide de découverte', 'Revois les boutons et modes de Zaki', btn('Revoir le guide', () => { sfx('tap'); window.__dailyShown = true; openPage('lobby'); setTimeout(() => { if (window.__zakiTour) window.__zakiTour.start(true); }, 220); }, 'setReplayTour'));
-    row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
+    const I18N = window.__zakiI18n;
+    if (I18N) {
+      const regPills = document.createElement('div'); regPills.className = 'spills'; regPills.id = 'setRegionPills';
+      const curReg = I18N.getRegion();
+      I18N.REGIONS.forEach(reg => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'spill' + (reg.code === curReg ? ' sel' : '');
+        b.id = 'setRegion_' + reg.code;
+        b.textContent = reg.flag + ' ' + TR('region_' + reg.code);
+        b.addEventListener('click', () => { sfx('tap'); I18N.setRegion(reg.code); });
+        regPills.appendChild(b);
+      });
+      stackRow(TR('set_server'), TR('set_server_sub'), regPills);
+
+      const langPills = document.createElement('div'); langPills.className = 'spills'; langPills.id = 'setLangPills';
+      const curLang = I18N.getLang();
+      I18N.LANGS.forEach(lg => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'spill' + (lg.code === curLang ? ' sel' : '');
+        b.id = 'setLang_' + lg.code;
+        b.textContent = lg.flag + ' ' + lg.short;
+        b.title = lg.name;
+        b.addEventListener('click', () => { sfx('tap'); I18N.setLang(lg.code); });
+        langPills.appendChild(b);
+      });
+      stackRow(TR('set_lang'), TR('set_lang_sub'), langPills);
+    }
+    row(TR('set_pseudo'), TR('set_pseudo_sub'), pval(pname)).lastChild.style.color = '#6a2fd6';
+    row(TR('set_vib'), TR('set_vib_sub'), toggle('vib', () => buzz(40)));
+    row(TR('set_account'), TR('set_account_sub'), btn(TR('open_btn'), accountPanel, 'setAccount'));
+    row(TR('set_cloud'), CLOUD.user ? TR('set_cloud_linked', { prov: CLOUD.prov }) : (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? TR('set_cloud_sub_gf') : TR('set_cloud_sub_g')), btn(CLOUD.user ? TR('set_connected') : TR('set_connect'), () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
+    row(TR('set_parent'), TR('set_parent_sub'), btn(TR('open_btn'), () => askPin(parentPanel), 'setParent'));
+    row(TR('set_tour'), TR('set_tour_sub'), btn(TR('set_tour_btn'), () => { sfx('tap'); window.__dailyShown = true; openPage('lobby'); setTimeout(() => { if (window.__zakiTour) window.__zakiTour.start(true); }, 220); }, 'setReplayTour'));
+    row(TR('set_reset'), TR('set_reset_sub'), btn(TR('set_reset_btn'), () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast(TR('set_reset_toast')); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
-    row('Musique', null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
-    row('Effets sonores', null, slider('sfx', () => sfx('tap')));
+    row(TR('set_music'), null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
+    row(TR('set_sfx'), null, slider('sfx', () => sfx('tap')));
   } else if (t === 'gfx') {
-    row('Qualité', 'Bas = plus fluide sur les petits téléphones', seg('gfx', [[0, 'Bas'], [1, 'Moyen'], [2, 'Élevé']], () => { applyGfx(); resize(); }));
-    row('Images par seconde', '30 = batterie qui dure plus longtemps', seg('fps', [[30, '30'], [60, '60']]));
-    row('Afficher les FPS', 'Compteur en bas à gauche', toggle('showFps', applyFps));
+    row(TR('set_gfx'), TR('set_gfx_sub'), seg('gfx', [[0, TR('set_gfx_low')], [1, TR('set_gfx_med')], [2, TR('set_gfx_high')]], () => { applyGfx(); resize(); }));
+    row(TR('set_fps'), TR('set_fps_sub'), seg('fps', [[30, '30'], [60, '60']]));
+    row(TR('set_showfps'), TR('set_showfps_sub'), toggle('showFps', applyFps));
   } else if (t === 'ui') {
-    row('Taille des boutons', null, slider('btn', applyBtn));
-    row('Transparence des boutons', 'Plus bas = plus discret', slider('bopa', applyBtn, v => (30 + Math.round(v * 0.7)) + '%'));
+    row(TR('set_btnsize'), null, slider('btn', applyBtn));
+    row(TR('set_btnopa'), TR('set_btnopa_sub'), slider('bopa', applyBtn, v => (30 + Math.round(v * 0.7)) + '%'));
     const pv = document.createElement('div'); pv.className = 'sprev'; pv.id = 'setPrev';
     [['⬆', '#ffc21a', 15], ['👊', '#ff8a2a', 10], ['😀', '#8a5cff', 8]].forEach(([e, c, sz]) => { const b = document.createElement('b'); b.textContent = e; b.style.cssText = 'background:' + c + ';width:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;height:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;opacity:' + (0.3 + SET.bopa / 100 * 0.7); pv.appendChild(b); });
     P.appendChild(pv);
   } else if (t === 'ctl') {
     const editBtn = document.createElement('button');
-    editBtn.type = 'button'; editBtn.className = 'sbtn-edit'; editBtn.id = 'setEditControls'; editBtn.textContent = 'Modifier';
+    editBtn.type = 'button'; editBtn.className = 'sbtn-edit'; editBtn.id = 'setEditControls'; editBtn.textContent = TR('set_edit');
     editBtn.addEventListener('click', () => { sfx('tap'); openControlsEditor(); });
-    row('Disposition des commandes tactiles', 'Déplace et redimensionne chaque bouton à ta guise', editBtn);
+    row(TR('set_ctllayout'), TR('set_ctllayout_sub'), editBtn);
     const jPick = document.createElement('div'); jPick.className = 'sjoy-seg'; jPick.id = 'setJoySeg';
-    [['dynamic', 'Dynamique'], ['fixed', 'Fixe']].forEach(([v, t]) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'sjoy-opt' + ((SET.joyMode === 'fixed' ? 'fixed' : 'dynamic') === v ? ' on' : ''); o.id = 'setJoy_' + v; o.textContent = t; o.addEventListener('click', () => { if (SET.joyMode === v) return; SET.joyMode = v; CTL.joyMode = v; saveSet(); saveControls(); sfx('tap'); renderSettings(); }); jPick.appendChild(o); });
-    row('Joystick', 'Dynamique : suit ton pouce · Fixe : reste à sa place', jPick);
-    row('Vibration des commandes', 'Un petit « bzz » quand tu appuies', toggle('vib', () => buzz(40)));
-    row('Taille globale des boutons', 'Joystick, saut, coup spécial, émotes', slider('btn', applyBtn));
+    [['dynamic', TR('set_joy_dyn')], ['fixed', TR('set_joy_fix')]].forEach(([v, t]) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'sjoy-opt' + ((SET.joyMode === 'fixed' ? 'fixed' : 'dynamic') === v ? ' on' : ''); o.id = 'setJoy_' + v; o.textContent = t; o.addEventListener('click', () => { if (SET.joyMode === v) return; SET.joyMode = v; CTL.joyMode = v; saveSet(); saveControls(); sfx('tap'); renderSettings(); }); jPick.appendChild(o); });
+    row(TR('set_joy'), TR('set_joy_sub'), jPick);
+    row(TR('set_ctlvib'), TR('set_ctlvib_sub'), toggle('vib', () => buzz(40)));
+    row(TR('set_ctlsize'), TR('set_ctlsize_sub'), slider('btn', applyBtn));
   } else if (t === 'cam') {
-    row('Sensibilité de la caméra', 'Glisse le doigt sur l’écran pour tourner', slider('camSens'));
-    row('Distance de la caméra', 'Plus loin = tu vois plus devant toi', slider('camDist', null, v => (v < 34 ? 'Près' : v > 66 ? 'Loin' : 'Normal')));
-    row('Inverser haut / bas', null, toggle('camInv'));
-    row('Recentrer', 'Double-touche l’écran pendant la partie', btn('Recentrer', () => { camYaw = 0; camPitch = 0; toast('Caméra recentrée'); }, 'setRecenter'));
+    row(TR('set_camsens'), TR('set_camsens_sub'), slider('camSens'));
+    row(TR('set_camdist'), TR('set_camdist_sub'), slider('camDist', null, v => (v < 34 ? TR('set_cam_near') : v > 66 ? TR('set_cam_far') : TR('set_cam_norm'))));
+    row(TR('set_caminv'), null, toggle('camInv'));
+    row(TR('set_recenter'), TR('set_recenter_sub'), btn(TR('set_recenter'), () => { camYaw = 0; camPitch = 0; toast(TR('set_recenter_toast')); }, 'setRecenter'));
   }
   W.append(tabs, P);
 }
@@ -3956,7 +3984,7 @@ function introUI(n) {
   if (UI.cur) { stopConfetti(); setShow([]); restoreVictoryLooks(); UI.open(null); }
   $('hmap').textContent = MAP.name;
   const total = tour ? 3 : 1;
-  $('introRound').textContent = tour ? (FINAL ? 'FINALE' : 'Manche ' + (roundIdx + 1) + ' sur ' + total) : 'Partie rapide';
+  $('introRound').textContent = tour ? (FINAL ? TR('round_final') : TR('round_n', { a: roundIdx + 1, b: total })) : TR('round_quick');
   const ii = $('introImg'); if (MAP.img) { ii.src = MAP.img; ii.style.display = ''; } else ii.style.display = 'none';
   $('introName').textContent = MAP.name; $('introTag').textContent = MAP.tag; $('introTag').style.background = MAP.col;
   $('introGoal').textContent = FINAL && MAP.type === 'race' ? 'FINALE ! Le premier à passer l\'arche gagne la couronne !' : FINAL && MAP.type === 'survival' ? 'FINALE ! Le dernier debout gagne la couronne !' : MAP.type0 === 'final' && MAP.type === 'race' ? `Grimpe la tour et passe l'arche dorée : ${target} places sur ${n}.` : MAP.type === 'race' ? `Passe l'arche dans les ${target} premiers sur ${n}.` : MAP.type === 'survival' ? `Les dalles tombent sous tes pieds. Reste en vie : ${target} places sur ${n}.` : 'Grimpe la tour et attrape la couronne en premier !';
@@ -3993,7 +4021,7 @@ function pickSpec() {
 function refreshHq() {
   if (!MAP) return;
   const el = $('hq'); if (!el) return;
-  const hqT = MAP.type === 'race' ? ('Qualifiés ' + Math.min(qual.length, target) + '/' + target) : MAP.type === 'survival' ? ('En vie ' + field.filter(r => !r.out).length + ' · ' + target + ' places') : 'Attrape la couronne !';
+  const hqT = MAP.type === 'race' ? TR('hud_qual', { a: Math.min(qual.length, target), b: target }) : MAP.type === 'survival' ? TR('hud_alive', { a: field.filter(r => !r.out).length, b: target }) : TR('hud_crown');
   if (el.textContent !== hqT) { el.textContent = hqT; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 function placeFollowCam(cs, dt, snap) {
@@ -4140,7 +4168,7 @@ function xpLines(passed, won) {
 function showXpScreen() {
   const w = $('xpScreen'); if (!w) { show('result', true); return; }
   const tot = runXp.reduce((s, x) => s + x[1], 0);
-  $('xpTitle').textContent = 'Gains d\'XP';
+  $('xpTitle').textContent = TR('xp_title');
   $('xpLvl').textContent = 'Niv. ' + (Math.floor(xpAtStart / 100) + 1);
   const barI = $('xpBarI'), barT = $('xpBarT'), ul = $('xpLines');
   ul.textContent = '';
@@ -4193,11 +4221,11 @@ function showResult(passed, last) {
   const list = $('resList'); list.textContent = '';
   passed.slice(0, 8).forEach(r => { const li = document.createElement('li'); li.textContent = r.name; if (r === me) li.className = 'me'; list.appendChild(li); });
   if (FINAL) {
-    $('resTitle').textContent = won ? 'VICTOIRE !' : 'Perdu de peu';
+    $('resTitle').textContent = won ? TR('res_win') : TR('res_lose');
     $('resTitle').className = 'qstamp';
     $('resSub').textContent = won ? 'Tu as attrapé la couronne. +' + gain + ' pièces.' : (passed[0] ? passed[0].name + ' a attrapé la couronne.' : 'Personne n\'a attrapé la couronne.');
   } else {
-    $('resTitle').textContent = won ? 'QUALIFIÉ !' : 'ÉLIMINÉ';
+    $('resTitle').textContent = won ? TR('res_qual') : TR('res_elim');
     $('resTitle').className = 'qstamp' + (won ? '' : ' ko');
     $('resSub').textContent = won ? (last ? 'Bravo ! +' + gain + ' pièces.' : '+' + gain + ' pièces. Prochaine manche dans un instant…') : (MAP.type === 'race' ? 'Les places sont prises. Retente ta chance !' : 'Tu es tombé tout en bas. Retente ta chance !');
   }
@@ -4403,25 +4431,29 @@ function netList(l) {
   if (salonLive()) showParty();
 }
 /* ---- Jouer : recherche de vrais joueurs en ligne (file publique), complétée par des bots ---- */
-const MMQ = 'zakigame7/mm/q', MM_WAIT = 9000;
+const MM_WAIT = 9000;
+const mmTopic = () => (window.__zakiI18n ? window.__zakiI18n.getMmTopic() : 'zakigame7/mm/q');
 function mmUI(txt) {
   const M = NET.mm; if (!M) return;
   const n = 1 + Object.keys(M.peers).length, left = Math.max(0, Math.ceil((M.t0 + MM_WAIT - Date.now()) / 1000));
-  $('mmN').textContent = Math.min(8, n) + ' / 8'; $('mmT').textContent = txt || (left > 0 ? 'Départ dans ' + left + ' s' : 'Lancement…');
+  const rm = window.__zakiI18n ? window.__zakiI18n.getRegionMeta() : { badge: '🌍 International' };
+  if ($('mmReg')) $('mmReg').textContent = rm.badge;
+  $('mmN').textContent = Math.min(8, n) + ' / 8'; $('mmT').textContent = txt || (left > 0 ? TR('mm_start_in', { s: left }) : TR('mm_launching'));
   const d = $('mmDots'); d.textContent = '';
   for (let i = 0; i < 8; i++) { const s = document.createElement('i'); if (i < n) s.className = 'on'; d.appendChild(s); }
 }
-function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterval(M.iv); try { if (M.c) { M.c.publish(MMQ, JSON.stringify({ t: 'bye', id: NET.id })); M.c.end(); } } catch (e) { } }
+function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterval(M.iv); const topic = M.topic || mmTopic(); try { if (M.c) { M.c.publish(topic, JSON.stringify({ t: 'bye', id: NET.id })); M.c.end(); } } catch (e) { } }
 function mmSolo() { mmStop(); show('mm', false); UI.open(null); startGame(true); }
 function mmStart() {
   mmStop(); netLeave();
-  const M = NET.mm = { peers: {}, t0: Date.now(), c: null, iv: 0 };
-  show('mm', true); mmUI('Recherche de joueurs…');
+  const topic = mmTopic();
+  const M = NET.mm = { peers: {}, t0: Date.now(), c: null, iv: 0, topic };
+  show('mm', true); mmUI(TR('mm_searching_long'));
   if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
   const tick = () => {
     if (NET.mm !== M) return; const now = Date.now();
     for (const id in M.peers) if (now - M.peers[id].seen > 5000) delete M.peers[id];
-    if (M.c) try { M.c.publish(MMQ, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
+    if (M.c) try { M.c.publish(topic, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
     const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
@@ -4430,14 +4462,14 @@ function mmStart() {
       const code = newCode(), ids = g.slice(1, 8).map(x => x.id);
       // le message « go » est renvoyé plusieurs fois : sur un relais public, un message unique peut se perdre
       const c = M.c, go = JSON.stringify({ t: 'go', id: NET.id, code, ids }); M.c = null;
-      [0, 500, 1100, 1800, 2600].forEach(d => setTimeout(() => { try { c.publish(MMQ, go, { qos: 1 }); } catch (e) { } }, d));
+      [0, 500, 1100, 1800, 2600].forEach(d => setTimeout(() => { try { c.publish(topic, go, { qos: 1 }); } catch (e) { } }, d));
       setTimeout(() => { try { c.end(); } catch (e) { } }, 3200);
       mmHost(code, ids, M.bi); return;
     }
     if (now - M.t0 > MM_WAIT + 12000) mmSolo(); // personne n'a lancé : on joue avec des bots
   };
   netConnect((c, bi) => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; M.bi = bi | 0; tick(); }, {
-    sub: MMQ, fail: () => { if (NET.mm === M) mmSolo(); },
+    sub: topic, fail: () => { if (NET.mm === M) mmSolo(); },
     msg: o => {
       if (NET.mm !== M || !o || o.id === NET.id) return;
       if (o.t === 'hey' && typeof o.ts === 'number') M.peers[o.id] = { ts: o.ts, seen: Date.now() };
@@ -4450,14 +4482,14 @@ function mmStart() {
 }
 function mmHost(code, ids, bi) {
   const expect = ids.length;
-  mmStop(); mmUI0('Partie trouvée ! Les joueurs arrivent…');
+  mmStop(); mmUI0(TR('mm_found_host'));
   NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true; NET.mmIds = ids.slice();
   let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; show('mm', false); UI.open(null); startGame(true); };
   NET.onPeer = () => { if (NET.peers.length >= expect) setTimeout(launch, 600); };
   netConnect(() => setTimeout(launch, 5000), { bi, fail: () => { NET.role = 'solo'; launch(); } });
 }
 function mmJoin(code, bi) {
-  mmStop(); mmUI0('Partie trouvée ! Connexion…');
+  mmStop(); mmUI0(TR('mm_found_join'));
   NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true;
   const knock = () => { if (NET.role !== 'guest' || NET.joined) return; netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, sp: mySpecial, tr: myTrail }); setTimeout(knock, 1500); };
   netConnect(knock, { bi, fail: () => { netLeave(); mmSolo(); } });
@@ -4813,7 +4845,8 @@ function zakiIdNorm(raw) {
   return { email: v.toLowerCase() + ZID_DOM, isMail: false, name: v };
 }
 function zakiAuthMsg(c) {
-  return ({ 'auth/email-already-in-use': 'Cet identifiant ou e-mail est déjà utilisé', 'auth/wrong-password': 'Identifiant ou mot de passe incorrect', 'auth/invalid-credential': 'Identifiant ou mot de passe incorrect', 'auth/invalid-login-credentials': 'Identifiant ou mot de passe incorrect', 'auth/user-not-found': 'Aucun compte trouvé avec cet identifiant', 'auth/weak-password': 'Mot de passe trop court (6 caractères min.)', 'auth/invalid-email': 'Identifiant ou e-mail invalide', 'auth/too-many-requests': 'Trop d\'essais, patiente un peu puis réessaie', 'auth/network-request-failed': 'Pas de connexion internet', 'auth/operation-not-allowed': 'Connexion par identifiant pas encore activée sur le serveur Zaki' })[c] || 'Connexion impossible, réessaie';
+  const m = { 'auth/email-already-in-use': 'lg_err_inuse', 'auth/wrong-password': 'lg_err_wrong', 'auth/invalid-credential': 'lg_err_wrong', 'auth/invalid-login-credentials': 'lg_err_wrong', 'auth/user-not-found': 'lg_err_notfound', 'auth/weak-password': 'lg_err_weak', 'auth/invalid-email': 'lg_err_invalid', 'auth/too-many-requests': 'lg_err_many', 'auth/network-request-failed': 'lg_err_net', 'auth/operation-not-allowed': 'lg_err_disabled' };
+  return TR(m[c] || 'lg_err_generic');
 }
 function zakiAccount(mode, raw, pass, setErr) {
   const n = zakiIdNorm(raw); if (n.err) return setErr(n.err), Promise.resolve(false);
@@ -4938,14 +4971,14 @@ function loginWindow(first) {
   if (window.__zakiTour && window.__zakiTour.active) window.__zakiTour.stop(false);
   closeLogin();
   const w = document.createElement('div'); w.id = 'loginWin'; w.className = 'loginwin';
-  w.innerHTML = '<div class="lgbox lg2"><div class="lgcol lgleft"><div class="lggift">+50 <img class="tgem" src="img/shop/gem.png" alt=""> offerts</div><h2>Sauvegarde ton compte</h2><p>Garde tes skins, tes pièces et tes gemmes, même si tu changes de téléphone.</p>'
-    + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>Continuer avec Google</span></button>'
-    + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>Continuer avec Facebook</span></button>'
-    + '<button type="button" class="lgb lgl" id="lgLater"><span>Plus tard (invité)</span></button></div>'
-    + '<div class="lgcol lgacc"><div class="lgacct">Compte Zaki</div><div class="lgseg"><button type="button" class="on" id="lgModeC">Créer un compte</button><button type="button" id="lgModeS">Se connecter</button></div>'
-    + '<input id="lgId" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Identifiant ou e-mail" aria-label="Identifiant ou e-mail">'
-    + '<div class="lgpw"><input id="lgPw" type="password" autocomplete="new-password" maxlength="64" placeholder="Mot de passe (6 caractères min.)" aria-label="Mot de passe"><button type="button" id="lgEye" aria-label="Afficher le mot de passe">👁</button></div>'
-    + '<div class="lgerr" id="lgErr" role="alert"></div><button type="button" class="lgsub" id="lgSubmit"><span>Créer mon compte</span></button><button type="button" class="lgforgot hide" id="lgForgot">Mot de passe oublié ?</button></div></div>';
+  w.innerHTML = '<div class="lgbox lg2"><div class="lgcol lgleft"><div class="lggift">' + TR('lg_gift') + '</div><h2>' + TR('lg_title') + '</h2><p>' + TR('lg_desc') + '</p>'
+    + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>' + TR('lg_google') + '</span></button>'
+    + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>' + TR('lg_fb') + '</span></button>'
+    + '<button type="button" class="lgb lgl" id="lgLater"><span>' + TR('lg_later') + '</span></button></div>'
+    + '<div class="lgcol lgacc"><div class="lgacct">' + TR('lg_acc_title') + '</div><div class="lgseg"><button type="button" class="on" id="lgModeC">' + TR('lg_mode_create') + '</button><button type="button" id="lgModeS">' + TR('lg_mode_signin') + '</button></div>'
+    + '<input id="lgId" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="' + TR('lg_id_ph') + '" aria-label="' + TR('lg_id_ph') + '">'
+    + '<div class="lgpw"><input id="lgPw" type="password" autocomplete="new-password" maxlength="64" placeholder="' + TR('lg_pw_ph') + '" aria-label="' + TR('lg_pw_ph') + '"><button type="button" id="lgEye" aria-label="Toggle">👁</button></div>'
+    + '<div class="lgerr" id="lgErr" role="alert"></div><button type="button" class="lgsub" id="lgSubmit"><span>' + TR('lg_mode_create') + '</span></button><button type="button" class="lgforgot hide" id="lgForgot">' + TR('lg_forgot') + '</button></div></div>';
   document.body.appendChild(w);
   $('lgGoogle').addEventListener('click', () => cloudLogin('google'));
   if (!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook)) $('lgFacebook').remove(); else
@@ -4953,7 +4986,7 @@ function loginWindow(first) {
   $('lgLater').addEventListener('click', () => { sfx('tap'); closeLogin(); });
   let mode = 'create';
   const err = $('lgErr'), setErr = t => { err.classList.remove('ok'); err.textContent = t || ''; }, setOk = t => { err.classList.add('ok'); err.textContent = t; };
-  const setMode = m => { mode = m; $('lgModeC').classList.toggle('on', m === 'create'); $('lgModeS').classList.toggle('on', m !== 'create'); $('lgSubmit').firstChild.textContent = m === 'create' ? 'Créer mon compte' : 'Se connecter'; $('lgForgot').classList.toggle('hide', m === 'create'); $('lgPw').setAttribute('autocomplete', m === 'create' ? 'new-password' : 'current-password'); setErr(''); };
+  const setMode = m => { mode = m; $('lgModeC').classList.toggle('on', m === 'create'); $('lgModeS').classList.toggle('on', m !== 'create'); $('lgSubmit').firstChild.textContent = m === 'create' ? TR('lg_mode_create') : TR('lg_mode_signin'); $('lgForgot').classList.toggle('hide', m === 'create'); $('lgPw').setAttribute('autocomplete', m === 'create' ? 'new-password' : 'current-password'); setErr(''); };
   $('lgModeC').addEventListener('click', () => { sfx('tap'); setMode('create'); });
   $('lgModeS').addEventListener('click', () => { sfx('tap'); setMode('signin'); });
   $('lgEye').addEventListener('click', () => { const p = $('lgPw'), sh = p.type === 'password'; p.type = sh ? 'text' : 'password'; $('lgEye').classList.toggle('on', sh); $('lgEye').setAttribute('aria-label', sh ? 'Masquer le mot de passe' : 'Afficher le mot de passe'); });
@@ -4968,7 +5001,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && CLO
 if (cloudOn()) {
   cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby') || !localStorage.getItem('zaki_tour_done_v1') || (window.__zakiTour && window.__zakiTour.active)) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
-window.__zaki = { openLogin: () => loginWindow(false), toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+if (window.__zakiI18n) {
+  window.__zakiI18n.applyDom();
+  window.__zakiI18n.onChange(() => {
+    refreshLobby();
+    if (UI.cur === 'settings') renderSettings();
+    if (UI.cur === 'online') {
+      const v = $('onVer'), rm = window.__zakiI18n.getRegionMeta();
+      if (v) v.innerHTML = '<span>' + TR('gr_version') + ' : ' + BUILD_VER + '</span><b>' + TR('gr_server') + ' : ' + rm.badge + '</b>';
+    }
+    if (UI.cur === 'chars') buildGrid();
+    if (!$('panel').classList.contains('hide') && document.querySelector('#panel .pcard.qmodal')) openQuests();
+    if ($('loginWin')) loginWindow(false);
+    if (NET.mm) mmUI();
+  });
+}
+window.__zaki = { openLogin: () => loginWindow(false), setRegion: c => window.__zakiI18n && window.__zakiI18n.setRegion(c), getRegion: () => window.__zakiI18n ? window.__zakiI18n.getRegion() : 'intl', setLang: c => window.__zakiI18n && window.__zakiI18n.setLang(c), getLang: () => window.__zakiI18n ? window.__zakiI18n.getLang() : 'fr', getMmTopic: () => mmTopic(), toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {

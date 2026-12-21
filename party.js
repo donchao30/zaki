@@ -15,6 +15,8 @@
   const INVITE_TTL_MS = 15000;
 
   const $ = id => document.getElementById(id);
+  const T = (k, v) => (window.__zakiI18n ? window.__zakiI18n.t(k, v) : k);
+  const getQuickChats = () => [T('p_q0'), T('p_q1'), T('p_q2'), T('p_q3'), T('p_q4')];
   const fmtTime = ts => {
     const d = new Date(ts || Date.now());
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -1477,7 +1479,7 @@
     if (minBtn) minBtn.classList.toggle('hide', !P.code);
     if (statusEl) {
       statusEl.className = 'p-dot ' + (P.connected ? 'on' : P.connecting ? 'wait' : 'off');
-      statusEl.textContent = P.connected ? 'En ligne' : P.connecting ? 'Connexion…' : 'Prêt';
+      statusEl.textContent = P.connected ? T('p_online') : P.connecting ? T('p_connecting') : T('p_ready');
     }
 
     const e2eeBtn = $('partyE2eeBtn');
@@ -1495,7 +1497,7 @@
           e2eeBtn.textContent = '🔓 HTTPS requis';
         } else if (P.e2ee.ready) {
           e2eeBtn.className = 'p-e2ee-pill';
-          e2eeBtn.textContent = '🔒 Chiffré';
+          e2eeBtn.textContent = T('p_e2ee_pill');
         } else {
           e2eeBtn.className = 'p-e2ee-pill wait';
           e2eeBtn.textContent = '🔒 Clé…';
@@ -1520,7 +1522,7 @@
         : 'Ouvre Zaki en HTTPS pour activer AES-256-GCM';
     }
     if (chatSub) {
-      chatSub.textContent = P.e2ee.supported ? '🔒 Chiffré de bout en bout' : 'Messages locaux';
+      chatSub.textContent = P.e2ee.supported ? T('p_chat_e2ee') : T('p_chat_local');
     }
   }
 
@@ -1585,10 +1587,10 @@
     }
     const st = document.createElement('div');
     st.className = 'pf-st ' + live.status;
-    if (live.status === 'lobby') st.textContent = 'En ligne';
+    if (live.status === 'lobby') st.textContent = T('p_online');
     else if (live.status === 'party') st.textContent = live.partyCode ? 'En Party · ' + live.partyCode : 'En Party';
     else if (live.status === 'race') st.textContent = 'En course';
-    else st.textContent = 'Hors ligne';
+    else st.textContent = T('p_offline');
 
     info.appendChild(nm);
     info.appendChild(st);
@@ -1605,14 +1607,14 @@
       const jBtn = document.createElement('button');
       jBtn.type = 'button';
       jBtn.className = 'pf-btn join';
-      jBtn.textContent = 'Rejoindre';
+      jBtn.textContent = T('p_inv_join');
       jBtn.addEventListener('click', () => connectParty(live.partyCode, false));
       acts.appendChild(jBtn);
     } else if (live.status === 'lobby' || live.status === 'race') {
       const iBtn = document.createElement('button');
       iBtn.type = 'button';
       iBtn.className = 'pf-btn inv';
-      iBtn.textContent = 'Inviter';
+      iBtn.textContent = T('p_invite');
       iBtn.addEventListener('click', () => inviteFriend(live.code));
       acts.appendChild(iBtn);
     }
@@ -1647,7 +1649,7 @@
     const pill = $('partyOnlinePill');
     const txt = $('partyOnlineTxt');
     if (pill) pill.classList.toggle('live', online > 0);
-    if (txt) txt.textContent = online + ' en ligne';
+    if (txt) txt.textContent = T('p_online_cnt', { n: online });
 
     const targets = [
       { el: $('partyFriendsLobbyList'), compact: false },
@@ -1659,7 +1661,7 @@
       if (!list.length) {
         const empty = document.createElement('div');
         empty.className = 'pf-empty';
-        empty.textContent = 'Partage ton code ami (' + FR.myCode + ') ou ajoute un ami ci-dessus pour voir qui est en ligne !';
+        empty.textContent = T('p_friends_empty', { code: FR.myCode });
         t.el.appendChild(empty);
         continue;
       }
@@ -1776,11 +1778,11 @@
     if (micBtn) {
       const micOff = P.muted || P.micState !== 'ready';
       micBtn.className = 'p-ctrl ' + (micOff ? 'off' : 'on');
-      micBtn.innerHTML = micOff ? '🔇 <span>Micro coupé</span>' : '🎙️ <span>Micro ON</span>';
+      micBtn.innerHTML = micOff ? '🔇 <span>' + T('p_mic_off') + '</span>' : '🎙️ <span>' + T('p_mic_on') + '</span>';
     }
     if (sndBtn) {
       sndBtn.className = 'p-ctrl ' + (P.deafened ? 'off' : 'blue');
-      sndBtn.innerHTML = P.deafened ? '🔇 <span>Son coupé</span>' : '🔊 <span>Son ON</span>';
+      sndBtn.innerHTML = P.deafened ? '🔇 <span>' + T('p_snd_off') + '</span>' : '🔊 <span>' + T('p_snd_on') + '</span>';
     }
   }
 
@@ -1883,11 +1885,11 @@
       if (!b) continue;
       b.classList.toggle('live', !!P.code);
       if (P.code) {
-        b.innerHTML = '<span class="pb-dot"></span>🎙️ Party (' + P.members.size + ')' + (P.unread > 0 ? '<i class="pb-badge">' + (P.unread > 9 ? '9+' : P.unread) + '</i>' : '');
+        b.innerHTML = '<span class="pb-dot"></span>' + T('lb_party') + ' (' + P.members.size + ')' + (P.unread > 0 ? '<i class="pb-badge">' + (P.unread > 9 ? '9+' : P.unread) + '</i>' : '');
       } else if (online > 0) {
-        b.innerHTML = '🎙️ Party<span class="pb-online" aria-label="' + online + ' ami en ligne"><i class="pbo-dot"></i>' + (online > 9 ? '9+' : online) + '</span>';
+        b.innerHTML = T('lb_party') + '<span class="pb-online" aria-label="' + T('p_online_cnt', { n: online }) + '"><i class="pbo-dot"></i>' + (online > 9 ? '9+' : online) + '</span>';
       } else {
-        b.textContent = '🎙️ Party';
+        b.textContent = T('lb_party');
       }
     }
   }
@@ -1979,7 +1981,7 @@
     // Quick-chat chips
     const chipsWrap = $('partyQuickChips');
     const popWrap = $('partyQuickPop');
-    for (const label of QUICK_CHATS) {
+    for (const label of getQuickChats()) {
       if (chipsWrap) {
         const c = document.createElement('button');
         c.type = 'button';
@@ -2066,6 +2068,19 @@
   }
 
   // Expose debug / test API
+  if (window.__zakiI18n) {
+    window.__zakiI18n.onChange(() => {
+      try {
+        const chips = $('partyQuickChips');
+        if (chips) {
+          const btns = chips.querySelectorAll('button');
+          const qs = getQuickChats();
+          btns.forEach((b, i) => { if (qs[i]) b.textContent = qs[i]; });
+        }
+        renderAll();
+      } catch (e) {}
+    });
+  }
   window.__zakiParty = {
     open: openParty,
     close: closeParty,
