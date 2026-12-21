@@ -3027,7 +3027,10 @@ function openPage(id) {
   if (id === 'lobby') {
     if (state === 'lobby') flushPendingQuests();
     if (salonLive()) showParty();
-    else { UI.ANCHORS.lobby = [LOBBY_POS]; setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby' && !salonLive()) openDaily(); }, 700); } }
+    else { UI.ANCHORS.lobby = [LOBBY_POS]; setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame && localStorage.getItem('zaki_tour_done_v1')) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby' && !salonLive()) openDaily(); }, 700); } }
+    if (state === 'lobby' && window.__zakiTour) window.__zakiTour.maybeAutoStart();
+  } else if (window.__zakiTour && window.__zakiTour.active) {
+    window.__zakiTour.stop(false);
   }
   else if (id === 'online') { if (salonLive()) { openPage('salon'); return; } setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); if (v) v.innerHTML = '<span>Version : ' + BUILD_VER + '</span><b>Serveur : EU</b>'; }
   else if (id === 'salon') { if (!salonLive()) { openPage('online'); return; } showPortal(false); setShow([]); renderSalon(); }
@@ -3473,6 +3476,7 @@ function renderSettings() {
     row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
     row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec ' + (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? 'Google ou Facebook' : 'ton compte Google'), btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
     row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
+    row('Guide de découverte', 'Revois les boutons et modes de Zaki', btn('Revoir le guide', () => { sfx('tap'); window.__dailyShown = true; openPage('lobby'); setTimeout(() => { if (window.__zakiTour) window.__zakiTour.start(true); }, 220); }, 'setReplayTour'));
     row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
     row('Musique', null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
@@ -4908,7 +4912,7 @@ function loginWindow(first) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && CLOUD.user) { clearTimeout(CLOUD.timer); cloudSave(); } });
 if (cloudOn()) {
-  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
+  cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby') || !localStorage.getItem('zaki_tour_done_v1') || (window.__zakiTour && window.__zakiTour.active)) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
 window.__zaki = { toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
