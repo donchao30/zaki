@@ -194,7 +194,7 @@ let coins = store.get('coins', 0);
 const host = $('game');
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
-const SET = Object.assign({ mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 }, (() => { try { return JSON.parse(localStorage.getItem('zaki_set')) || {}; } catch (e) { return {}; } })());
+const SET = Object.assign({ mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50, joyMode: 'dynamic' }, (() => { try { return JSON.parse(localStorage.getItem('zaki_set')) || {}; } catch (e) { return {}; } })());
 // netteté : on vise la vraie résolution de l'écran, puis on baisse tout seul si le téléphone rame
 let pxTarget = 1, pxCur = 1;
 function applyGfx() { const d = window.devicePixelRatio || 1; pxTarget = SET.gfx === 0 ? Math.min(d, 1) : SET.gfx === 1 ? Math.min(d, 1.6) : Math.min(d, 2.2); pxCur = pxTarget; renderer.setPixelRatio(pxCur); }
@@ -2433,21 +2433,33 @@ function step(r, inp, dt) {
 }
 
 /* ---------- Commandes ---------- */
-// joystick flottant (comme Stumble) : il apparaît là où le pouce gauche se pose
+// joystick dynamique ou fixe (comme Stumble), avec position et taille personnalisables
 const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, joyEl = $('joy'), knob = $('knob'), joyZone = $('joyZone');
+function joyScale() { return parseFloat(joyEl.style.getPropertyValue('--s')) || 1; }
 function joyMove(e) {
-  const R = joyEl.offsetWidth / 2 || 66;
+  const baseR = joyEl.offsetWidth / 2 || 66, R = baseR * joyScale();
   let x = (e.clientX - joy.cx) / R, y = -(e.clientY - joy.cy) / R;
   const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-  joy.x = x; joy.y = y; knob.style.transform = `translate(${x * R * 0.62}px,${-y * R * 0.62}px)`;
+  joy.x = x; joy.y = y; knob.style.transform = `translate(${x * baseR * 0.62}px,${-y * baseR * 0.62}px)`;
 }
-function joyHome() { joyEl.style.left = ''; joyEl.style.top = ''; joyEl.style.bottom = ''; joyEl.classList.remove('act'); }
+function joyHome() {
+  joyEl.classList.remove('act');
+  if (typeof applyControlsLayout === 'function') applyControlsLayout();
+}
 joyZone.addEventListener('pointerdown', e => {
   if (joy.id !== null) return; joy.id = e.pointerId; try { joyZone.setPointerCapture(e.pointerId); } catch (_) { }
-  const R = joyEl.offsetWidth / 2 || 66, W = window.innerWidth, H = window.innerHeight;
-  joy.cx = Math.max(R + 6, Math.min(W * 0.46 - R, e.clientX)); joy.cy = Math.max(R + 70, Math.min(H - R - 6, e.clientY));
-  const z = parseFloat(joyEl.style.zoom) || 1;
-  joyEl.style.left = (joy.cx / z - R) + 'px'; joyEl.style.top = (joy.cy / z - R) + 'px'; joyEl.style.bottom = 'auto'; joyEl.classList.add('act');
+  const baseR = joyEl.offsetWidth / 2 || 66, sc = joyScale(), R = baseR * sc;
+  const W = window.innerWidth, H = window.innerHeight;
+  if (SET.joyMode === 'fixed') {
+    const rc = joyEl.getBoundingClientRect();
+    joy.cx = rc.width ? (rc.left + rc.width / 2) : (W * 0.13);
+    joy.cy = rc.height ? (rc.top + rc.height / 2) : (H * 0.75);
+  } else {
+    joy.cx = Math.max(R + 6, Math.min(W * 0.48 - R, e.clientX));
+    joy.cy = Math.max(R + 70, Math.min(H - R - 6, e.clientY));
+    joyEl.style.left = joy.cx + 'px'; joyEl.style.top = joy.cy + 'px'; joyEl.style.bottom = 'auto'; joyEl.style.right = 'auto';
+  }
+  joyEl.classList.add('act');
   joyMove(e); e.preventDefault();
 });
 joyZone.addEventListener('pointermove', e => { if (e.pointerId === joy.id) joyMove(e); });
@@ -3262,7 +3274,7 @@ $('lbProfile').addEventListener('click', () => { sfx('tap'); openPage('profile')
 $('pfSlots').addEventListener('click', () => { sfx('tap'); openPage('chars'); });
 /* ---- réglages ---- */
 function saveSet() { try { localStorage.setItem('zaki_set', JSON.stringify(SET)); } catch (e) { } cloudDirty(); }
-const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50 };
+const DEFSET = { mus: 60, sfx: 70, vib: true, gfx: 2, btn: 50, fps: 60, showFps: false, bopa: 100, camSens: 50, camInv: false, camDist: 50, joyMode: 'dynamic' };
 let setTabK = 'general';
 const SETTABS = [['general', '⚙️', 'Général'], ['audio', '🔊', 'Audio'], ['gfx', '🖼️', 'Graphismes'], ['ui', '🧩', 'Interface'], ['ctl', '🎮', 'Commandes'], ['cam', '🎥', 'Caméra']];
 function applyFps() { let e = document.getElementById('fpsC'); if (SET.showFps && !e) { e = document.createElement('div'); e.id = 'fpsC'; e.textContent = '-- FPS'; document.body.appendChild(e); } if (e) e.style.display = SET.showFps ? 'block' : 'none'; }
@@ -3286,7 +3298,7 @@ function renderSettings() {
     row('Mon compte', 'Pseudo, niveau, statistiques', btn('Ouvrir', accountPanel, 'setAccount'));
     row('Sauvegarde', CLOUD.user ? 'Compte relié à ' + CLOUD.prov : 'Garde ta progression avec ' + (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? 'Google ou Facebook' : 'ton compte Google'), btn(CLOUD.user ? 'Connecté ✓' : 'Connecter', () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
     row('Contrôle parental', 'Code à 4 chiffres, temps de jeu, en ligne', btn('Ouvrir', () => askPin(parentPanel), 'setParent'));
-    row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
+    row('Réglages par défaut', 'Remet tous ces réglages à zéro', btn('Réinitialiser', () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; applyBtn(); applyGfx(); resize(); applyFps(); toast('Réglages remis par défaut'); renderSettings(); }, 'setReset'));
   } else if (t === 'audio') {
     row('Musique', null, slider('mus', () => { music.volume = SET.mus / 100 * 0.7; if (SET.mus > 0 && music.paused) music.play().catch(() => { }); else if (SET.mus <= 0) music.pause(); }));
     row('Effets sonores', null, slider('sfx', () => sfx('tap')));
@@ -3301,9 +3313,20 @@ function renderSettings() {
     [['⬆', '#ffc21a', 15], ['👊', '#ff8a2a', 10], ['😀', '#8a5cff', 8]].forEach(([e, c, sz]) => { const b = document.createElement('b'); b.textContent = e; b.style.cssText = 'background:' + c + ';width:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;height:' + (sz * (0.75 + SET.btn / 100 * 0.6)) + 'cqh;opacity:' + (0.3 + SET.bopa / 100 * 0.7); pv.appendChild(b); });
     P.appendChild(pv);
   } else if (t === 'ctl') {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button'; editBtn.className = 'sbtn-edit'; editBtn.id = 'setEditControls'; editBtn.textContent = 'Modifier';
+    editBtn.addEventListener('click', () => { sfx('tap'); openControlsEditor(); });
+    row('Disposition des commandes tactiles', 'Déplace et redimensionne chaque bouton à ta guise', editBtn);
+    const jPick = document.createElement('div'); jPick.className = 'sjoy-pick';
+    const jPrev = document.createElement('button'); jPrev.type = 'button'; jPrev.className = 'sjoy-arr'; jPrev.id = 'setJoyPrev'; jPrev.textContent = '◀'; jPrev.setAttribute('aria-label', 'Mode joystick précédent');
+    const jVal = document.createElement('div'); jVal.className = 'sjoy-val'; jVal.id = 'setJoyVal'; jVal.textContent = SET.joyMode === 'fixed' ? 'Fixe' : 'Dynamique';
+    const jNext = document.createElement('button'); jNext.type = 'button'; jNext.className = 'sjoy-arr'; jNext.id = 'setJoyNext'; jNext.textContent = '▶'; jNext.setAttribute('aria-label', 'Mode joystick suivant');
+    const flipJoy = () => { SET.joyMode = SET.joyMode === 'fixed' ? 'dynamic' : 'fixed'; CTL.joyMode = SET.joyMode; saveSet(); saveControls(); sfx('tap'); renderSettings(); };
+    jPrev.addEventListener('click', flipJoy); jNext.addEventListener('click', flipJoy);
+    jPick.append(jPrev, jVal, jNext);
+    row('Joystick', 'Dynamique : suit ton pouce · Fixe : reste à sa place', jPick);
     row('Vibration des commandes', 'Un petit « bzz » quand tu appuies', toggle('vib', () => buzz(40)));
-    row('Taille des boutons', 'Joystick, saut, poing, émotes', slider('btn', applyBtn));
-    row('Déplacer', 'Joystick à gauche · Saut, poing et émotes à droite', pval('Tactile')).lastChild.style.color = '#6a2fd6';
+    row('Taille globale des boutons', 'Joystick, saut, coup spécial, émotes', slider('btn', applyBtn));
   } else if (t === 'cam') {
     row('Sensibilité de la caméra', 'Glisse le doigt sur l’écran pour tourner', slider('camSens'));
     row('Distance de la caméra', 'Plus loin = tu vois plus devant toi', slider('camDist', null, v => (v < 34 ? 'Près' : v > 66 ? 'Loin' : 'Normal')));
@@ -3312,7 +3335,276 @@ function renderSettings() {
   }
   W.append(tabs, P);
 }
-function applyBtn() { const z = 0.75 + SET.btn / 100 * 0.6, o = 0.3 + SET.bopa / 100 * 0.7; ['joy', 'bJump', 'bPunch', 'bEmo'].forEach(id => { $(id).style.zoom = z; if (id !== 'joy') $(id).style.opacity = o; }); }
+/* ---- Commandes tactiles personnalisables (style Stumble) ---- */
+const CTL_KEY = 'zaki_controls_v1';
+const CTL_META = {
+  joy:   { el: 'joy',      label: 'Joystick',     w: 132, h: 132, leftOnly: true },
+  jump:  { el: 'bJump',    label: 'Saut',         w: 104, h: 104, leftOnly: false },
+  punch: { el: 'bPunch',   label: 'Coup spécial', w: 66,  h: 66,  leftOnly: false },
+  emo:   { el: 'bEmo',     label: 'Émotes',       w: 50,  h: 50,  leftOnly: false },
+  party: { el: 'partyHud', label: 'Party',        w: 162, h: 38,  leftOnly: false }
+};
+const CTL_PRESETS = {
+  default: {
+    name: 'PAR DÉFAUT',
+    items: {
+      joy:   { x: 0.135, y: 0.74, s: 1.0 },
+      jump:  { x: 0.905, y: 0.77, s: 1.0 },
+      punch: { x: 0.775, y: 0.75, s: 1.0 },
+      emo:   { x: 0.93,  y: 0.42, s: 1.0 },
+      party: { x: 0.72,  y: 0.42, s: 1.0 }
+    }
+  },
+  compact: {
+    name: 'COMPACT',
+    items: {
+      joy:   { x: 0.115, y: 0.80, s: 0.92 },
+      jump:  { x: 0.915, y: 0.81, s: 1.08 },
+      punch: { x: 0.805, y: 0.83, s: 0.94 },
+      emo:   { x: 0.86,  y: 0.58, s: 0.92 },
+      party: { x: 0.72,  y: 0.40, s: 0.90 }
+    }
+  }
+};
+function cloneItems(src) {
+  const out = {};
+  for (const k of Object.keys(CTL_META)) {
+    const d = CTL_PRESETS.default.items[k], v = (src && src[k]) || d;
+    out[k] = {
+      x: Math.max(0.05, Math.min(0.95, Number.isFinite(+v.x) ? +v.x : d.x)),
+      y: Math.max(0.14, Math.min(0.93, Number.isFinite(+v.y) ? +v.y : d.y)),
+      s: Math.max(0.70, Math.min(1.45, Number.isFinite(+v.s) ? +v.s : d.s))
+    };
+  }
+  return out;
+}
+function loadControls() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CTL_KEY) || 'null');
+    if (raw && raw.items) {
+      if (raw.joyMode === 'fixed' || raw.joyMode === 'dynamic') SET.joyMode = raw.joyMode;
+      return {
+        profile: (raw.profile === 'compact' || raw.profile === 'custom') ? raw.profile : 'default',
+        joyMode: SET.joyMode === 'fixed' ? 'fixed' : 'dynamic',
+        items: cloneItems(raw.items),
+        customItems: raw.customItems ? cloneItems(raw.customItems) : (raw.profile === 'custom' ? cloneItems(raw.items) : null)
+      };
+    }
+  } catch (_) {}
+  return { profile: 'default', joyMode: SET.joyMode === 'fixed' ? 'fixed' : 'dynamic', items: cloneItems(CTL_PRESETS.default.items), customItems: null };
+}
+const CTL = loadControls();
+function saveControls() {
+  CTL.joyMode = SET.joyMode === 'fixed' ? 'fixed' : 'dynamic';
+  try { localStorage.setItem(CTL_KEY, JSON.stringify(CTL)); } catch (_) {}
+}
+function clampItemPos(k, xPx, yPx, scale, W, H, minTopPx) {
+  const m = CTL_META[k], hw = (m.w * scale) / 2 + 6, hh = (m.h * scale) / 2 + 6;
+  const minX = hw, maxX = m.leftOnly ? Math.max(hw, W * 0.50 - hw) : Math.max(hw, W - hw);
+  const minY = Math.max(minTopPx + hh, hh), maxY = Math.max(minY, H - hh);
+  return {
+    x: Math.max(minX, Math.min(maxX, xPx)) / W,
+    y: Math.max(minY, Math.min(maxY, yPx)) / H
+  };
+}
+function applyPartyHudLayout(inRace) {
+  const hud = $('partyHud');
+  if (!hud) return;
+  if (!inRace) {
+    hud.classList.remove('custom-pos');
+    hud.style.left = ''; hud.style.top = ''; hud.style.right = ''; hud.style.bottom = '';
+    hud.style.removeProperty('--s');
+    return;
+  }
+  const W = window.innerWidth || 915, H = window.innerHeight || 412;
+  const gScale = 0.75 + SET.btn / 100 * 0.5;
+  const it = CTL.items.party || CTL_PRESETS.default.items.party;
+  const sc = Math.max(0.65, Math.min(1.6, it.s * gScale));
+  const clamped = clampItemPos('party', it.x * W, it.y * H, sc, W, H, 48);
+  hud.classList.add('custom-pos');
+  hud.style.left = Math.round(clamped.x * W) + 'px';
+  hud.style.top = Math.round(clamped.y * H) + 'px';
+  hud.style.right = 'auto'; hud.style.bottom = 'auto';
+  hud.style.setProperty('--s', sc.toFixed(3));
+}
+function applyControlsLayout() {
+  const W = window.innerWidth || 915, H = window.innerHeight || 412;
+  const gScale = 0.75 + SET.btn / 100 * 0.5;
+  const o = 0.3 + SET.bopa / 100 * 0.7;
+  for (const k of ['joy', 'jump', 'punch', 'emo']) {
+    const m = CTL_META[k], el = $(m.el);
+    if (!el) continue;
+    const it = CTL.items[k] || CTL_PRESETS.default.items[k];
+    const sc = Math.max(0.65, Math.min(1.65, it.s * gScale));
+    const clamped = clampItemPos(k, it.x * W, it.y * H, sc, W, H, 52);
+    el.classList.add('custom-pos');
+    el.style.zoom = '';
+    el.style.left = Math.round(clamped.x * W) + 'px';
+    el.style.top = Math.round(clamped.y * H) + 'px';
+    el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.setProperty('--s', sc.toFixed(3));
+    if (k !== 'joy') el.style.opacity = o;
+  }
+  const hud = $('partyHud');
+  if (hud) applyPartyHudLayout(hud.classList.contains('inrace'));
+}
+function applyBtn() { applyControlsLayout(); }
+function resetControlsLayout(silent) {
+  CTL.profile = 'default';
+  CTL.items = cloneItems(CTL_PRESETS.default.items);
+  CTL.customItems = null;
+  saveControls();
+  applyControlsLayout();
+  if (ceState.open) renderControlsEditor();
+  if (!silent) toast('Commandes réinitialisées');
+}
+const ceState = { open: false, sel: 'joy' };
+function ceProfilesList() { return CTL.customItems ? ['default', 'compact', 'custom'] : ['default', 'compact']; }
+function cePresetTitle(p) { return p === 'compact' ? 'COMPACT' : p === 'custom' ? 'PERSONNALISÉ' : 'PAR DÉFAUT'; }
+function ceSelect(k) {
+  ceState.sel = k;
+  const items = $('ceItems');
+  if (items) items.querySelectorAll('.ce-item').forEach(el => el.classList.toggle('sel', el.dataset.k === k));
+  const srow = $('ceSliderRow');
+  if (!srow) return;
+  if (!k || !CTL.items[k]) { srow.classList.add('off'); return; }
+  srow.classList.remove('off');
+  const nm = $('ceSelName'); if (nm) nm.textContent = CTL_META[k].label;
+  ceSyncSlider(CTL.items[k].s);
+}
+function ceSyncSlider(val) {
+  const pct = Math.max(0, Math.min(1, (val - 0.70) / (1.45 - 0.70)));
+  const fill = $('ceSizeFill'), thumb = $('ceSizeThumb'), tr = $('ceSizeTrack');
+  if (fill) fill.style.width = (pct * 100) + '%';
+  if (thumb) thumb.style.left = (pct * 100) + '%';
+  if (tr) tr.setAttribute('aria-valuenow', String(Math.round(val * 100)));
+}
+function renderControlsEditor() {
+  const wrap = $('ceItems'); if (!wrap) return;
+  const W = window.innerWidth || 915, H = window.innerHeight || 412;
+  const zt = $('ceLeftZoneTitle');
+  if (zt) zt.textContent = SET.joyMode === 'fixed' ? 'Zone de joystick fixe' : 'Zone de joystick dynamique';
+  const pl = $('cePresetLabel');
+  if (pl) pl.textContent = cePresetTitle(CTL.profile);
+  wrap.textContent = '';
+  const spIcon = (typeof SP === 'function' && typeof mySpecial !== 'undefined') ? SP(mySpecial).e : '🥊';
+  const defs = [
+    ['joy', 'ce-joy-item', '<div class="ce-joy"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div class="ce-joy-knob"></div></div>'],
+    ['jump', '', '<div class="ce-circle ce-jump"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z"/></svg><span>Saut</span></div>'],
+    ['punch', '', '<div class="ce-circle ce-punch">' + spIcon + '</div>'],
+    ['emo', '', '<div class="ce-circle ce-emo">😀</div>'],
+    ['party', '', '<div class="ce-party"><span class="dot"></span><span class="lbl">PARTY · 1</span><span class="ic g">🎙️</span><span class="ic">💬</span></div>']
+  ];
+  defs.forEach(([k, extraCls, inner]) => {
+    const it = CTL.items[k];
+    const el = document.createElement('div');
+    el.className = 'ce-item' + (extraCls ? ' ' + extraCls : '') + (ceState.sel === k ? ' sel' : '');
+    el.id = 'ceItem_' + k;
+    el.dataset.k = k;
+    el.innerHTML = inner;
+    const clamped = clampItemPos(k, it.x * W, it.y * H, it.s, W, H, 110);
+    el.style.left = Math.round(clamped.x * W) + 'px';
+    el.style.top = Math.round(clamped.y * H) + 'px';
+    el.style.setProperty('--s', it.s.toFixed(3));
+    let pid = null, ox = 0, oy = 0, moved = false;
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation();
+      ceSelect(k);
+      pid = e.pointerId; moved = false;
+      try { el.setPointerCapture(pid); } catch (_) {}
+      const cx = parseFloat(el.style.left) || (it.x * W);
+      const cy = parseFloat(el.style.top) || (it.y * H);
+      ox = cx - e.clientX; oy = cy - e.clientY;
+    });
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== pid) return;
+      const cw = window.innerWidth || W, ch = window.innerHeight || H;
+      const nx = e.clientX + ox, ny = e.clientY + oy;
+      const c = clampItemPos(k, nx, ny, CTL.items[k].s, cw, ch, 110);
+      CTL.items[k].x = c.x; CTL.items[k].y = c.y;
+      el.style.left = Math.round(c.x * cw) + 'px';
+      el.style.top = Math.round(c.y * ch) + 'px';
+      if (!moved) {
+        moved = true;
+        CTL.profile = 'custom';
+        const lbl = $('cePresetLabel'); if (lbl) lbl.textContent = cePresetTitle('custom');
+      }
+    });
+    const endDrag = e => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      if (moved) {
+        CTL.customItems = cloneItems(CTL.items);
+        saveControls();
+        applyControlsLayout();
+      }
+    };
+    el.addEventListener('pointerup', endDrag);
+    el.addEventListener('pointercancel', endDrag);
+    wrap.appendChild(el);
+  });
+  ceSelect(ceState.sel);
+}
+function openControlsEditor() {
+  ceState.open = true;
+  ceState.sel = 'joy';
+  const ed = $('ctlEditor');
+  if (ed) ed.classList.remove('hide');
+  renderControlsEditor();
+}
+function closeControlsEditor() {
+  ceState.open = false;
+  const ed = $('ctlEditor');
+  if (ed) ed.classList.add('hide');
+  saveControls();
+  applyControlsLayout();
+  toast('Commandes enregistrées');
+}
+(function bindControlsEditor() {
+  const ed = $('ctlEditor'); if (!ed) return;
+  ed.addEventListener('pointerdown', e => {
+    if (e.target === ed || e.target.classList.contains('ce-zones') || e.target.classList.contains('ce-zone')) ceSelect(null);
+  });
+  $('ceBack').addEventListener('click', () => { sfx('tap'); closeControlsEditor(); });
+  $('ceReset').addEventListener('click', () => { sfx('tap'); resetControlsLayout(false); });
+  const stepPreset = dir => {
+    const list = ceProfilesList();
+    const idx = Math.max(0, list.indexOf(CTL.profile));
+    const next = list[(idx + dir + list.length) % list.length];
+    CTL.profile = next;
+    CTL.items = next === 'custom' && CTL.customItems ? cloneItems(CTL.customItems) : cloneItems(CTL_PRESETS[next].items);
+    saveControls(); applyControlsLayout(); sfx('tap'); renderControlsEditor();
+  };
+  $('cePrev').addEventListener('click', () => stepPreset(-1));
+  $('ceNext').addEventListener('click', () => stepPreset(1));
+  const tr = $('ceSizeTrack');
+  let spid = null;
+  const updateFromClientX = cx => {
+    if (!ceState.sel || !CTL.items[ceState.sel]) return;
+    const rc = tr.getBoundingClientRect();
+    if (!rc.width) return;
+    const pct = Math.max(0, Math.min(1, (cx - rc.left) / rc.width));
+    const sc = +(0.70 + pct * (1.45 - 0.70)).toFixed(3);
+    CTL.items[ceState.sel].s = sc;
+    CTL.profile = 'custom';
+    CTL.customItems = cloneItems(CTL.items);
+    const lbl = $('cePresetLabel'); if (lbl) lbl.textContent = cePresetTitle('custom');
+    const itemEl = $('ceItem_' + ceState.sel);
+    if (itemEl) itemEl.style.setProperty('--s', sc.toFixed(3));
+    ceSyncSlider(sc);
+    saveControls();
+    applyControlsLayout();
+  };
+  tr.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    spid = e.pointerId; try { tr.setPointerCapture(spid); } catch (_) {}
+    updateFromClientX(e.clientX);
+  });
+  tr.addEventListener('pointermove', e => { if (e.pointerId === spid) updateFromClientX(e.clientX); });
+  const endSlider = e => { if (e.pointerId === spid) spid = null; };
+  tr.addEventListener('pointerup', endSlider); tr.addEventListener('pointercancel', endSlider);
+  window.addEventListener('resize', () => { applyControlsLayout(); if (ceState.open) renderControlsEditor(); });
+})();
 applyBtn(); applyFps();
 /* ---- musique + effets ---- */
 const music = new Audio('audio/zaki.mp3'); music.loop = true; music.preload = 'auto'; music.volume = SET.mus / 100 * 0.7;
@@ -3346,7 +3638,13 @@ $('resHome').addEventListener('click', quitGame);
 $('bMenu').addEventListener('click', () => { sfx('tap'); show('pmenu', true); });
 bindBtn($('bEmo'), () => {
   const w = $('emoWheel'), open = w.classList.contains('hide');
-  if (open) w.querySelectorAll('button').forEach((b, k) => { const e = EMOTES.find(x => x.id === myEmotes[k]); b.textContent = e ? e.e : ''; b.style.visibility = e ? 'visible' : 'hidden'; });
+  if (open) {
+    w.querySelectorAll('button').forEach((b, k) => { const e = EMOTES.find(x => x.id === myEmotes[k]); b.textContent = e ? e.e : ''; b.style.visibility = e ? 'visible' : 'hidden'; });
+    const rc = $('bEmo').getBoundingClientRect(), W = window.innerWidth || 915, H = window.innerHeight || 412;
+    const wx = rc.left > W / 2 ? Math.max(8, rc.left - 156) : Math.min(W - 158, rc.right + 8);
+    const wy = Math.max(54, Math.min(H - 158, rc.top + rc.height / 2 - 75));
+    w.style.left = Math.round(wx) + 'px'; w.style.top = Math.round(wy) + 'px'; w.style.right = 'auto'; w.style.bottom = 'auto';
+  }
   show('emoWheel', open); sfx('tap');
 });
 $('emoWheel').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); myEmote(+b.dataset.k); }));
@@ -3576,7 +3874,7 @@ function flyCam(dt) {
 function flySkip() { if (state === 'intro' && FLY && NET.role !== 'guest') FLY.t = FLY.d; }
 $('fly').addEventListener('pointerdown', flySkip);
 renderer.domElement.addEventListener('pointerdown', flySkip);
-function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
+function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); applyControlsLayout(); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
 function finishRound() {
   state = 'result';
   const alive = field.filter(r => !r.out);
@@ -4430,7 +4728,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && CLO
 if (cloudOn()) {
   cloudInit().then(() => { if (CLOUD.user) cloudSyncIn(); else if (!store.get('authAsked', false) && !oldApk() && !window.__zakiOauthBack) setTimeout(() => { if (!document.querySelector('.page:not(.hide)#lobby')) return; loginWindow(true); }, 2500); }).catch(() => { });
 }
-window.__zaki = { toast, step, groundAt, respawn, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+window.__zaki = { toast, step, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {

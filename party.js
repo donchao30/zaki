@@ -870,6 +870,7 @@
 
     const inRace = window.__zaki && window.__zaki.state && window.__zaki.state !== 'lobby';
     hud.classList.toggle('inrace', !!inRace);
+    if (window.__zaki && window.__zaki.applyPartyHudLayout) window.__zaki.applyPartyHudLayout(!!inRace);
 
     const speakers = Array.from(P.members.values()).filter(m => m.speaking && !m.localMuted);
     const label = $('partyHudLabel');
