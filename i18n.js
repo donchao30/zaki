@@ -227,10 +227,18 @@
       p_offline: 'Hors ligne',
       p_e2ee_pill: '🔒 Chiffré',
       p_e2ee_title: 'Chiffré de bout en bout',
+      p_e2ee_proto: 'Protocole',
       p_e2ee_voice: 'Voix',
       p_e2ee_msgs: 'Messages',
-      p_e2ee_storage: 'Stockage serveur',
-      p_e2ee_none: 'Aucun (éphémère)',
+      p_e2ee_fs: 'Forward Secrecy',
+      p_e2ee_fs_val: 'Clé renouvelée à chaque message',
+      p_e2ee_rekey: 'Départ joueur',
+      p_e2ee_rekey_val: 'Rotation auto au départ d’un joueur',
+      p_e2ee_anon: 'Salon',
+      p_e2ee_anon_val: 'Salon anonymisé (SHA-256)',
+      p_e2ee_storage: 'Stockage',
+      p_e2ee_none: 'Aucun (mémoire vive uniquement)',
+      p_e2ee_epoch_fmt: 'Époque #{ep} · Clé #{step}',
       p_e2ee_code_lbl: 'CODE DE SÉCURITÉ',
       p_e2ee_hint: 'Identique chez tous les membres de cette Party',
       p_min: 'RÉDUIRE',
@@ -549,10 +557,18 @@
       p_offline: 'Offline',
       p_e2ee_pill: '🔒 Encrypted',
       p_e2ee_title: 'End-to-End Encrypted',
+      p_e2ee_proto: 'Protocol',
       p_e2ee_voice: 'Voice',
       p_e2ee_msgs: 'Messages',
-      p_e2ee_storage: 'Server Storage',
-      p_e2ee_none: 'None (ephemeral)',
+      p_e2ee_fs: 'Forward Secrecy',
+      p_e2ee_fs_val: 'New key on every message',
+      p_e2ee_rekey: 'Member leave',
+      p_e2ee_rekey_val: 'Auto key rotation on leave',
+      p_e2ee_anon: 'Room',
+      p_e2ee_anon_val: 'Anonymized room (SHA-256)',
+      p_e2ee_storage: 'Storage',
+      p_e2ee_none: 'None (RAM only)',
+      p_e2ee_epoch_fmt: 'Epoch #{ep} · Key #{step}',
       p_e2ee_code_lbl: 'SAFETY CODE',
       p_e2ee_hint: 'Identical for all members of this Party',
       p_min: 'MINIMIZE',
@@ -868,10 +884,18 @@
       p_offline: 'Desconectado',
       p_e2ee_pill: '🔒 Cifrado',
       p_e2ee_title: 'Cifrado de extremo a extremo',
+      p_e2ee_proto: 'Protocolo',
       p_e2ee_voice: 'Voz',
       p_e2ee_msgs: 'Mensajes',
+      p_e2ee_fs: 'Forward Secrecy',
+      p_e2ee_fs_val: 'Clave nueva en cada mensaje',
+      p_e2ee_rekey: 'Salida jugador',
+      p_e2ee_rekey_val: 'Rotación auto al salir un jugador',
+      p_e2ee_anon: 'Sala',
+      p_e2ee_anon_val: 'Sala anonimizada (SHA-256)',
       p_e2ee_storage: 'Almacenamiento',
-      p_e2ee_none: 'Ninguno (efímero)',
+      p_e2ee_none: 'Ninguno (solo memoria RAM)',
+      p_e2ee_epoch_fmt: 'Época #{ep} · Clave #{step}',
       p_e2ee_code_lbl: 'CÓDIGO DE SEGURIDAD',
       p_e2ee_hint: 'Idéntico para todos los miembros de esta Party',
       p_min: 'MINIMIZAR',
@@ -1187,10 +1211,18 @@
       p_offline: 'Offline',
       p_e2ee_pill: '🔒 Criptografado',
       p_e2ee_title: 'Criptografia ponta a ponta',
+      p_e2ee_proto: 'Protocolo',
       p_e2ee_voice: 'Voz',
       p_e2ee_msgs: 'Mensagens',
-      p_e2ee_storage: 'Servidor',
-      p_e2ee_none: 'Nenhum (efêmero)',
+      p_e2ee_fs: 'Forward Secrecy',
+      p_e2ee_fs_val: 'Nova chave a cada mensagem',
+      p_e2ee_rekey: 'Saída jogador',
+      p_e2ee_rekey_val: 'Rotação auto ao sair um jogador',
+      p_e2ee_anon: 'Sala',
+      p_e2ee_anon_val: 'Sala anonimizada (SHA-256)',
+      p_e2ee_storage: 'Armazenamento',
+      p_e2ee_none: 'Nenhum (apenas memória RAM)',
+      p_e2ee_epoch_fmt: 'Época #{ep} · Chave #{step}',
       p_e2ee_code_lbl: 'CÓDIGO DE SEGURANÇA',
       p_e2ee_hint: 'Idêntico para todos os membros desta Party',
       p_min: 'MINIMIZAR',
@@ -1506,10 +1538,18 @@
       p_offline: 'Offline',
       p_e2ee_pill: '🔒 Verschlüsselt',
       p_e2ee_title: 'Ende-zu-Ende verschlüsselt',
+      p_e2ee_proto: 'Protokoll',
       p_e2ee_voice: 'Sprache',
       p_e2ee_msgs: 'Nachrichten',
-      p_e2ee_storage: 'Serverspeicher',
-      p_e2ee_none: 'Keiner (flüchtig)',
+      p_e2ee_fs: 'Forward Secrecy',
+      p_e2ee_fs_val: 'Neuer Schlüssel je Nachricht',
+      p_e2ee_rekey: 'Spieler verlässt',
+      p_e2ee_rekey_val: 'Auto-Rotation bei Austritt',
+      p_e2ee_anon: 'Raum',
+      p_e2ee_anon_val: 'Anonymisierter Raum (SHA-256)',
+      p_e2ee_storage: 'Speicher',
+      p_e2ee_none: 'Keiner (nur Arbeitsspeicher)',
+      p_e2ee_epoch_fmt: 'Epoche #{ep} · Schlüssel #{step}',
       p_e2ee_code_lbl: 'SICHERHEITSCODE',
       p_e2ee_hint: 'Identisch bei allen Mitgliedern dieser Party',
       p_min: 'MINIMIEREN',
@@ -1825,10 +1865,18 @@
       p_offline: 'غير متصل',
       p_e2ee_pill: '🔒 مشفر',
       p_e2ee_title: 'مشفر من طرف إلى طرف',
+      p_e2ee_proto: 'البروتوكول',
       p_e2ee_voice: 'الصوت',
       p_e2ee_msgs: 'الرسائل',
-      p_e2ee_storage: 'تخزين الخادم',
-      p_e2ee_none: 'لا يوجد (مؤقت)',
+      p_e2ee_fs: 'سرية أمامية',
+      p_e2ee_fs_val: 'مفتاح جديد لكل رسالة',
+      p_e2ee_rekey: 'مغادرة لاعب',
+      p_e2ee_rekey_val: 'تدوير تلقائي عند المغادرة',
+      p_e2ee_anon: 'الغرفة',
+      p_e2ee_anon_val: 'غرفة مجهولة الهوية (SHA-256)',
+      p_e2ee_storage: 'التخزين',
+      p_e2ee_none: 'لا يوجد (الذاكرة المؤقتة فقط)',
+      p_e2ee_epoch_fmt: 'الحقبة #{ep} · المفتاح #{step}',
       p_e2ee_code_lbl: 'رمز الأمان',
       p_e2ee_hint: 'متطابق لدى جميع أعضاء هذه البارتي',
       p_min: 'تصغير',
@@ -2164,13 +2212,16 @@
     if (pTitle) pTitle.textContent = t('p_title');
     setText('partyE2eeBtn', t('p_e2ee_pill'));
     setText('partyE2eeTitle', t('p_e2ee_title'));
-    const peRows = document.querySelectorAll('#partyE2eePop .pe2-row');
-    if (peRows.length >= 3) {
-      peRows[0].querySelector('span').textContent = t('p_e2ee_voice');
-      peRows[1].querySelector('span').textContent = t('p_e2ee_msgs');
-      peRows[2].querySelector('span').textContent = t('p_e2ee_storage');
-      peRows[2].querySelector('b').textContent = t('p_e2ee_none');
-    }
+    setText('partyE2eeProtoLbl', t('p_e2ee_proto'));
+    setText('partyE2eeVoiceLbl', t('p_e2ee_voice'));
+    setText('partyE2eeFsLbl', t('p_e2ee_fs'));
+    setText('partyE2eeFsVal', t('p_e2ee_fs_val'));
+    setText('partyE2eeRekeyLbl', t('p_e2ee_rekey'));
+    setText('partyE2eeRekeyVal', t('p_e2ee_rekey_val'));
+    setText('partyE2eeAnonLbl', t('p_e2ee_anon'));
+    setText('partyE2eeAnonVal', t('p_e2ee_anon_val'));
+    setText('partyE2eeStorageLbl', t('p_e2ee_storage'));
+    setText('partyE2eeStorageVal', t('p_e2ee_none'));
     const peCodeLbl = document.querySelector('#partyE2eePop .pe2-codelbl');
     if (peCodeLbl) peCodeLbl.textContent = t('p_e2ee_code_lbl');
     setText('partyE2eeHint', t('p_e2ee_hint'));

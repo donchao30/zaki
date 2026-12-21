@@ -80,13 +80,21 @@
     e2ee: {
       supported: typeof crypto !== 'undefined' && !!crypto.subtle,
       ready: false,
+      epoch: 0,
+      rekeyCount: 0,
+      ratchetStep: 0,
+      topicHash: '',
       keyPair: null,
       pubJwk: null,
-      roomKey: null,
       roomKeyRaw: null,
+      sendChain: null,
+      recvChains: new Map(),
+      sendLock: Promise.resolve(),
+      recvLocks: new Map(),
+      rekeyLock: Promise.resolve(),
       safetyCode: '',
       peerPubs: new Map(),
-      keySentTo: new Set(),
+      keySentTo: new Map(),
       pendingOut: [],
       pendingIn: [],
       lastWirePayload: null,
@@ -534,10 +542,10 @@
   }
 
   /* ---------------- Party MQTT helpers ---------------- */
-  const topic = suffix => 'zaki/party/' + P.code + '/' + suffix;
+  const topic = suffix => 'zakigame7/p2/' + P.e2ee.topicHash + '/' + suffix;
 
   function pub(suffix, obj, qos = 0) {
-    if (!P.client || !P.client.connected || !P.code) return;
+    if (!P.client || !P.client.connected || !P.code || !P.e2ee.topicHash) return;
     try {
       P.client.publish(topic(suffix), JSON.stringify(obj), { qos });
     } catch (e) {}
@@ -677,10 +685,11 @@
     P.speaking = false;
   }
 
-  /* ---------------- WebCrypto E2EE (ECDH P-256 + HKDF-SHA256 + AES-256-GCM) ---------------- */
+  /* ---------------- WebCrypto E2EE (Signal-level: ECDH P-256 + HKDF-SHA256 Symmetric Ratchet + AES-256-GCM + Rekey + SHA-256 Topic) ---------------- */
   const HAS_CRYPTO = typeof crypto !== 'undefined' && !!crypto.subtle;
   const TE = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
   const TD = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
+  const MAX_SKIP_KEYS = 32;
 
   function b64Enc(u8) {
     let bin = '';
@@ -695,13 +704,55 @@
     return out;
   }
 
+  function zeroBytes(u8) {
+    if (u8 && typeof u8.fill === 'function') {
+      try { u8.fill(0); } catch (e) {}
+    }
+  }
+
+  function clearRatchetChains() {
+    if (P.e2ee.sendChain) {
+      zeroBytes(P.e2ee.sendChain.chainKey);
+      P.e2ee.sendChain = null;
+    }
+    for (const ch of P.e2ee.recvChains.values()) {
+      zeroBytes(ch.chainKey);
+      if (ch.skippedKeys) {
+        for (const sk of ch.skippedKeys.values()) zeroBytes(sk);
+        ch.skippedKeys.clear();
+      }
+    }
+    P.e2ee.recvChains.clear();
+    P.e2ee.recvLocks.clear();
+  }
+
+  function dropPeerRatchet(peerId) {
+    const ch = P.e2ee.recvChains.get(peerId);
+    if (ch) {
+      zeroBytes(ch.chainKey);
+      if (ch.skippedKeys) {
+        for (const sk of ch.skippedKeys.values()) zeroBytes(sk);
+        ch.skippedKeys.clear();
+      }
+      P.e2ee.recvChains.delete(peerId);
+    }
+    P.e2ee.recvLocks.delete(peerId);
+  }
+
   function resetE2EE() {
+    zeroBytes(P.e2ee.roomKeyRaw);
+    clearRatchetChains();
     P.e2ee.supported = HAS_CRYPTO;
     P.e2ee.ready = false;
+    P.e2ee.epoch = 0;
+    P.e2ee.rekeyCount = 0;
+    P.e2ee.ratchetStep = 0;
+    P.e2ee.topicHash = '';
     P.e2ee.keyPair = null;
     P.e2ee.pubJwk = null;
-    P.e2ee.roomKey = null;
     P.e2ee.roomKeyRaw = null;
+    P.e2ee.sendLock = Promise.resolve();
+    P.e2ee.rekeyLock = Promise.resolve();
     P.e2ee.safetyCode = '';
     P.e2ee.peerPubs.clear();
     P.e2ee.keySentTo.clear();
@@ -709,6 +760,24 @@
     P.e2ee.pendingIn = [];
     P.e2ee.lastWirePayload = null;
     P.e2ee.popoverOpen = false;
+  }
+
+  async function computeTopicHash(code) {
+    if (HAS_CRYPTO && TE) {
+      const buf = await crypto.subtle.digest('SHA-256', TE.encode('zaki-party-v2:' + code));
+      const u8 = new Uint8Array(buf);
+      let hex = '';
+      for (let i = 0; i < u8.length; i++) hex += u8[i].toString(16).padStart(2, '0');
+      return hex.slice(0, 32);
+    }
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    const s = 'zaki-party-v2:' + code;
+    for (let i = 0; i < s.length; i++) {
+      h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ s.charCodeAt(i), 0x85ebca6b) >>> 0;
+    }
+    return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(2).slice(0, 32);
   }
 
   async function computeSafetyCode(rawBytes) {
@@ -719,6 +788,39 @@
       groups.push(String(val).padStart(4, '0'));
     }
     return groups.join(' ');
+  }
+
+  async function hkdfDeriveBytes(ikmBytes, saltStr, infoStr, lengthBytes = 32) {
+    const baseKey = await crypto.subtle.importKey('raw', ikmBytes, 'HKDF', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: 'HKDF',
+        hash: 'SHA-256',
+        salt: TE.encode(saltStr),
+        info: TE.encode(infoStr)
+      },
+      baseKey,
+      lengthBytes * 8
+    );
+    return new Uint8Array(bits);
+  }
+
+  async function deriveInitialChainKey(roomKeyRaw, epoch, senderId) {
+    return hkdfDeriveBytes(
+      roomKeyRaw,
+      'zaki-party-ratchet-v2:ep:' + epoch,
+      'chain-init:' + senderId,
+      32
+    );
+  }
+
+  async function ratchetStepKeys(chainKeyBytes, epoch, senderId, msgIndex) {
+    const salt = 'zaki-party-step-v2:' + epoch + ':' + senderId + ':' + msgIndex;
+    const msgKeyBytes = await hkdfDeriveBytes(chainKeyBytes, salt, 'msg-key', 32);
+    const nextChainKey = await hkdfDeriveBytes(chainKeyBytes, salt, 'next-chain-key', 32);
+    // Forward Secrecy: immediately overwrite old chainKey in memory
+    zeroBytes(chainKeyBytes);
+    return { msgKeyBytes, nextChainKey };
   }
 
   async function derivePairwiseWrapKey(privKey, peerPubJwk, roomCode) {
@@ -739,7 +841,7 @@
       {
         name: 'HKDF',
         hash: 'SHA-256',
-        salt: TE.encode('zaki-party-e2ee-v1:' + roomCode),
+        salt: TE.encode('zaki-party-e2ee-v2:' + roomCode),
         info: TE.encode('room-key-wrap')
       },
       hkdfKey,
@@ -758,65 +860,111 @@
     return true;
   }
 
-  async function sendWrappedRoomKey(peerId, peerPubJwk) {
+  async function sendWrappedRoomKey(peerId, peerPubJwk, targetEpoch) {
     if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKeyRaw || !P.e2ee.keyPair || !peerPubJwk || !P.code) return;
     const code = P.code;
+    const ep = targetEpoch || P.e2ee.epoch || 1;
+    const keySnapshot = new Uint8Array(P.e2ee.roomKeyRaw);
     try {
       const wrapKey = await derivePairwiseWrapKey(P.e2ee.keyPair.privateKey, peerPubJwk, code);
-      if (P.code !== code) return;
+      if (P.code !== code || P.e2ee.epoch !== ep) return;
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrapKey, P.e2ee.roomKeyRaw);
-      if (P.code !== code) return;
-      P.e2ee.keySentTo.add(peerId);
+      const ct = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv, additionalData: TE.encode('ep:' + ep) },
+        wrapKey,
+        keySnapshot
+      );
+      if (P.code !== code || P.e2ee.epoch !== ep) return;
+      P.e2ee.keySentTo.set(peerId, ep);
       pub('sig', {
         t: 'key',
         from: P.id,
         to: peerId,
+        ep,
         pub: P.e2ee.pubJwk,
         iv: b64Enc(iv),
         wk: b64Enc(new Uint8Array(ct))
       }, 1);
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      zeroBytes(keySnapshot);
+    }
   }
 
   async function receiveWrappedRoomKey(msg) {
     if (!HAS_CRYPTO || !msg || !msg.pub || !msg.iv || !msg.wk || !P.code) return;
     const code = P.code;
-    // Wait briefly if our own ECDH keypair is still initializing
+    const ep = Math.max(1, Number(msg.ep) || 1);
     if (!P.e2ee.keyPair) {
       for (let i = 0; i < 20 && !P.e2ee.keyPair && P.code === code; i++) {
         await new Promise(r => setTimeout(r, 30));
       }
     }
     if (!P.e2ee.keyPair || P.code !== code) return;
-    if (P.e2ee.ready) return;
+    if (P.e2ee.ready && ep <= P.e2ee.epoch) return;
     try {
       const wrapKey = await derivePairwiseWrapKey(P.e2ee.keyPair.privateKey, msg.pub, code);
       if (P.code !== code) return;
       const rawBuf = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: b64Dec(msg.iv) },
+        { name: 'AES-GCM', iv: b64Dec(msg.iv), additionalData: TE.encode('ep:' + ep) },
         wrapKey,
         b64Dec(msg.wk)
       );
-      if (P.code !== code) return;
+      if (P.code !== code || (P.e2ee.ready && ep <= P.e2ee.epoch)) return;
       const raw = new Uint8Array(rawBuf);
-      const roomKey = await crypto.subtle.importKey(
-        'raw',
-        raw,
-        { name: 'AES-GCM', length: 256 },
-        true,
-        ['encrypt', 'decrypt']
-      );
       const safetyCode = await computeSafetyCode(raw);
-      if (P.code !== code) return;
-      P.e2ee.roomKey = roomKey;
+      if (P.code !== code || (P.e2ee.ready && ep <= P.e2ee.epoch)) {
+        zeroBytes(raw);
+        return;
+      }
+      const wasReady = P.e2ee.ready;
+      zeroBytes(P.e2ee.roomKeyRaw);
+      clearRatchetChains();
       P.e2ee.roomKeyRaw = raw;
+      P.e2ee.epoch = ep;
+      if (wasReady) P.e2ee.rekeyCount++;
+      P.e2ee.ratchetStep = 0;
       P.e2ee.safetyCode = safetyCode;
       P.e2ee.ready = true;
+      P.e2ee.keySentTo.clear();
       renderHeader();
       broadcastState('hb');
       await flushE2EEQueues();
     } catch (e) {}
+  }
+
+  function rotateRoomKey() {
+    if (!HAS_CRYPTO || !P.e2ee.ready || !P.code || !shouldDistributeKey()) return Promise.resolve();
+    const code = P.code;
+    P.e2ee.rekeyLock = P.e2ee.rekeyLock.then(async () => {
+      if (!HAS_CRYPTO || !P.e2ee.ready || P.code !== code || !shouldDistributeKey()) return;
+      const raw = crypto.getRandomValues(new Uint8Array(32));
+      const newEpoch = (P.e2ee.epoch || 1) + 1;
+      const safetyCode = await computeSafetyCode(raw);
+      if (P.code !== code) {
+        zeroBytes(raw);
+        return;
+      }
+      zeroBytes(P.e2ee.roomKeyRaw);
+      clearRatchetChains();
+      P.e2ee.roomKeyRaw = raw;
+      P.e2ee.epoch = newEpoch;
+      P.e2ee.rekeyCount++;
+      P.e2ee.ratchetStep = 0;
+      P.e2ee.safetyCode = safetyCode;
+      P.e2ee.keySentTo.clear();
+      renderHeader();
+      broadcastState('hb');
+      // Distribute new epoch key exclusively to remaining active members
+      for (const [peerId] of P.members.entries()) {
+        if (peerId === P.id) continue;
+        const peerPub = P.e2ee.peerPubs.get(peerId);
+        if (peerPub) {
+          sendWrappedRoomKey(peerId, peerPub, newEpoch);
+        }
+      }
+    }).catch(() => {});
+    return P.e2ee.rekeyLock;
   }
 
   async function initE2EE(code, isHost) {
@@ -839,17 +987,16 @@
       P.e2ee.pubJwk = { kty: fullJwk.kty, crv: fullJwk.crv, x: fullJwk.x, y: fullJwk.y };
 
       if (isHost) {
-        const roomKey = await crypto.subtle.generateKey(
-          { name: 'AES-GCM', length: 256 },
-          true,
-          ['encrypt', 'decrypt']
-        );
-        if (P.code !== code) return;
-        const raw = new Uint8Array(await crypto.subtle.exportKey('raw', roomKey));
+        const raw = crypto.getRandomValues(new Uint8Array(32));
         const safetyCode = await computeSafetyCode(raw);
-        if (P.code !== code) return;
-        P.e2ee.roomKey = roomKey;
+        if (P.code !== code) {
+          zeroBytes(raw);
+          return;
+        }
         P.e2ee.roomKeyRaw = raw;
+        P.e2ee.epoch = 1;
+        P.e2ee.rekeyCount = 0;
+        P.e2ee.ratchetStep = 0;
         P.e2ee.safetyCode = safetyCode;
         P.e2ee.ready = true;
       }
@@ -860,8 +1007,8 @@
       }
       if (P.e2ee.ready) {
         for (const [peerId, peerPub] of P.e2ee.peerPubs.entries()) {
-          if (!P.e2ee.keySentTo.has(peerId)) {
-            sendWrappedRoomKey(peerId, peerPub);
+          if (P.e2ee.keySentTo.get(peerId) !== P.e2ee.epoch) {
+            sendWrappedRoomKey(peerId, peerPub, P.e2ee.epoch);
           }
         }
         await flushE2EEQueues();
@@ -873,58 +1020,163 @@
     }
   }
 
-  async function encryptAndPublishChat(msg) {
-    if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKey || !P.code) return;
+  function encryptAndPublishChat(msg) {
+    if (!HAS_CRYPTO || !P.code) return Promise.resolve();
     const code = P.code;
-    try {
-      const inner = {
-        mid: msg.mid,
-        name: msg.name,
-        color: msg.color,
-        text: msg.text,
-        quick: !!msg.quick
-      };
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ctBuf = await crypto.subtle.encrypt(
-        { name: 'AES-GCM', iv },
-        P.e2ee.roomKey,
-        TE.encode(JSON.stringify(inner))
-      );
+    P.e2ee.sendLock = P.e2ee.sendLock.then(async () => {
       if (P.code !== code) return;
-      const wire = {
-        e2ee: 1,
-        iv: b64Enc(iv),
-        ct: b64Enc(new Uint8Array(ctBuf)),
-        from: P.id,
-        ts: msg.ts
-      };
-      P.e2ee.lastWirePayload = wire;
-      pub('chat', wire, 1);
-    } catch (e) {}
+      if (!P.e2ee.ready || !P.e2ee.roomKeyRaw || !P.e2ee.epoch) {
+        P.e2ee.pendingOut.push(msg);
+        return;
+      }
+      let msgKeyBytes = null;
+      try {
+        const ep = P.e2ee.epoch;
+        if (!P.e2ee.sendChain || P.e2ee.sendChain.epoch !== ep) {
+          const initKey = await deriveInitialChainKey(P.e2ee.roomKeyRaw, ep, P.id);
+          if (P.code !== code || P.e2ee.epoch !== ep) {
+            zeroBytes(initKey);
+            return;
+          }
+          P.e2ee.sendChain = { epoch: ep, chainKey: initKey, nextIndex: 0 };
+        }
+        const n = P.e2ee.sendChain.nextIndex;
+        const step = await ratchetStepKeys(P.e2ee.sendChain.chainKey, ep, P.id, n);
+        msgKeyBytes = step.msgKeyBytes;
+        P.e2ee.sendChain.chainKey = step.nextChainKey;
+        P.e2ee.sendChain.nextIndex = n + 1;
+
+        const aesKey = await crypto.subtle.importKey(
+          'raw',
+          msgKeyBytes,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt']
+        );
+        const inner = {
+          mid: msg.mid,
+          name: msg.name,
+          color: msg.color,
+          text: msg.text,
+          quick: !!msg.quick
+        };
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ctBuf = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv, additionalData: TE.encode(ep + ':' + n + ':' + P.id) },
+          aesKey,
+          TE.encode(JSON.stringify(inner))
+        );
+        if (P.code !== code) return;
+        const wire = {
+          e2ee: 2,
+          ep,
+          n,
+          iv: b64Enc(iv),
+          ct: b64Enc(new Uint8Array(ctBuf)),
+          from: P.id,
+          ts: msg.ts
+        };
+        P.e2ee.ratchetStep++;
+        P.e2ee.lastWirePayload = wire;
+        pub('chat', wire, 1);
+        if (P.e2ee.popoverOpen) renderHeader();
+      } catch (e) {
+      } finally {
+        zeroBytes(msgKeyBytes);
+      }
+    }).catch(() => {});
+    return P.e2ee.sendLock;
   }
 
-  async function decryptAndAppendChat(wire) {
-    if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKey || !wire || !wire.iv || !wire.ct) return;
+  function decryptAndAppendChat(wire) {
+    if (!HAS_CRYPTO || !wire || !wire.iv || !wire.ct || !wire.from || !P.code) return Promise.resolve();
     const code = P.code;
-    try {
-      const ptBuf = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv: b64Dec(wire.iv) },
-        P.e2ee.roomKey,
-        b64Dec(wire.ct)
-      );
+    const senderId = String(wire.from);
+    const prev = P.e2ee.recvLocks.get(senderId) || Promise.resolve();
+    const next = prev.then(async () => {
       if (P.code !== code) return;
-      const inner = JSON.parse(TD.decode(ptBuf));
-      if (!inner || !inner.mid || !inner.text) return;
-      appendChatMsg({
-        mid: inner.mid,
-        from: wire.from,
-        name: inner.name,
-        color: inner.color,
-        text: inner.text,
-        ts: wire.ts || Date.now(),
-        quick: !!inner.quick
-      });
-    } catch (e) {}
+      const ep = Number(wire.ep) || 0;
+      const n = Number(wire.n);
+      if (wire.e2ee !== 2 || ep < 1 || !Number.isInteger(n) || n < 0) return;
+
+      if (!P.e2ee.ready || !P.e2ee.roomKeyRaw || ep > P.e2ee.epoch) {
+        if (P.e2ee.pendingIn.length < 40) P.e2ee.pendingIn.push(wire);
+        return;
+      }
+      if (ep < P.e2ee.epoch) return;
+
+      let msgKeyBytes = null;
+      try {
+        let ch = P.e2ee.recvChains.get(senderId);
+        if (!ch || ch.epoch !== ep) {
+          if (ch) dropPeerRatchet(senderId);
+          const initKey = await deriveInitialChainKey(P.e2ee.roomKeyRaw, ep, senderId);
+          if (P.code !== code || P.e2ee.epoch !== ep) {
+            zeroBytes(initKey);
+            return;
+          }
+          ch = { epoch: ep, chainKey: initKey, nextIndex: 0, skippedKeys: new Map() };
+          P.e2ee.recvChains.set(senderId, ch);
+        }
+
+        if (n < ch.nextIndex) {
+          const skipped = ch.skippedKeys.get(n);
+          if (!skipped) return;
+          ch.skippedKeys.delete(n);
+          msgKeyBytes = skipped;
+        } else {
+          if (n - ch.nextIndex > MAX_SKIP_KEYS) return;
+          while (ch.nextIndex < n) {
+            const idx = ch.nextIndex;
+            const step = await ratchetStepKeys(ch.chainKey, ep, senderId, idx);
+            ch.chainKey = step.nextChainKey;
+            ch.nextIndex = idx + 1;
+            ch.skippedKeys.set(idx, step.msgKeyBytes);
+            if (ch.skippedKeys.size > MAX_SKIP_KEYS) {
+              const oldest = ch.skippedKeys.keys().next().value;
+              zeroBytes(ch.skippedKeys.get(oldest));
+              ch.skippedKeys.delete(oldest);
+            }
+          }
+          const step = await ratchetStepKeys(ch.chainKey, ep, senderId, n);
+          msgKeyBytes = step.msgKeyBytes;
+          ch.chainKey = step.nextChainKey;
+          ch.nextIndex = n + 1;
+        }
+
+        const aesKey = await crypto.subtle.importKey(
+          'raw',
+          msgKeyBytes,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const ptBuf = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64Dec(wire.iv), additionalData: TE.encode(ep + ':' + n + ':' + senderId) },
+          aesKey,
+          b64Dec(wire.ct)
+        );
+        if (P.code !== code) return;
+        const inner = JSON.parse(TD.decode(ptBuf));
+        if (!inner || !inner.mid || !inner.text) return;
+        P.e2ee.ratchetStep++;
+        appendChatMsg({
+          mid: inner.mid,
+          from: senderId,
+          name: inner.name,
+          color: inner.color,
+          text: inner.text,
+          ts: wire.ts || Date.now(),
+          quick: !!inner.quick
+        });
+        if (P.e2ee.popoverOpen) renderHeader();
+      } catch (e) {
+      } finally {
+        zeroBytes(msgKeyBytes);
+      }
+    }).catch(() => {});
+    P.e2ee.recvLocks.set(senderId, next);
+    return next;
   }
 
   async function flushE2EEQueues() {
@@ -1075,7 +1327,8 @@
       host: me.host,
       joinedAt: me.joinedAt,
       pub: P.e2ee.pubJwk || null,
-      hasKey: !!P.e2ee.ready
+      hasKey: !!P.e2ee.ready,
+      ep: P.e2ee.epoch || 0
     }, kind === 'join' ? 1 : 0);
   }
 
@@ -1100,7 +1353,6 @@
     P.activeTab = 'voice';
     P.messages = [];
     P.seenMsgIds.clear();
-    resetE2EE();
     P.members.clear();
     resetE2EE();
     syncSelfMember();
@@ -1186,7 +1438,14 @@
       c.on('error', () => {});
     };
 
-    tryBroker();
+    computeTopicHash(code).then(th => {
+      if (P.code !== code) return;
+      P.e2ee.topicHash = th;
+      tryBroker();
+    }).catch(() => {
+      if (P.code !== code) return;
+      fail();
+    });
   }
 
   function startHeartbeats() {
@@ -1203,12 +1462,18 @@
         if (id === P.id) continue;
         if (now - m.seen > 15000) {
           P.members.delete(id);
+          P.e2ee.peerPubs.delete(id);
+          P.e2ee.keySentTo.delete(id);
+          dropPeerRatchet(id);
           closePeer(id);
           addSystemMessage(m.name + ' a quitté la Party');
           changed = true;
         }
       }
-      if (changed) renderAll();
+      if (changed) {
+        if (shouldDistributeKey() && P.e2ee.ready) rotateRoomKey();
+        renderAll();
+      }
     }, 3000);
   }
 
@@ -1224,8 +1489,10 @@
         P.members.delete(o.id);
         P.e2ee.peerPubs.delete(o.id);
         P.e2ee.keySentTo.delete(o.id);
+        dropPeerRatchet(o.id);
         closePeer(o.id);
         addSystemMessage(prev.name + ' a quitté la Party');
+        if (shouldDistributeKey() && P.e2ee.ready) rotateRoomKey();
         renderAll();
       }
       return;
@@ -1259,8 +1526,9 @@
       P.members.set(o.id, rec);
       if (o.pub && o.pub.kty === 'EC' && o.pub.x && o.pub.y) {
         P.e2ee.peerPubs.set(o.id, o.pub);
-        if (shouldDistributeKey() && (o.hasKey === false || !P.e2ee.keySentTo.has(o.id))) {
-          sendWrappedRoomKey(o.id, o.pub);
+        const peerEp = Number(o.ep) || 0;
+        if (shouldDistributeKey() && (o.hasKey === false || peerEp < P.e2ee.epoch || P.e2ee.keySentTo.get(o.id) !== P.e2ee.epoch)) {
+          sendWrappedRoomKey(o.id, o.pub, P.e2ee.epoch);
         }
       }
       if (!existed) {
@@ -1303,10 +1571,10 @@
 
   function onChatMsg(o) {
     if (!o) return;
-    if (o.e2ee === 1 && o.iv && o.ct) {
+    if (o.e2ee === 2 && o.iv && o.ct) {
       P.e2ee.lastWirePayload = o;
       if (o.from === P.id) return;
-      if (!P.e2ee.ready || !P.e2ee.roomKey) {
+      if (!P.e2ee.ready || !P.e2ee.roomKeyRaw || (Number(o.ep) || 0) > P.e2ee.epoch) {
         if (P.e2ee.pendingIn.length < 40) P.e2ee.pendingIn.push(o);
         return;
       }
@@ -1340,7 +1608,7 @@
     };
     appendChatMsg(msg);
     if (HAS_CRYPTO) {
-      if (P.e2ee.ready && P.e2ee.roomKey) {
+      if (P.e2ee.ready && P.e2ee.roomKeyRaw) {
         encryptAndPublishChat(msg);
       } else {
         P.e2ee.pendingOut.push(msg);
@@ -1353,8 +1621,9 @@
 
   function leaveParty(silent = false) {
     if (P.code && P.client) {
-      pub('state', { t: 'leave', id: P.id }, 0);
-      try { P.client.end(true); } catch (e) {}
+      const oldClient = P.client;
+      pub('state', { t: 'leave', id: P.id }, 1);
+      setTimeout(() => { try { oldClient.end(true); } catch (e) {} }, 180);
     }
     clearInterval(P.hbTimer);
     clearInterval(P.pruneTimer);
@@ -1373,6 +1642,7 @@
     P.members.clear();
     P.messages = [];
     P.seenMsgIds.clear();
+    resetE2EE();
     if (!silent) {
       publishPresence(false);
       notify('Tu as quitté la Party');
@@ -1514,11 +1784,20 @@
         : (P.e2ee.supported ? 'Échange de clé…' : 'Indisponible hors HTTPS');
     }
     if (e2eeProto) {
-      e2eeProto.textContent = P.e2ee.supported ? 'AES-256-GCM + ECDH P-256' : 'Non chiffré (HTTP local)';
+      e2eeProto.textContent = P.e2ee.supported ? 'ECDH P-256 · Ratchet AES-256-GCM' : 'Non chiffré (HTTP local)';
+    }
+    const e2eeEpochEl = $('partyE2eeEpochVal');
+    if (e2eeEpochEl) {
+      if (P.e2ee.ready && P.e2ee.epoch > 0) {
+        const fmt = T('p_e2ee_epoch_fmt') || 'Époque #{ep} · Clé #{step}';
+        e2eeEpochEl.textContent = fmt.replace('{ep}', String(P.e2ee.epoch)).replace('{step}', String(P.e2ee.ratchetStep));
+      } else {
+        e2eeEpochEl.textContent = P.e2ee.supported ? '…' : '—';
+      }
     }
     if (e2eeHint) {
       e2eeHint.textContent = P.e2ee.supported
-        ? 'Identique chez tous les membres de cette Party'
+        ? (T('p_e2ee_hint') || 'Identique chez tous les membres de cette Party')
         : 'Ouvre Zaki en HTTPS pour activer AES-256-GCM';
     }
     if (chatSub) {
@@ -2141,12 +2420,21 @@
     toggleE2eePopover,
     get isE2EE() { return !!(P.e2ee.supported && P.e2ee.ready); },
     get safetyCode() { return P.e2ee.safetyCode; },
+    get epoch() { return P.e2ee.epoch; },
+    get ratchetStep() { return P.e2ee.ratchetStep; },
+    get topicHash() { return P.e2ee.topicHash; },
+    get rekeyCount() { return P.e2ee.rekeyCount; },
     get lastWirePayload() { return P.e2ee.lastWirePayload; },
     get e2ee() {
       return {
         supported: P.e2ee.supported,
         ready: P.e2ee.ready,
         isE2EE: !!(P.e2ee.supported && P.e2ee.ready),
+        epoch: P.e2ee.epoch,
+        ratchetStep: P.e2ee.ratchetStep,
+        sendIndex: P.e2ee.sendChain ? P.e2ee.sendChain.nextIndex : 0,
+        topicHash: P.e2ee.topicHash,
+        rekeyCount: P.e2ee.rekeyCount,
         safetyCode: P.e2ee.safetyCode,
         popoverOpen: P.e2ee.popoverOpen,
         lastWirePayload: P.e2ee.lastWirePayload
@@ -2177,6 +2465,11 @@
           supported: P.e2ee.supported,
           ready: P.e2ee.ready,
           isE2EE: !!(P.e2ee.supported && P.e2ee.ready),
+          epoch: P.e2ee.epoch,
+          ratchetStep: P.e2ee.ratchetStep,
+          sendIndex: P.e2ee.sendChain ? P.e2ee.sendChain.nextIndex : 0,
+          topicHash: P.e2ee.topicHash,
+          rekeyCount: P.e2ee.rekeyCount,
           safetyCode: P.e2ee.safetyCode,
           popoverOpen: P.e2ee.popoverOpen,
           lastWirePayload: P.e2ee.lastWirePayload
