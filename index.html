@@ -799,72 +799,54 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 #partyQuickPop.hide{display:none}
 
 
-/* ---- Commandes tactiles (Paramètres + Éditeur Stumble-style) ---- */
-.sbtn-edit{border:.45cqh solid #2b1400;border-radius:1.8cqh;padding:0 3.6cqh;height:6.6cqh;background:linear-gradient(180deg,#ffe44d 0%,#ffb703 55%,#f48c06 100%);color:#fff;font:3.8cqh 'Lilita One',sans-serif;cursor:pointer;box-shadow:inset 0 .45cqh 0 rgba(255,255,255,.55),0 .65cqh 0 #b85d00,0 .95cqh 1.2cqh rgba(0,0,0,.35);-webkit-text-stroke:.32cqh #2b1400;paint-order:stroke fill;text-shadow:0 .35cqh 0 rgba(0,0,0,.45);letter-spacing:.02em;transition:transform .08s,filter .08s}
-.sbtn-edit:active{transform:translateY(.4cqh) scale(.97);filter:brightness(1.08)}
-.sjoy-pick{display:flex;align-items:center;gap:0;border-radius:1.8cqh;overflow:visible}
-.sjoy-arr{width:6.8cqh;height:6.4cqh;border:.45cqh solid #2b1400;border-radius:1.5cqh;background:linear-gradient(180deg,#ffe44d 0%,#ffb703 55%,#f48c06 100%);color:#fff;font:3.6cqh/1 'Lilita One',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 .4cqh 0 rgba(255,255,255,.55),0 .6cqh 0 #b85d00;-webkit-text-stroke:.3cqh #2b1400;paint-order:stroke fill;padding:0;transition:transform .08s}
-.sjoy-arr:active{transform:translateY(.35cqh) scale(.96)}
-.sjoy-val{min-width:21cqh;height:5.6cqh;padding:0 2cqh;background:#0b0c12;border-top:.4cqh solid #2b1400;border-bottom:.4cqh solid #2b1400;color:#fff;font:3.4cqh/5.2cqh 'Lilita One',sans-serif;text-align:center;letter-spacing:.02em;margin:0 -.4cqh}
-
-#ctlEditor{position:fixed;inset:0;z-index:95;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Lilita One',sans-serif;color:#fff;background:linear-gradient(90deg,#3f3f42 0%,#3f3f42 50%,#252528 50%,#252528 100%)}
+/* ---- Commandes tactiles : atelier Zaki ---- */
+.sbtn-edit{border:.45cqh solid #fff;border-radius:999px;padding:0 3.6cqh;height:6.4cqh;background:linear-gradient(#5cf08a,#14b04a);color:#fff;font:3.6cqh 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 .6cqh 0 #0c6e2e,0 1cqh 1.4cqh rgba(0,0,0,.25);text-shadow:0 .3cqh 0 rgba(0,60,20,.45)}
+.sbtn-edit:active{transform:translateY(.4cqh)}
+.sjoy-seg{display:flex;padding:.6cqh;border-radius:999px;background:#2a1a6e;border:.4cqh solid #fff;box-shadow:inset 0 .5cqh 1cqh rgba(0,0,0,.4)}
+.sjoy-opt{border:0;border-radius:999px;height:5.4cqh;padding:0 2.8cqh;background:transparent;color:#c9bcff;font:3.2cqh 'Lilita One',sans-serif;cursor:pointer}
+.sjoy-opt.on{background:linear-gradient(#5fe1ff,#1f86ff);color:#fff;box-shadow:0 .45cqh 0 #0d4fb0,0 0 1.6cqh rgba(80,200,255,.6);text-shadow:0 .25cqh 0 rgba(0,40,100,.5)}
+#ctlEditor{position:fixed;inset:0;z-index:95;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Lilita One',sans-serif;color:#fff;background:radial-gradient(circle,rgba(140,200,255,.16) 1.2px,transparent 1.6px) 0 0/22px 22px,radial-gradient(ellipse at 50% 35%,#3a3fd6 0%,#2a1f9e 45%,#170d5c 100%)}
 #ctlEditor.hide{display:none}
-.ce-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:5}
-.ce-back{width:58px;height:38px;border:2.5px solid #2b0909;border-radius:9px;background:linear-gradient(180deg,#ff6b57 0%,#e52b20 55%,#b81414 100%);color:#fff;font:24px/1 'Lilita One',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 4px 0 #7a0d0d,0 6px 10px rgba(0,0,0,.4);-webkit-text-stroke:1.5px #2b0909;paint-order:stroke fill;padding:0}
-.ce-back:active{transform:translateY(2px) scale(.96)}
-.ce-preset{display:flex;align-items:center;justify-content:center}
-.ce-parr{width:46px;height:38px;border:2.5px solid #2b1400;border-radius:9px;background:linear-gradient(180deg,#ffe44d 0%,#ffb703 55%,#f48c06 100%);color:#fff;font:20px/1 'Lilita One',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 #a35200,0 5px 10px rgba(0,0,0,.4);-webkit-text-stroke:1.5px #2b1400;paint-order:stroke fill;padding:0}
-.ce-parr:active{transform:translateY(2px) scale(.96)}
-.ce-pval{min-width:146px;height:34px;padding:0 14px;background:#08090d;border-top:2.5px solid #2b1400;border-bottom:2.5px solid #2b1400;color:#fff;font:19px/30px 'Lilita One',sans-serif;text-align:center;letter-spacing:.04em;margin:0 -3px;text-transform:uppercase}
-.ce-reset{height:38px;padding:0 16px;border:2.5px solid #2b1400;border-radius:9px;background:linear-gradient(180deg,#ffe44d 0%,#ffb703 55%,#f48c06 100%);color:#fff;font:18px/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 #a35200,0 6px 10px rgba(0,0,0,.4);-webkit-text-stroke:1.5px #2b1400;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.4)}
-.ce-reset:active{transform:translateY(2px) scale(.96)}
-
-.ce-srow{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 48px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:5;transition:opacity .15s}
+.ce-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:5;padding:0 6px;border-radius:999px;background:linear-gradient(90deg,rgba(30,90,255,.92),rgba(124,58,237,.92));border:3px solid #fff;box-shadow:0 5px 0 #120a4a,0 8px 18px rgba(0,0,0,.35)}
+.ce-pill{height:34px;padding:0 16px;border:2.5px solid #fff;border-radius:999px;color:#fff;font:16px/1 'Lilita One',sans-serif;cursor:pointer;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.ce-pill:active{transform:translateY(2px)}
+.ce-back{background:linear-gradient(#5cf08a,#14b04a);box-shadow:0 3px 0 #0c6e2e}
+.ce-reset{background:linear-gradient(#ff9a6b,#ff4d4d);box-shadow:0 3px 0 #a3202a}
+.ce-tabs{display:flex;gap:3px;padding:3px;border-radius:999px;background:rgba(10,8,50,.55);border:2px solid rgba(255,255,255,.6)}
+.ce-tab{height:28px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#d6ccff;font:15px/1 'Lilita One',sans-serif;cursor:pointer}
+.ce-tab.on{background:#fff;color:#3b1aa8;box-shadow:0 2px 0 rgba(0,0,0,.25),0 0 12px rgba(255,255,255,.55)}
+.ce-tab.hide{display:none}
+.ce-srow{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 56px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:5;padding:5px 8px 5px 14px;border-radius:999px;background:rgba(20,16,80,.72);border:2px solid rgba(140,220,255,.7);box-shadow:0 0 16px rgba(90,200,255,.3);transition:opacity .15s}
 .ce-srow.off{opacity:0;pointer-events:none}
-.ce-slbl{font:17px/1.05 'Lilita One',sans-serif;text-align:right;color:#fff;-webkit-text-stroke:1.3px #000;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.5);white-space:nowrap}
-.ce-slbl small{display:block;font-size:12px;color:#ffd23f;-webkit-text-stroke:1px #000}
-.ce-track{position:relative;width:min(350px,46vw);height:22px;background:#090a0f;border:2.5px solid #14151c;border-radius:7px;cursor:pointer;touch-action:none;box-shadow:inset 0 3px 5px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.35)}
-.ce-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:linear-gradient(180deg,#ffe44d 0%,#ffb703 60%,#e88800 100%);pointer-events:none}
-.ce-thumb{position:absolute;top:50%;width:38px;height:40px;transform:translate(-50%,-50%);border:2.5px solid #2b1400;border-radius:8px;background:linear-gradient(180deg,#fff078 0%,#ffc21a 50%,#e88c00 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),0 4px 0 #9e5000,0 6px 10px rgba(0,0,0,.45);pointer-events:none}
-
-.ce-zones{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 102px);left:2px;right:2px;bottom:2px;display:flex;gap:0;pointer-events:none;z-index:1}
-.ce-zone{flex:1;border:1.8px solid #ef233c;box-sizing:border-box;position:relative;padding-top:10px;text-align:center}
-.ce-zone:last-child{border-left-width:1px}
-.ce-zone:first-child{border-right-width:1px}
-.ce-ztitle{display:inline-block;font:20px/1.1 'Lilita One',sans-serif;color:#ff6b6b;-webkit-text-stroke:1.8px #1a0608;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.6);letter-spacing:.01em}
-
+.ce-slbl{font:14px/1 'Lilita One',sans-serif;white-space:nowrap}.ce-slbl b{color:#7ff0ff;font-weight:normal}
+.ce-pm{width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:linear-gradient(#7a5cff,#4b2bd6);color:#fff;font:18px/1 'Lilita One',sans-serif;cursor:pointer;padding:0}
+.ce-track{position:relative;width:min(220px,28vw);height:12px;border-radius:999px;background:rgba(0,0,0,.45);cursor:pointer;touch-action:none}
+.ce-fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#3fd5ff,#9bff5c);pointer-events:none}
+.ce-thumb{position:absolute;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:3px solid #3fd5ff;box-shadow:0 0 10px rgba(63,213,255,.8);pointer-events:none}
+.ce-sval{min-width:46px;padding:3px 8px;border-radius:999px;background:#fff;color:#3b1aa8;font:14px/1 'Lilita One',sans-serif;text-align:center}
+.ce-zones{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 98px);left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;gap:14px;pointer-events:none;z-index:1}
+.ce-zone{flex:1;border-radius:26px;background:rgba(255,255,255,.06);border:2px dashed rgba(127,240,255,.45);position:relative;text-align:center;padding-top:8px;box-shadow:inset 0 0 30px rgba(120,180,255,.12)}
+.ce-zone.r{border-color:rgba(200,150,255,.5)}
+.ce-ztitle{display:inline-block;padding:5px 14px;border-radius:999px;font:14px/1 'Lilita One',sans-serif;border:2px solid #fff;background:linear-gradient(#4fe0ff,#1b8cff);box-shadow:0 0 14px rgba(79,224,255,.6)}
+.ce-zone.r .ce-ztitle{background:linear-gradient(#c084fc,#7c3aed);box-shadow:0 0 14px rgba(192,132,252,.6)}
 #ceItems{position:absolute;inset:0;z-index:3;pointer-events:none}
-.ce-item{position:absolute;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center center;pointer-events:auto;cursor:grab;touch-action:none;padding:4px;border:1.5px solid #ef233c;box-sizing:content-box;border-radius:4px;transition:border-color .1s,box-shadow .1s}
-.ce-item:active{cursor:grabbing}
-.ce-item.sel{border-color:#ffd23f;border-width:2px;box-shadow:0 0 0 2px rgba(255,210,63,.35),0 0 18px rgba(255,200,40,.45);z-index:4}
-.ce-item.ce-joy-item.sel{border-color:transparent;box-shadow:none}
-
-.ce-joy{position:relative;width:128px;height:128px;border-radius:50%;background:rgba(28,30,36,.72);border:3px solid rgba(255,255,255,.88);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
-.ce-joy-knob{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ffffff 0%,#e5e7eb 65%,#b9bec8 100%);border:2.5px solid rgba(0,0,0,.22);box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.ce-item{position:absolute;transform:translate(-50%,-50%) scale(var(--s,1));pointer-events:auto;cursor:grab;touch-action:none;padding:7px;border:2px dashed rgba(127,240,255,.65);border-radius:999px;box-sizing:content-box}
+.ce-item b.h{display:none;position:absolute;width:10px;height:10px;border-radius:3px;background:#b6ff5c;border:2px solid #fff}
+.ce-item b.tl{left:-6px;top:-6px}.ce-item b.tr{right:-6px;top:-6px}.ce-item b.bl{left:-6px;bottom:-6px}.ce-item b.br{right:-6px;bottom:-6px}
+.ce-item.sel{border:2.5px solid #b6ff5c;box-shadow:0 0 0 4px rgba(182,255,92,.25),0 0 22px rgba(182,255,92,.6);z-index:4}
+.ce-item.sel b.h{display:block}
+.ce-joy{position:relative;width:128px;height:128px;border-radius:50%;background:rgba(20,16,80,.55);border:3px solid rgba(255,255,255,.9);box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.ce-joy-knob{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff,#cfe9ff 70%,#8fc0ff);box-shadow:0 4px 8px rgba(0,0,0,.35)}
 .ce-joy i{position:absolute;width:0;height:0;border:7px solid transparent}
-.ce-joy i.u{top:8px;left:50%;transform:translateX(-50%);border-bottom-color:rgba(255,255,255,.88);border-top:0}
-.ce-joy i.d{bottom:8px;left:50%;transform:translateX(-50%);border-top-color:rgba(255,255,255,.88);border-bottom:0}
-.ce-joy i.l{left:8px;top:50%;transform:translateY(-50%);border-right-color:rgba(255,255,255,.88);border-left:0}
-.ce-joy i.r{right:8px;top:50%;transform:translateY(-50%);border-left-color:rgba(255,255,255,.88);border-right:0}
-.ce-item.sel .ce-joy{border-color:#ffca18;box-shadow:0 0 18px rgba(255,202,24,.45)}
-.ce-item.sel .ce-joy-knob{background:radial-gradient(circle at 38% 32%,#fff176 0%,#ffc21a 60%,#d98200 100%);border-color:#5a2e00;box-shadow:0 4px 10px rgba(0,0,0,.45),0 0 14px rgba(255,200,30,.55)}
-.ce-item.sel .ce-joy i.u{border-bottom-color:#ffca18}
-.ce-item.sel .ce-joy i.d{border-top-color:#ffca18}
-.ce-item.sel .ce-joy i.l{border-right-color:#ffca18}
-.ce-item.sel .ce-joy i.r{border-left-color:#ffca18}
-
-.ce-circle{border-radius:50%;border:3.5px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.45);-webkit-text-stroke:.8px #2b1448;paint-order:stroke fill}
-.ce-jump{width:104px;height:104px;background:linear-gradient(180deg,#ffe36a,#ffb300)}
-.ce-jump svg{width:48px;height:48px;fill:#fff;stroke:#3b1a7a;stroke-width:1.2;paint-order:stroke}
-.ce-jump span{font-size:14px;line-height:1}
-.ce-punch{width:66px;height:66px;background:linear-gradient(180deg,#ffb35a,#ff7a1a);font-size:28px}
-.ce-emo{width:52px;height:52px;background:linear-gradient(180deg,#b48aff,#7f4dff);font-size:24px}
-.ce-party{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border-radius:999px;background:linear-gradient(135deg,rgba(18,32,126,.96),rgba(46,20,118,.96));border:3px solid #fff;box-shadow:0 4px 0 #100b42;color:#fff;white-space:nowrap}
-.ce-party .dot{width:9px;height:9px;border-radius:50%;background:#26e383;box-shadow:0 0 6px #26e383}
-.ce-party .lbl{font:italic 12px/1 'Lilita One',sans-serif}
-.ce-party .ic{width:24px;height:24px;border-radius:50%;background:linear-gradient(#53e0ff,#1f7bff);border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
-.ce-party .ic.g{background:linear-gradient(#5cff86,#1bb24a)}
-
+.ce-joy i.u{top:8px;left:50%;transform:translateX(-50%);border-bottom-color:#fff;border-top:0}.ce-joy i.d{bottom:8px;left:50%;transform:translateX(-50%);border-top-color:#fff;border-bottom:0}.ce-joy i.l{left:8px;top:50%;transform:translateY(-50%);border-right-color:#fff;border-left:0}.ce-joy i.r{right:8px;top:50%;transform:translateY(-50%);border-left-color:#fff;border-right:0}
+.ce-item.sel .ce-joy-knob{background:radial-gradient(circle at 38% 32%,#f4ffd9,#b6ff5c 65%,#5fc21a)}
+.ce-circle{border-radius:50%;border:3.5px solid #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.ce-jump{width:104px;height:104px;background:linear-gradient(#ffe36a,#ffb300)}.ce-jump svg{width:48px;height:48px;fill:#fff;stroke:#3b1a7a;stroke-width:1.2;paint-order:stroke}.ce-jump span{font-size:14px;line-height:1;-webkit-text-stroke:.6px #3b1a7a}
+.ce-punch{width:66px;height:66px;background:linear-gradient(#ffb35a,#ff7a1a);font-size:28px}
+.ce-emo{width:52px;height:52px;background:linear-gradient(#b48aff,#7f4dff);font-size:24px}
+.ce-party{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border-radius:999px;background:linear-gradient(135deg,#12207e,#2e1476);border:3px solid #fff;white-space:nowrap}
+.ce-party .dot{width:9px;height:9px;border-radius:50%;background:#26e383}.ce-party .lbl{font:italic 12px/1 'Lilita One',sans-serif}
+.ce-party .ic{width:24px;height:24px;border-radius:50%;background:linear-gradient(#53e0ff,#1f7bff);border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}.ce-party .ic.g{background:linear-gradient(#5cff86,#1bb24a)}
 </style>
 </head>
 <body>
@@ -984,28 +966,23 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 
 <div id="ctlEditor" class="hide" role="dialog" aria-label="Modifier les commandes tactiles">
   <div class="ce-top">
-    <button type="button" class="ce-back" id="ceBack" aria-label="Retour et enregistrer">‹</button>
-    <div class="ce-preset">
-      <button type="button" class="ce-parr" id="cePrev" aria-label="Disposition précédente">◀</button>
-      <div class="ce-pval" id="cePresetLabel">PAR DÉFAUT</div>
-      <button type="button" class="ce-parr" id="ceNext" aria-label="Disposition suivante">▶</button>
-    </div>
-    <button type="button" class="ce-reset" id="ceReset">Réinitialiser</button>
+    <button type="button" class="ce-pill ce-back" id="ceBack">‹ Valider</button>
+    <div class="ce-tabs"><button type="button" class="ce-tab" id="ceTab_default">Standard</button><button type="button" class="ce-tab" id="ceTab_compact">Compact</button><button type="button" class="ce-tab" id="ceTab_custom">Perso</button></div>
+    <button type="button" class="ce-pill ce-reset" id="ceReset">Réinitialiser</button>
   </div>
   <div class="ce-srow" id="ceSliderRow">
-    <div class="ce-slbl">Taille des<br>touches<small id="ceSelName">Joystick</small></div>
-    <div class="ce-track" id="ceSizeTrack" role="slider" aria-label="Taille des touches" aria-valuemin="70" aria-valuemax="145" aria-valuenow="100">
-      <div class="ce-fill" id="ceSizeFill"></div>
-      <div class="ce-thumb" id="ceSizeThumb"></div>
-    </div>
+    <div class="ce-slbl">Taille · <b id="ceSelName">Joystick</b></div>
+    <button type="button" class="ce-pm" id="ceMinus" aria-label="Plus petit">−</button>
+    <div class="ce-track" id="ceSizeTrack" role="slider" aria-label="Taille des touches" aria-valuemin="70" aria-valuemax="145" aria-valuenow="100"><div class="ce-fill" id="ceSizeFill"></div><div class="ce-thumb" id="ceSizeThumb"></div></div>
+    <button type="button" class="ce-pm" id="cePlus" aria-label="Plus grand">+</button>
+    <span class="ce-sval" id="ceSizeVal">×1.00</span>
   </div>
   <div class="ce-zones">
-    <div class="ce-zone"><span class="ce-ztitle" id="ceLeftZoneTitle">Zone de joystick dynamique</span></div>
-    <div class="ce-zone"><span class="ce-ztitle">Zone de contrôle de la caméra</span></div>
+    <div class="ce-zone"><span class="ce-ztitle" id="ceLeftZoneTitle">Déplacement (Dynamique)</span></div>
+    <div class="ce-zone r"><span class="ce-ztitle">Caméra &amp; Actions</span></div>
   </div>
   <div id="ceItems"></div>
 </div>
-
 <div id="rotate">Tourne ton téléphone<br>à l'horizontale</div>
 
 <script src="lib/three.min.js"></script>

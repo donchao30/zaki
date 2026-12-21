@@ -3317,13 +3317,8 @@ function renderSettings() {
     editBtn.type = 'button'; editBtn.className = 'sbtn-edit'; editBtn.id = 'setEditControls'; editBtn.textContent = 'Modifier';
     editBtn.addEventListener('click', () => { sfx('tap'); openControlsEditor(); });
     row('Disposition des commandes tactiles', 'Déplace et redimensionne chaque bouton à ta guise', editBtn);
-    const jPick = document.createElement('div'); jPick.className = 'sjoy-pick';
-    const jPrev = document.createElement('button'); jPrev.type = 'button'; jPrev.className = 'sjoy-arr'; jPrev.id = 'setJoyPrev'; jPrev.textContent = '◀'; jPrev.setAttribute('aria-label', 'Mode joystick précédent');
-    const jVal = document.createElement('div'); jVal.className = 'sjoy-val'; jVal.id = 'setJoyVal'; jVal.textContent = SET.joyMode === 'fixed' ? 'Fixe' : 'Dynamique';
-    const jNext = document.createElement('button'); jNext.type = 'button'; jNext.className = 'sjoy-arr'; jNext.id = 'setJoyNext'; jNext.textContent = '▶'; jNext.setAttribute('aria-label', 'Mode joystick suivant');
-    const flipJoy = () => { SET.joyMode = SET.joyMode === 'fixed' ? 'dynamic' : 'fixed'; CTL.joyMode = SET.joyMode; saveSet(); saveControls(); sfx('tap'); renderSettings(); };
-    jPrev.addEventListener('click', flipJoy); jNext.addEventListener('click', flipJoy);
-    jPick.append(jPrev, jVal, jNext);
+    const jPick = document.createElement('div'); jPick.className = 'sjoy-seg'; jPick.id = 'setJoySeg';
+    [['dynamic', 'Dynamique'], ['fixed', 'Fixe']].forEach(([v, t]) => { const o = document.createElement('button'); o.type = 'button'; o.className = 'sjoy-opt' + ((SET.joyMode === 'fixed' ? 'fixed' : 'dynamic') === v ? ' on' : ''); o.id = 'setJoy_' + v; o.textContent = t; o.addEventListener('click', () => { if (SET.joyMode === v) return; SET.joyMode = v; CTL.joyMode = v; saveSet(); saveControls(); sfx('tap'); renderSettings(); }); jPick.appendChild(o); });
     row('Joystick', 'Dynamique : suit ton pouce · Fixe : reste à sa place', jPick);
     row('Vibration des commandes', 'Un petit « bzz » quand tu appuies', toggle('vib', () => buzz(40)));
     row('Taille globale des boutons', 'Joystick, saut, coup spécial, émotes', slider('btn', applyBtn));
@@ -3461,6 +3456,7 @@ function resetControlsLayout(silent) {
 const ceState = { open: false, sel: 'joy' };
 function ceProfilesList() { return CTL.customItems ? ['default', 'compact', 'custom'] : ['default', 'compact']; }
 function cePresetTitle(p) { return p === 'compact' ? 'COMPACT' : p === 'custom' ? 'PERSONNALISÉ' : 'PAR DÉFAUT'; }
+function ceSyncTabs() { ['default', 'compact', 'custom'].forEach(p => { const t = $('ceTab_' + p); if (!t) return; t.classList.toggle('on', CTL.profile === p); t.classList.toggle('hide', p === 'custom' && !CTL.customItems && CTL.profile !== 'custom'); }); }
 function ceSelect(k) {
   ceState.sel = k;
   const items = $('ceItems');
@@ -3478,14 +3474,14 @@ function ceSyncSlider(val) {
   if (fill) fill.style.width = (pct * 100) + '%';
   if (thumb) thumb.style.left = (pct * 100) + '%';
   if (tr) tr.setAttribute('aria-valuenow', String(Math.round(val * 100)));
+  const sv = $('ceSizeVal'); if (sv) sv.textContent = '×' + (+val).toFixed(2);
 }
 function renderControlsEditor() {
   const wrap = $('ceItems'); if (!wrap) return;
   const W = window.innerWidth || 915, H = window.innerHeight || 412;
   const zt = $('ceLeftZoneTitle');
-  if (zt) zt.textContent = SET.joyMode === 'fixed' ? 'Zone de joystick fixe' : 'Zone de joystick dynamique';
-  const pl = $('cePresetLabel');
-  if (pl) pl.textContent = cePresetTitle(CTL.profile);
+  if (zt) zt.textContent = SET.joyMode === 'fixed' ? 'Déplacement (Fixe)' : 'Déplacement (Dynamique)';
+  ceSyncTabs();
   wrap.textContent = '';
   const spIcon = (typeof SP === 'function' && typeof mySpecial !== 'undefined') ? SP(mySpecial).e : '🥊';
   const defs = [
@@ -3501,7 +3497,7 @@ function renderControlsEditor() {
     el.className = 'ce-item' + (extraCls ? ' ' + extraCls : '') + (ceState.sel === k ? ' sel' : '');
     el.id = 'ceItem_' + k;
     el.dataset.k = k;
-    el.innerHTML = inner;
+    el.innerHTML = inner + '<b class="h tl"></b><b class="h tr"></b><b class="h bl"></b><b class="h br"></b>';
     const clamped = clampItemPos(k, it.x * W, it.y * H, it.s, W, H, 110);
     el.style.left = Math.round(clamped.x * W) + 'px';
     el.style.top = Math.round(clamped.y * H) + 'px';
@@ -3527,7 +3523,7 @@ function renderControlsEditor() {
       if (!moved) {
         moved = true;
         CTL.profile = 'custom';
-        const lbl = $('cePresetLabel'); if (lbl) lbl.textContent = cePresetTitle('custom');
+        ceSyncTabs();
       }
     });
     const endDrag = e => {
@@ -3567,16 +3563,15 @@ function closeControlsEditor() {
   });
   $('ceBack').addEventListener('click', () => { sfx('tap'); closeControlsEditor(); });
   $('ceReset').addEventListener('click', () => { sfx('tap'); resetControlsLayout(false); });
-  const stepPreset = dir => {
-    const list = ceProfilesList();
-    const idx = Math.max(0, list.indexOf(CTL.profile));
-    const next = list[(idx + dir + list.length) % list.length];
+  const setPreset = next => {
+    if (next === 'custom' && !CTL.customItems) return;
     CTL.profile = next;
-    CTL.items = next === 'custom' && CTL.customItems ? cloneItems(CTL.customItems) : cloneItems(CTL_PRESETS[next].items);
+    CTL.items = next === 'custom' ? cloneItems(CTL.customItems) : cloneItems(CTL_PRESETS[next].items);
     saveControls(); applyControlsLayout(); sfx('tap'); renderControlsEditor();
   };
-  $('cePrev').addEventListener('click', () => stepPreset(-1));
-  $('ceNext').addEventListener('click', () => stepPreset(1));
+  ['default', 'compact', 'custom'].forEach(p => $('ceTab_' + p).addEventListener('click', () => setPreset(p)));
+  const nudge = d => { const k = ceState.sel; if (!k || !CTL.items[k]) return; const sc = Math.max(0.70, Math.min(1.45, +(CTL.items[k].s + d).toFixed(2))); CTL.items[k].s = sc; CTL.profile = 'custom'; CTL.customItems = cloneItems(CTL.items); const it = $('ceItem_' + k); if (it) it.style.setProperty('--s', sc.toFixed(3)); ceSyncSlider(sc); ceSyncTabs(); saveControls(); applyControlsLayout(); };
+  $('ceMinus').addEventListener('click', () => nudge(-0.05)); $('cePlus').addEventListener('click', () => nudge(0.05));
   const tr = $('ceSizeTrack');
   let spid = null;
   const updateFromClientX = cx => {
@@ -3588,7 +3583,7 @@ function closeControlsEditor() {
     CTL.items[ceState.sel].s = sc;
     CTL.profile = 'custom';
     CTL.customItems = cloneItems(CTL.items);
-    const lbl = $('cePresetLabel'); if (lbl) lbl.textContent = cePresetTitle('custom');
+    ceSyncTabs();
     const itemEl = $('ceItem_' + ceState.sel);
     if (itemEl) itemEl.style.setProperty('--s', sc.toFixed(3));
     ceSyncSlider(sc);
