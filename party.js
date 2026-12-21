@@ -1,4 +1,4 @@
-/* Zaki — Salon de conversation « PARTY » (Vocal WebRTC + Chat écrit MQTT) */
+/* Zaki — Salon de conversation « PARTY » (Vocal WebRTC + Chat écrit MQTT + Amis en ligne) */
 (() => {
   const MAX_MEMBERS = 6;
   const ICE_SERVERS = [
@@ -8,18 +8,24 @@
   const QUICK_CHATS = ['Prêt !', 'Bien joué !', 'GG !', 'Attends !', 'On relance ?'];
   const COLORS = ['#00d2ff', '#ff5ec4', '#ffd23f', '#38ef7d', '#ff8a1e', '#b47cff'];
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const LS_FRIEND_ID = 'zaki_friend_id';
+  const LS_FRIENDS = 'zaki_friends_v1';
+  const PRESENCE_HB_MS = 8000;
+  const PRESENCE_TTL_MS = 22000;
+  const INVITE_TTL_MS = 15000;
 
   const $ = id => document.getElementById(id);
-  const esc = s => String(s == null ? '' : s);
   const fmtTime = ts => {
     const d = new Date(ts || Date.now());
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
-  const newCode = () => {
+  const randChars = len => {
     let s = '';
-    for (let i = 0; i < 4; i++) s += CHARS[Math.floor(Math.random() * CHARS.length)];
+    for (let i = 0; i < len; i++) s += CHARS[Math.floor(Math.random() * CHARS.length)];
     return s;
   };
+  const newCode = () => randChars(4);
+  const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
   const notify = msg => {
     if (window.__zaki && typeof window.__zaki.toast === 'function') window.__zaki.toast(msg);
   };
@@ -36,6 +42,12 @@
     return COLORS[Math.abs(h) % COLORS.length];
   };
 
+  function getBrokers() {
+    if (Array.isArray(window.ZAKI_BROKERS) && window.ZAKI_BROKERS.length) return window.ZAKI_BROKERS;
+    return ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+  }
+
+  /* ---------------- Party State ---------------- */
   const P = {
     id: 'p_' + Math.random().toString(36).slice(2, 10),
     code: '',
@@ -56,14 +68,454 @@
     deafened: false,
     speaking: false,
     unread: 0,
-    members: new Map(), // id -> { id, name, avatar, color, muted, speaking, host, joinedAt, seen, localMuted }
-    pcs: new Map(),     // peerId -> RTCPeerConnection
-    audios: new Map(),  // peerId -> HTMLAudioElement
+    activeTab: 'voice', // 'voice' | 'friends'
+    members: new Map(),
+    pcs: new Map(),
+    audios: new Map(),
     messages: [],
     seenMsgIds: new Set(),
     quickPopOpen: false
   };
 
+  /* ---------------- Friends & Presence State ---------------- */
+  function loadFriendId() {
+    try {
+      const saved = normCode(localStorage.getItem(LS_FRIEND_ID));
+      if (saved && saved.length >= 6) return saved.slice(0, 6);
+    } catch (e) {}
+    const fresh = randChars(6);
+    try { localStorage.setItem(LS_FRIEND_ID, fresh); } catch (e) {}
+    return fresh;
+  }
+
+  function loadFriends() {
+    try {
+      const raw = localStorage.getItem(LS_FRIENDS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      const out = [];
+      const seen = new Set();
+      for (const item of arr) {
+        const c = normCode(item && item.code);
+        if (!c || c.length < 4 || seen.has(c)) continue;
+        seen.add(c);
+        out.push({
+          code: c,
+          name: String(item.name || '').slice(0, 18),
+          avatar: String(item.avatar || ''),
+          color: String(item.color || hashColor(c)),
+          addedAt: Number(item.addedAt) || Date.now()
+        });
+      }
+      return out;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveFriends() {
+    try {
+      localStorage.setItem(LS_FRIENDS, JSON.stringify(FR.friends));
+    } catch (e) {}
+  }
+
+  const FR = {
+    myCode: loadFriendId(),
+    friends: loadFriends(),       // [{ code, name, avatar, color, addedAt }]
+    presence: new Map(),          // code -> { status, partyCode, name, avatar, color, seen }
+    client: null,
+    connected: false,
+    connecting: false,
+    hbTimer: 0,
+    pruneTimer: 0,
+    lastSig: '',
+    pendingInvites: [],           // queued outgoing invites if client still connecting
+    currentInvite: null,          // { fromId, fromName, fromAvatar, fromColor, partyCode, ts }
+    inviteTimer: 0
+  };
+
+  function getMyStatus() {
+    if (P.code) return { status: 'party', partyCode: P.code };
+    const st = window.__zaki && window.__zaki.state;
+    if (st && st !== 'lobby') return { status: 'race', partyCode: '' };
+    return { status: 'lobby', partyCode: '' };
+  }
+
+  function getFriendLive(f) {
+    const pr = FR.presence.get(f.code);
+    const alive = pr && pr.status && pr.status !== 'offline' && (Date.now() - pr.seen <= PRESENCE_TTL_MS);
+    return {
+      code: f.code,
+      name: (pr && pr.name) || f.name || f.code,
+      avatar: (pr && pr.avatar) || f.avatar || '',
+      color: (pr && pr.color) || f.color || hashColor(f.code),
+      status: alive ? pr.status : 'offline',
+      partyCode: alive ? (pr.partyCode || '') : '',
+      seen: pr ? pr.seen : 0
+    };
+  }
+
+  function getOnlineFriendsCount() {
+    let n = 0;
+    for (const f of FR.friends) {
+      if (getFriendLive(f).status !== 'offline') n++;
+    }
+    return n;
+  }
+
+  function publishPresence(forceOffline = false) {
+    if (!FR.client || !FR.client.connected) return;
+    const prof = myProfile();
+    const st = forceOffline ? { status: 'offline', partyCode: '' } : getMyStatus();
+    const payload = {
+      code: FR.myCode,
+      name: prof.name,
+      avatar: prof.avatar,
+      color: hashColor(FR.myCode + prof.name),
+      status: st.status,
+      partyCode: st.partyCode,
+      ts: Date.now()
+    };
+    FR.lastSig = st.status + '|' + st.partyCode + '|' + prof.name;
+    try {
+      FR.client.publish('zaki/presence/' + FR.myCode, JSON.stringify(payload), { qos: 0 });
+    } catch (e) {}
+  }
+
+  function pingFriend(code) {
+    if (!FR.client || !FR.client.connected || !code) return;
+    try {
+      FR.client.publish('zaki/invite/' + code, JSON.stringify({ t: 'ping', from: FR.myCode, ts: Date.now() }), { qos: 0 });
+    } catch (e) {}
+  }
+
+  function subscribeFriend(code) {
+    if (!FR.client || !FR.client.connected || !code) return;
+    try {
+      FR.client.subscribe('zaki/presence/' + code, { qos: 0 }, () => {
+        pingFriend(code);
+      });
+    } catch (e) {}
+  }
+
+  function flushPendingInvites() {
+    if (!FR.client || !FR.client.connected || !FR.pendingInvites.length) return;
+    const list = FR.pendingInvites.splice(0, FR.pendingInvites.length);
+    for (const item of list) {
+      try {
+        FR.client.publish('zaki/invite/' + item.toCode, JSON.stringify(item.payload), { qos: 1 });
+      } catch (e) {}
+    }
+  }
+
+  function ensurePresenceConnected() {
+    if (FR.connected || FR.connecting) return;
+    if (typeof mqtt === 'undefined') return;
+    FR.connecting = true;
+
+    const brokers = getBrokers();
+    let idx = 0;
+    let settled = false;
+
+    const fail = () => {
+      idx++;
+      if (idx < brokers.length) tryBroker();
+      else {
+        FR.connecting = false;
+        FR.connected = false;
+      }
+    };
+
+    const tryBroker = () => {
+      let c = null;
+      try {
+        c = mqtt.connect(brokers[idx], {
+          clientId: 'zaki_fr_' + FR.myCode + '_' + Math.random().toString(36).slice(2, 7),
+          connectTimeout: 7000,
+          reconnectPeriod: 3000,
+          clean: true,
+          keepalive: 30
+        });
+      } catch (e) {
+        c = null;
+      }
+      if (!c) { fail(); return; }
+
+      const timer = setTimeout(() => {
+        if (!settled) {
+          try { c.end(true); } catch (e) {}
+          fail();
+        }
+      }, 8000);
+
+      c.on('connect', () => {
+        clearTimeout(timer);
+        FR.client = c;
+        FR.connected = true;
+        FR.connecting = false;
+        const subs = ['zaki/invite/' + FR.myCode];
+        for (const f of FR.friends) subs.push('zaki/presence/' + f.code);
+        c.subscribe(subs, { qos: 1 }, () => {
+          publishPresence(false);
+          for (const f of FR.friends) pingFriend(f.code);
+          flushPendingInvites();
+        });
+        if (!settled) {
+          settled = true;
+          startPresenceTimers();
+        }
+      });
+
+      c.on('message', (tpc, payload) => {
+        let o;
+        try { o = JSON.parse(payload.toString()); } catch (e) { return; }
+        if (tpc.startsWith('zaki/presence/')) {
+          onPresenceMsg(tpc.slice('zaki/presence/'.length), o);
+        } else if (tpc === 'zaki/invite/' + FR.myCode) {
+          onInviteMsg(o);
+        }
+      });
+
+      c.on('offline', () => {
+        if (FR.client === c) FR.connected = false;
+      });
+
+      c.on('error', () => {});
+    };
+
+    tryBroker();
+  }
+
+  function startPresenceTimers() {
+    clearInterval(FR.hbTimer);
+    clearInterval(FR.pruneTimer);
+    FR.hbTimer = setInterval(() => {
+      if (FR.connected) publishPresence(false);
+    }, PRESENCE_HB_MS);
+    FR.pruneTimer = setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const [code, pr] of FR.presence) {
+        if (pr.status !== 'offline' && now - pr.seen > PRESENCE_TTL_MS) {
+          pr.status = 'offline';
+          pr.partyCode = '';
+          changed = true;
+        }
+      }
+      if (changed) {
+        renderFriends();
+        renderEntryBadges();
+      }
+    }, 3000);
+  }
+
+  function onPresenceMsg(topicCode, o) {
+    if (!o) return;
+    const code = normCode(o.code || topicCode);
+    if (!code || code === FR.myCode) return;
+    const saved = FR.friends.find(f => f.code === code);
+    if (!saved) return;
+
+    const status = (o.status === 'lobby' || o.status === 'race' || o.status === 'party') ? o.status : 'offline';
+    const name = String(o.name || saved.name || code).slice(0, 18);
+    const avatar = String(o.avatar || saved.avatar || '');
+    const color = String(o.color || saved.color || hashColor(code));
+
+    FR.presence.set(code, {
+      status,
+      partyCode: status === 'party' ? normCode(o.partyCode).slice(0, 6) : '',
+      name,
+      avatar,
+      color,
+      seen: status === 'offline' ? 0 : Date.now()
+    });
+
+    // Persist discovered name/avatar so offline entries stay recognizable
+    if (name && (saved.name !== name || saved.avatar !== avatar || saved.color !== color)) {
+      saved.name = name;
+      saved.avatar = avatar;
+      saved.color = color;
+      saveFriends();
+    }
+
+    renderFriends();
+    renderEntryBadges();
+  }
+
+  function onInviteMsg(o) {
+    if (!o) return;
+    if (o.t === 'ping') {
+      publishPresence(false);
+      return;
+    }
+    if (o.t !== 'invite' || !o.partyCode) return;
+    const partyCode = normCode(o.partyCode).slice(0, 6);
+    if (partyCode.length < 4) return;
+    if (P.code && P.code === partyCode) return; // already in this Party
+    if (o.ts && Date.now() - Number(o.ts) > 60000) return;
+
+    // Also refresh sender presence if they are in our friends list
+    const fromId = normCode(o.fromId);
+    if (fromId && FR.friends.some(f => f.code === fromId)) {
+      onPresenceMsg(fromId, {
+        code: fromId,
+        name: o.fromName,
+        avatar: o.fromAvatar,
+        color: o.fromColor,
+        status: 'party',
+        partyCode
+      });
+    }
+
+    showInviteBanner({
+      fromId,
+      fromName: String(o.fromName || 'Un ami').slice(0, 18),
+      fromAvatar: String(o.fromAvatar || ''),
+      fromColor: String(o.fromColor || hashColor(fromId || 'inv')),
+      partyCode,
+      ts: Date.now()
+    });
+  }
+
+  function showInviteBanner(inv) {
+    FR.currentInvite = inv;
+    clearTimeout(FR.inviteTimer);
+    const b = $('partyInviteBanner');
+    if (!b) return;
+    const av = $('partyInvAv');
+    const title = $('partyInvTitle');
+    const sub = $('partyInvSub');
+    if (av) {
+      av.textContent = '';
+      av.style.background = inv.fromColor || '#00d2ff';
+      if (inv.fromAvatar) {
+        const img = document.createElement('img');
+        img.src = inv.fromAvatar;
+        img.alt = '';
+        av.appendChild(img);
+      } else {
+        av.textContent = (inv.fromName || '?')[0].toUpperCase();
+      }
+    }
+    if (title) title.textContent = inv.fromName + ' t’invite dans sa Party';
+    if (sub) sub.textContent = 'Code ' + inv.partyCode + ' · Vocal & Chat en direct';
+    b.classList.remove('hide');
+    FR.inviteTimer = setTimeout(dismissInviteBanner, INVITE_TTL_MS);
+  }
+
+  function dismissInviteBanner() {
+    clearTimeout(FR.inviteTimer);
+    FR.inviteTimer = 0;
+    FR.currentInvite = null;
+    const b = $('partyInviteBanner');
+    if (b) b.classList.add('hide');
+  }
+
+  function acceptCurrentInvite() {
+    const inv = FR.currentInvite;
+    if (!inv || !inv.partyCode) return;
+    const code = inv.partyCode;
+    dismissInviteBanner();
+    connectParty(code, false);
+    const inRace = window.__zaki && window.__zaki.state && window.__zaki.state !== 'lobby';
+    if (!inRace) openParty();
+  }
+
+  function addFriend(rawCode) {
+    const code = normCode(rawCode);
+    if (code.length < 4) {
+      notify('Code ami invalide (4 caractères min.)');
+      return false;
+    }
+    if (code === FR.myCode) {
+      notify('C’est ton propre code ami !');
+      return false;
+    }
+    if (FR.friends.some(f => f.code === code)) {
+      notify('Cet ami est déjà dans ta liste');
+      return false;
+    }
+    FR.friends.push({
+      code,
+      name: '',
+      avatar: '',
+      color: hashColor(code),
+      addedAt: Date.now()
+    });
+    saveFriends();
+    ensurePresenceConnected();
+    subscribeFriend(code);
+    renderFriends();
+    renderEntryBadges();
+    notify('Ami ' + code + ' ajouté !');
+    return true;
+  }
+
+  function removeFriend(code) {
+    code = normCode(code);
+    const idx = FR.friends.findIndex(f => f.code === code);
+    if (idx < 0) return;
+    const removed = FR.friends[idx];
+    FR.friends.splice(idx, 1);
+    FR.presence.delete(code);
+    saveFriends();
+    if (FR.client && FR.client.connected) {
+      try { FR.client.unsubscribe('zaki/presence/' + code); } catch (e) {}
+    }
+    renderFriends();
+    renderEntryBadges();
+    notify((removed.name || removed.code) + ' retiré des amis');
+  }
+
+  function inviteFriend(code) {
+    code = normCode(code);
+    const f = FR.friends.find(x => x.code === code);
+    if (!f) return false;
+    const live = getFriendLive(f);
+
+    if (!P.code) {
+      connectParty(newCode(), true);
+    }
+
+    const prof = myProfile();
+    const payload = {
+      t: 'invite',
+      fromId: FR.myCode,
+      fromName: prof.name,
+      fromAvatar: prof.avatar,
+      fromColor: hashColor(FR.myCode + prof.name),
+      partyCode: P.code,
+      ts: Date.now()
+    };
+
+    ensurePresenceConnected();
+    if (FR.client && FR.client.connected) {
+      try {
+        FR.client.publish('zaki/invite/' + code, JSON.stringify(payload), { qos: 1 });
+      } catch (e) {}
+    } else {
+      FR.pendingInvites.push({ toCode: code, payload });
+    }
+    notify('Invitation envoyée à ' + (live.name || code));
+    return true;
+  }
+
+  function copyFriendCode() {
+    const done = () => notify('Code ami ' + FR.myCode + ' copié !');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(FR.myCode).then(done).catch(done);
+    } else {
+      done();
+    }
+  }
+
+  function setActiveTab(tab) {
+    P.activeTab = tab === 'friends' ? 'friends' : 'voice';
+    renderActiveTabs();
+  }
+
+  /* ---------------- Party MQTT helpers ---------------- */
   const topic = suffix => 'zaki/party/' + P.code + '/' + suffix;
 
   function pub(suffix, obj, qos = 0) {
@@ -119,7 +571,6 @@
       P.micState = 'ready';
       applyLocalMicTrack();
       startVAD(stream);
-      // Attach track to any existing peer connections
       for (const [, pc] of P.pcs) {
         const senders = pc.getSenders ? pc.getSenders() : [];
         for (const track of stream.getAudioTracks()) {
@@ -315,12 +766,7 @@
     }
   }
 
-  /* ---------------- MQTT Connection ---------------- */
-  function getBrokers() {
-    if (Array.isArray(window.ZAKI_BROKERS) && window.ZAKI_BROKERS.length) return window.ZAKI_BROKERS;
-    return ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
-  }
-
+  /* ---------------- Party MQTT Connection ---------------- */
   function broadcastState(kind) {
     syncSelfMember();
     const me = P.members.get(P.id);
@@ -356,14 +802,15 @@
     P.connecting = true;
     P.connected = false;
     P.unread = 0;
+    P.activeTab = 'voice';
     P.messages = [];
     P.seenMsgIds.clear();
     P.members.clear();
     syncSelfMember();
     addSystemMessage(isHost ? 'Party créée · Code ' + code : 'Connexion à la Party ' + code + '…');
     renderAll();
+    publishPresence(false);
 
-    // Request mic asynchronously without blocking MQTT connect
     initMic();
 
     const brokers = getBrokers();
@@ -513,12 +960,12 @@
       if (!existed) {
         addSystemMessage(rec.name + ' a rejoint la Party');
         if (o.t === 'join') broadcastState('hb');
-        // Initiate WebRTC deterministically
         if (P.id < o.id) ensurePeerConnection(o.id, true);
         else ensurePeerConnection(o.id, false);
       }
       renderHeader();
       renderMembers();
+      renderActiveTabs();
       renderHud();
       renderEntryBadges();
     }
@@ -588,11 +1035,13 @@
     P.connected = false;
     P.connecting = false;
     P.unread = 0;
+    P.activeTab = 'voice';
     P.quickPopOpen = false;
     P.members.clear();
     P.messages = [];
     P.seenMsgIds.clear();
     if (!silent) {
+      publishPresence(false);
       notify('Tu as quitté la Party');
       renderAll();
     }
@@ -603,6 +1052,7 @@
     P.open = true;
     P.unread = 0;
     P.quickPopOpen = false;
+    ensurePresenceConnected();
     const ov = $('partyOverlay');
     if (ov) ov.classList.remove('hide');
     renderAll();
@@ -664,7 +1114,6 @@
     if (lobbyView) lobbyView.classList.toggle('hide', inParty);
     if (activeView) activeView.classList.toggle('hide', !inParty);
 
-    // Show multiplayer salon shortcut if player is in an online salon
     const netCode = window.__zaki && window.__zaki.NET && window.__zaki.NET.code;
     const salBtn = $('partySalonJoin');
     if (salBtn) {
@@ -675,6 +1124,8 @@
     renderHeader();
     renderVoiceBanner();
     renderMembers();
+    renderFriends();
+    renderActiveTabs();
     renderControls();
     renderMessages(false);
     renderHud();
@@ -696,6 +1147,153 @@
       statusEl.className = 'p-dot ' + (P.connected ? 'on' : P.connecting ? 'wait' : 'off');
       statusEl.textContent = P.connected ? 'En ligne' : P.connecting ? 'Connexion…' : 'Prêt';
     }
+  }
+
+  function renderActiveTabs() {
+    const tVoice = $('partyTabVoice');
+    const tFriends = $('partyTabFriends');
+    const vWrap = $('partyVoiceWrap');
+    const fWrap = $('partyFriendsActiveWrap');
+    const vCnt = $('partyTabVoiceCnt');
+    const fCnt = $('partyTabFriendsCnt');
+    const fDot = $('partyTabFriendsDot');
+
+    const online = getOnlineFriendsCount();
+    if (vCnt) vCnt.textContent = P.members.size + '/' + MAX_MEMBERS;
+    if (fCnt) fCnt.textContent = String(online);
+    if (fDot) fDot.classList.toggle('hide', online <= 0);
+
+    const isVoice = P.activeTab !== 'friends';
+    if (tVoice) {
+      tVoice.classList.toggle('on', isVoice);
+      tVoice.setAttribute('aria-selected', isVoice ? 'true' : 'false');
+    }
+    if (tFriends) {
+      tFriends.classList.toggle('on', !isVoice);
+      tFriends.setAttribute('aria-selected', !isVoice ? 'true' : 'false');
+    }
+    if (vWrap) vWrap.classList.toggle('hide', !isVoice);
+    if (fWrap) fWrap.classList.toggle('hide', isVoice);
+  }
+
+  function buildFriendRow(live, compact) {
+    const row = document.createElement('div');
+    const rowCls = live.status === 'party' ? ' party' : live.status === 'lobby' ? ' on' : live.status === 'race' ? ' race' : ' off';
+    row.className = 'pf-row' + rowCls;
+    row.dataset.code = live.code;
+
+    const av = document.createElement('div');
+    av.className = 'pf-av';
+    av.style.background = live.color || '#00d2ff';
+    if (live.avatar) {
+      const img = document.createElement('img');
+      img.src = live.avatar;
+      img.alt = '';
+      av.appendChild(img);
+    } else {
+      av.textContent = (live.name || '?')[0].toUpperCase();
+    }
+    const dot = document.createElement('span');
+    dot.className = 'pf-sdot ' + live.status;
+    av.appendChild(dot);
+
+    const info = document.createElement('div');
+    info.className = 'pf-info';
+    const nm = document.createElement('div');
+    nm.className = 'pf-name';
+    nm.textContent = live.name;
+    if (!compact && live.name !== live.code) {
+      const ct = document.createElement('span');
+      ct.className = 'pf-code-tag';
+      ct.textContent = '#' + live.code;
+      nm.appendChild(ct);
+    }
+    const st = document.createElement('div');
+    st.className = 'pf-st ' + live.status;
+    if (live.status === 'lobby') st.textContent = 'En ligne';
+    else if (live.status === 'party') st.textContent = live.partyCode ? 'En Party · ' + live.partyCode : 'En Party';
+    else if (live.status === 'race') st.textContent = 'En course';
+    else st.textContent = 'Hors ligne';
+
+    info.appendChild(nm);
+    info.appendChild(st);
+
+    const acts = document.createElement('div');
+    acts.className = 'pf-acts';
+
+    if (live.status === 'party' && live.partyCode && live.partyCode === P.code) {
+      const same = document.createElement('span');
+      same.className = 'pf-same';
+      same.textContent = 'Dans ta Party';
+      acts.appendChild(same);
+    } else if (live.status === 'party' && live.partyCode) {
+      const jBtn = document.createElement('button');
+      jBtn.type = 'button';
+      jBtn.className = 'pf-btn join';
+      jBtn.textContent = 'Rejoindre';
+      jBtn.addEventListener('click', () => connectParty(live.partyCode, false));
+      acts.appendChild(jBtn);
+    } else if (live.status === 'lobby' || live.status === 'race') {
+      const iBtn = document.createElement('button');
+      iBtn.type = 'button';
+      iBtn.className = 'pf-btn inv';
+      iBtn.textContent = 'Inviter';
+      iBtn.addEventListener('click', () => inviteFriend(live.code));
+      acts.appendChild(iBtn);
+    }
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pf-del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'Retirer ' + live.name);
+    del.addEventListener('click', () => removeFriend(live.code));
+    acts.appendChild(del);
+
+    row.appendChild(av);
+    row.appendChild(info);
+    row.appendChild(acts);
+    return row;
+  }
+
+  function renderFriends() {
+    const myCodeEl = $('partyMyFriendCode');
+    if (myCodeEl) myCodeEl.textContent = FR.myCode;
+
+    const order = { party: 0, lobby: 1, race: 2, offline: 3 };
+    const list = FR.friends.map(getFriendLive).sort((a, b) => {
+      const oa = order[a.status] ?? 3;
+      const ob = order[b.status] ?? 3;
+      if (oa !== ob) return oa - ob;
+      return a.name.localeCompare(b.name);
+    });
+
+    const online = list.filter(x => x.status !== 'offline').length;
+    const pill = $('partyOnlinePill');
+    const txt = $('partyOnlineTxt');
+    if (pill) pill.classList.toggle('live', online > 0);
+    if (txt) txt.textContent = online + ' en ligne';
+
+    const targets = [
+      { el: $('partyFriendsLobbyList'), compact: false },
+      { el: $('partyFriendsActiveList'), compact: true }
+    ];
+    for (const t of targets) {
+      if (!t.el) continue;
+      t.el.textContent = '';
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'pf-empty';
+        empty.textContent = 'Partage ton code ami (' + FR.myCode + ') ou ajoute un ami ci-dessus pour voir qui est en ligne !';
+        t.el.appendChild(empty);
+        continue;
+      }
+      for (const live of list) {
+        t.el.appendChild(buildFriendRow(live, t.compact));
+      }
+    }
+
+    renderActiveTabs();
   }
 
   function renderVoiceBanner() {
@@ -904,12 +1502,15 @@
   }
 
   function renderEntryBadges() {
+    const online = getOnlineFriendsCount();
     const btns = [$('bParty'), $('saParty')];
     for (const b of btns) {
       if (!b) continue;
       b.classList.toggle('live', !!P.code);
       if (P.code) {
         b.innerHTML = '<span class="pb-dot"></span>🎙️ Party (' + P.members.size + ')' + (P.unread > 0 ? '<i class="pb-badge">' + (P.unread > 9 ? '9+' : P.unread) + '</i>' : '');
+      } else if (online > 0) {
+        b.innerHTML = '🎙️ Party<span class="pb-online" aria-label="' + online + ' ami en ligne"><i class="pbo-dot"></i>' + (online > 9 ? '9+' : online) + '</span>';
       } else {
         b.textContent = '🎙️ Party';
       }
@@ -917,6 +1518,27 @@
   }
 
   /* ---------------- Wiring ---------------- */
+  function wireFriendInput(inputId, btnId) {
+    const inp = $(inputId);
+    const btn = $(btnId);
+    const submit = () => {
+      if (!inp) return;
+      if (addFriend(inp.value)) inp.value = '';
+    };
+    if (btn) btn.addEventListener('click', submit);
+    if (inp) {
+      inp.addEventListener('input', () => {
+        inp.value = normCode(inp.value);
+      });
+      inp.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          submit();
+        }
+      });
+    }
+  }
+
   function wireUI() {
     const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
     bind('bParty', openParty);
@@ -941,10 +1563,18 @@
       }
     });
     bind('partyCopyBtn', copyCode);
+    bind('partyCopyFriendBtn', copyFriendCode);
+    bind('partyTabVoice', () => setActiveTab('voice'));
+    bind('partyTabFriends', () => setActiveTab('friends'));
+    bind('partyInvJoin', acceptCurrentInvite);
+    bind('partyInvIgnore', dismissInviteBanner);
     bind('partyMicBtn', toggleMute);
     bind('partySndBtn', toggleDeafen);
     bind('partyLeaveBtn', () => leaveParty(false));
     bind('partyMicRetry', () => initMic());
+
+    wireFriendInput('partyFriendInput', 'partyAddFriendBtn');
+    wireFriendInput('partyFriendInputActive', 'partyAddFriendBtnActive');
 
     // Chat form
     const chatForm = $('partyChatForm');
@@ -971,7 +1601,7 @@
       });
     }
 
-    // Quick-chat chips (both in panel and in-race popover)
+    // Quick-chat chips
     const chipsWrap = $('partyQuickChips');
     const popWrap = $('partyQuickPop');
     for (const label of QUICK_CHATS) {
@@ -1015,16 +1645,28 @@
       });
     }
 
-    // Keep HUD synced when game transitions between lobby and race
+    // Keep HUD & presence synced when game transitions between lobby, race and party
     setInterval(() => {
       if (P.code && !P.open) renderHud();
+      if (FR.connected) {
+        const st = getMyStatus();
+        const prof = myProfile();
+        const sig = st.status + '|' + st.partyCode + '|' + prof.name;
+        if (sig !== FR.lastSig) publishPresence(false);
+      }
     }, 500);
 
     window.addEventListener('beforeunload', () => {
       if (P.code && P.client) pub('state', { t: 'leave', id: P.id }, 0);
+      if (FR.connected && FR.client) publishPresence(true);
     });
 
     renderAll();
+
+    // Auto-connect presence if player already has saved friends
+    if (FR.friends.length > 0) {
+      ensurePresenceConnected();
+    }
   }
 
   // Expose debug / test API
@@ -1037,6 +1679,13 @@
     sendChat,
     toggleMute,
     toggleDeafen,
+    setActiveTab,
+    addFriend,
+    removeFriend,
+    inviteFriend,
+    receiveInvite: inv => onInviteMsg(Object.assign({ t: 'invite', ts: Date.now() }, inv)),
+    ensurePresence: ensurePresenceConnected,
+    publishPresence: () => publishPresence(false),
     setSpeaking: (peerId, val) => {
       const m = P.members.get(peerId || P.id);
       if (m) {
@@ -1046,6 +1695,9 @@
         renderHud();
       }
     },
+    get friendCode() { return FR.myCode; },
+    get friends() { return FR.friends.map(getFriendLive); },
+    get onlineCount() { return getOnlineFriendsCount(); },
     get state() {
       return {
         id: P.id,
@@ -1056,6 +1708,12 @@
         muted: P.muted,
         deafened: P.deafened,
         unread: P.unread,
+        activeTab: P.activeTab,
+        friendCode: FR.myCode,
+        presenceConnected: FR.connected,
+        onlineCount: getOnlineFriendsCount(),
+        friends: FR.friends.map(getFriendLive),
+        currentInvite: FR.currentInvite,
         members: Array.from(P.members.values()),
         messages: P.messages
       };

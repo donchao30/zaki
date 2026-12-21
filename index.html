@@ -662,6 +662,8 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .pillbtn.partybtn.live{background:linear-gradient(#26e383,#00a651)!important;box-shadow:0 .7cqh 0 #006633,0 1.1cqh 1.4cqh rgba(0,0,0,.28)!important}
 .pillbtn.partybtn .pb-dot{display:inline-block;width:1.4cqh;height:1.4cqh;border-radius:50%;background:#d8ff4d;margin-right:.7cqh;vertical-align:middle;box-shadow:0 0 8px #d8ff4d;animation:partyPulse 1.2s infinite}
 .pillbtn.partybtn .pb-badge{position:absolute;top:-1.1cqh;right:-.6cqh;min-width:3.2cqh;height:3.2cqh;padding:0 .7cqh;border-radius:999px;background:linear-gradient(#ff4d6d,#d90429);border:.35cqh solid #fff;color:#fff;font:2cqh/2.5cqh 'Lilita One',sans-serif;font-style:normal;text-align:center;box-shadow:0 .35cqh 0 #7a0018}
+.pillbtn.partybtn .pb-online{position:absolute;top:-1.35cqh;right:-.7cqh;display:inline-flex;align-items:center;justify-content:center;gap:.5cqh;min-width:4.8cqh;height:3.6cqh;padding:0 .95cqh;border-radius:999px;background:linear-gradient(#26e383,#00a651);border:.38cqh solid #fff;color:#fff;font:2.2cqh/1 'Lilita One',sans-serif;font-style:normal;box-shadow:0 .38cqh 0 #006633,0 0 10px rgba(38,255,138,.6)}
+.pillbtn.partybtn .pb-online .pbo-dot{display:inline-block;width:1.15cqh;height:1.15cqh;border-radius:50%;background:#d8ff4d;box-shadow:0 0 6px #d8ff4d;animation:partyPulse 1.2s infinite}
 @keyframes partyPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.7}}
 
 #partyOverlay{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(12,8,38,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -689,23 +691,99 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .p-mini-btn.close{background:linear-gradient(#ff5c77,#d90429);width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:15px;box-shadow:0 3px 0 #7a0018}
 .p-head-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 
-/* Lobby state */
-#partyLobbyView{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px;align-items:stretch}
+/* Lobby state (2-column: Créer/Rejoindre + Amis en ligne) */
+#partyLobbyView{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:44% 56%;gap:12px;padding:12px 14px;align-items:stretch;overflow:hidden}
 #partyLobbyView.hide{display:none}
-.pl-box{background:linear-gradient(160deg,rgba(46,72,188,.85),rgba(30,24,102,.92));border:3px solid rgba(255,255,255,.65);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 6px 0 rgba(8,8,40,.55)}
-.pl-box h3{font:italic 22px/1.1 'Lilita One',sans-serif;color:#ffd23f;text-shadow:0 2.5px 0 #26105c;margin-bottom:6px}
-.pl-box p{font:700 13px/1.35 Nunito,sans-serif;color:#e3ecff;margin:0}
-.pl-ic{font-size:34px;line-height:1;margin-bottom:4px}
-.pl-inprow{display:flex;gap:8px;width:100%;max-width:290px;margin:8px 0}
-#partyCodeInput{flex:1 1 auto;min-width:0;height:44px;border-radius:14px;border:3px solid #fff;background:#0f1654;color:#ffd23f;font:italic 22px/1 'Lilita One',sans-serif;text-align:center;letter-spacing:.18em;text-transform:uppercase;outline:none;box-shadow:inset 0 3px 6px rgba(0,0,0,.45)}
+.pl-left{display:flex;flex-direction:column;gap:10px;min-height:0}
+.pl-box{flex:1 1 auto;min-height:0;background:linear-gradient(160deg,rgba(46,72,188,.86),rgba(30,24,102,.94));border:3px solid rgba(255,255,255,.65);border-radius:18px;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:6px;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 5px 0 rgba(8,8,40,.55)}
+.pl-box-h{display:flex;align-items:center;justify-content:center;gap:7px}
+.pl-box h3{font:italic 18px/1.1 'Lilita One',sans-serif;color:#ffd23f;text-shadow:0 2px 0 #26105c;margin:0}
+.pl-box p{font:700 12px/1.3 Nunito,sans-serif;color:#e3ecff;margin:0}
+.pl-ic{font-size:22px;line-height:1}
+.pl-inprow{display:flex;gap:7px;width:100%;max-width:290px}
+#partyCodeInput{flex:1 1 auto;min-width:0;height:38px;border-radius:12px;border:3px solid #fff;background:#0f1654;color:#ffd23f;font:italic 20px/1 'Lilita One',sans-serif;text-align:center;letter-spacing:.16em;text-transform:uppercase;outline:none;box-shadow:inset 0 3px 6px rgba(0,0,0,.45);user-select:text;-webkit-user-select:text}
 #partyCodeInput::placeholder{color:rgba(255,255,255,.4);letter-spacing:.1em}
-#partyPasteBtn{width:44px;height:44px;border-radius:14px;border:3px solid #fff;background:linear-gradient(#7b5cff,#4c24d6);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #28107a;flex:0 0 auto}
-.p-bigbtn{width:100%;max-width:290px;height:48px;border:3.5px solid #fff;border-radius:999px;font:italic 19px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s}
-.p-bigbtn:active{transform:translateY(3px)}
-.p-bigbtn.create{background:linear-gradient(#26e383,#00a651);box-shadow:0 5px 0 #006633}
-.p-bigbtn.join{background:linear-gradient(#ffe36a,#ff9f1c);color:#3b1475;text-shadow:none;box-shadow:0 5px 0 #a85b00}
-.p-bigbtn.salon{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 4px 0 #003e99;height:38px;font-size:15px;margin-top:6px}
+#partyPasteBtn{width:38px;height:38px;border-radius:12px;border:3px solid #fff;background:linear-gradient(#7b5cff,#4c24d6);color:#fff;font-size:16px;cursor:pointer;box-shadow:0 3.5px 0 #28107a;flex:0 0 auto}
+.p-bigbtn{width:100%;max-width:290px;height:40px;border:3px solid #fff;border-radius:999px;font:italic 17px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s}
+.p-bigbtn:active{transform:translateY(2.5px)}
+.p-bigbtn.create{background:linear-gradient(#26e383,#00a651);box-shadow:0 4px 0 #006633}
+.p-bigbtn.join{background:linear-gradient(#ffe36a,#ff9f1c);color:#3b1475;text-shadow:none;box-shadow:0 4px 0 #a85b00}
+.p-bigbtn.salon{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 3.5px 0 #003e99;height:32px;font-size:13.5px;margin-top:5px}
 .p-bigbtn.hide{display:none}
+
+/* Amis en ligne (PlayStation x Zaki) */
+.pl-friends{background:linear-gradient(160deg,rgba(24,38,128,.92),rgba(18,16,74,.96));border:3px solid rgba(126,242,255,.65);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-height:0;overflow:hidden;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 5px 0 rgba(8,8,40,.55)}
+.pf-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:0 0 auto}
+.pf-head b{font:italic 16px/1 'Lilita One',sans-serif;color:#7ef2ff;letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.pf-online-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:900 11px/1 Nunito,sans-serif;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.38);color:#cdd8ff}
+.pf-online-pill.live{background:rgba(0,200,83,.25);border-color:#26ff8a;color:#a8ffce}
+.pf-online-pill i{width:7px;height:7px;border-radius:50%;background:#7c84b2;display:inline-block}
+.pf-online-pill.live i{background:#26ff8a;box-shadow:0 0 7px #26ff8a}
+.pf-mycode{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px 5px 10px;border-radius:12px;background:rgba(8,12,48,.65);border:2px solid rgba(255,210,63,.55);flex:0 0 auto}
+.pf-mycode-l{display:flex;align-items:center;gap:7px;min-width:0}
+.pf-mycode-lbl{font:900 10.5px/1 Nunito,sans-serif;color:#9cd8ff;letter-spacing:.05em;white-space:nowrap}
+.pf-mycode-val{font:italic 17px/1 'Lilita One',sans-serif;color:#ffd23f;letter-spacing:.12em;text-shadow:0 2px 0 #26105c}
+.pf-addrow{display:flex;gap:6px;flex:0 0 auto}
+.pf-inp{flex:1 1 auto;min-width:0;height:34px;border-radius:11px;border:2.5px solid rgba(255,255,255,.85);background:#0c134b;color:#fff;padding:0 10px;font:italic 15px/1 'Lilita One',sans-serif;letter-spacing:.12em;text-transform:uppercase;outline:none;user-select:text;-webkit-user-select:text}
+.pf-inp::placeholder{color:rgba(255,255,255,.42);font-family:Nunito,sans-serif;font-style:normal;font-weight:800;font-size:12px;letter-spacing:.03em}
+.pf-addbtn{height:34px;padding:0 12px;border-radius:11px;border:2.5px solid #fff;background:linear-gradient(#2bd4ff,#0070f3);color:#fff;font:italic 14px/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 3px 0 #003e99;flex:0 0 auto;white-space:nowrap}
+.pf-addbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #003e99}
+.pf-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;padding-right:3px;scrollbar-width:thin;scrollbar-color:#2bd4ff rgba(255,255,255,.1)}
+.pf-empty{margin:auto;text-align:center;padding:10px 14px;font:700 12px/1.4 Nunito,sans-serif;color:#b9c8ff;background:rgba(255,255,255,.06);border:2px dashed rgba(126,242,255,.32);border-radius:14px}
+.pf-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:13px;background:linear-gradient(135deg,rgba(47,68,176,.8),rgba(28,26,96,.9));border:2px solid rgba(255,255,255,.32);flex:0 0 auto}
+.pf-row.on{border-color:rgba(38,255,138,.68)}
+.pf-row.party{border-color:rgba(43,212,255,.8)}
+.pf-row.race{border-color:rgba(255,159,28,.7)}
+.pf-row.off{opacity:.72}
+.pf-av{position:relative;width:32px;height:32px;border-radius:50%;border:2.5px solid #fff;display:grid;place-items:center;font:italic 14px/1 'Lilita One',sans-serif;color:#fff;flex:0 0 auto}
+.pf-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.pf-sdot{position:absolute;right:-3px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid #151752}
+.pf-sdot.lobby{background:#26ff8a;box-shadow:0 0 8px #26ff8a}
+.pf-sdot.party{background:#2bd4ff;box-shadow:0 0 8px #2bd4ff}
+.pf-sdot.race{background:#ff9f1c;box-shadow:0 0 8px #ff9f1c}
+.pf-sdot.offline{background:#7c84b2}
+.pf-info{flex:1 1 auto;min-width:0}
+.pf-name{font:900 13px/1.15 Nunito,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-code-tag{font:800 10px/1 Nunito,sans-serif;color:#9eb6ff;margin-left:5px;letter-spacing:.05em}
+.pf-st{font:800 11px/1.15 Nunito,sans-serif;margin-top:1px}
+.pf-st.lobby{color:#6affb4}
+.pf-st.party{color:#7ef2ff}
+.pf-st.race{color:#ffc46b}
+.pf-st.offline{color:#9ba4d6}
+.pf-acts{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.pf-btn{border:2px solid #fff;border-radius:999px;padding:4px 10px;font:italic 12px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;white-space:nowrap;letter-spacing:.02em}
+.pf-btn:active{transform:translateY(1.5px)}
+.pf-btn.inv{background:linear-gradient(#26e383,#00a651);box-shadow:0 2.5px 0 #006633}
+.pf-btn.join{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 2.5px 0 #003e99}
+.pf-same{font:900 10.5px/1 Nunito,sans-serif;color:#7ef2ff;background:rgba(43,212,255,.18);border:1.5px solid rgba(126,242,255,.55);border-radius:999px;padding:4px 7px;white-space:nowrap}
+.pf-del{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,60,95,.35);color:#fff;font:900 11px/1 Nunito,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.pf-del:hover{background:rgba(255,60,95,.7)}
+
+/* Active Party segmented tabs (Vocal | Amis) */
+.p-vtabs{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(10,12,48,.68);border:2px solid rgba(255,255,255,.45);margin-bottom:6px;flex:0 0 auto}
+.p-vtab{flex:1 1 0;height:28px;border:0;border-radius:999px;background:transparent;color:#c7d4ff;font:italic 12.5px/1 'Lilita One',sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.p-vtab.on{background:linear-gradient(#2bd4ff,#0070f3);color:#fff;box-shadow:0 2px 0 #003e99}
+.p-vtab .pvt-dot{width:7px;height:7px;border-radius:50%;background:#26ff8a;box-shadow:0 0 6px #26ff8a;display:inline-block}
+.p-vtab .pvt-dot.hide{display:none}
+#partyVoiceWrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#partyVoiceWrap.hide{display:none}
+#partyFriendsActiveWrap{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#partyFriendsActiveWrap.hide{display:none}
+
+/* PlayStation-style Incoming Party Invite Banner */
+#partyInviteBanner{position:fixed;z-index:35;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 12px 8px 10px;max-width:min(560px,94vw);border-radius:20px;background:linear-gradient(135deg,#1835b8 0%,#3c1ec9 55%,#14145c 100%);border:3px solid #7ef2ff;box-shadow:0 6px 0 #0a0938,0 12px 30px rgba(0,0,0,.55),0 0 22px rgba(43,212,255,.45);color:#fff;pointer-events:auto;animation:pinvDrop .26s cubic-bezier(.22,1.25,.36,1)}
+#partyInviteBanner.hide{display:none}
+@keyframes pinvDrop{from{transform:translate(-50%,-18px) scale(.95);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+.pinv-av{width:40px;height:40px;border-radius:50%;border:2.5px solid #26ff8a;box-shadow:0 0 12px rgba(38,255,138,.65);display:grid;place-items:center;font:italic 18px/1 'Lilita One',sans-serif;color:#fff;overflow:hidden;flex:0 0 auto;background:#00d2ff}
+.pinv-av img{width:100%;height:100%;object-fit:cover}
+.pinv-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pinv-txt b{font:italic 16px/1.1 'Lilita One',sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinv-txt small{font:800 11.5px/1.1 Nunito,sans-serif;color:#9eefff;white-space:nowrap}
+.pinv-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.pinv-btn{height:34px;padding:0 13px;border-radius:999px;border:2.5px solid #fff;font:italic 14px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;white-space:nowrap;text-shadow:0 1.5px 0 rgba(0,0,0,.35)}
+.pinv-btn:active{transform:translateY(2px)}
+.pinv-btn.join{background:linear-gradient(#26e383,#00a651);box-shadow:0 3.5px 0 #006633}
+.pinv-btn.ign{background:linear-gradient(#ff5c77,#d90429);box-shadow:0 3.5px 0 #7a0018}
 
 /* Active 2-column PlayStation Party state */
 #partyActiveView{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:43% 57%;overflow:hidden}
@@ -914,36 +992,62 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
     </div>
 
     <div id="partyLobbyView">
-      <div class="pl-box">
-        <div>
-          <div class="pl-ic">🎧</div>
-          <h3>CRÉER UNE PARTY</h3>
-          <p>Vocal + chat écrit jusqu’à 6 amis. La Party reste active dans les menus et pendant les courses !</p>
+      <div class="pl-left">
+        <div class="pl-box">
+          <div class="pl-box-h"><span class="pl-ic">🎧</span><h3>CRÉER UNE PARTY</h3></div>
+          <p>Vocal + chat écrit jusqu’à 6 amis, actif dans les menus et en course.</p>
+          <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+            <button type="button" class="p-bigbtn create" id="partyCreateBtn">CRÉER UNE PARTY</button>
+            <button type="button" class="p-bigbtn salon hide" id="partySalonJoin">PARTY DU SALON</button>
+          </div>
         </div>
-        <div style="width:100%;display:flex;flex-direction:column;align-items:center">
-          <button type="button" class="p-bigbtn create" id="partyCreateBtn">CRÉER UNE PARTY</button>
-          <button type="button" class="p-bigbtn salon hide" id="partySalonJoin">PARTY DU SALON</button>
+        <div class="pl-box">
+          <div class="pl-box-h"><span class="pl-ic">🔑</span><h3>REJOINDRE PAR CODE</h3></div>
+          <div class="pl-inprow">
+            <input type="text" id="partyCodeInput" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Code de la Party">
+            <button type="button" id="partyPasteBtn" aria-label="Coller le code">📋</button>
+          </div>
+          <button type="button" class="p-bigbtn join" id="partyJoinBtn">REJOINDRE</button>
         </div>
       </div>
-      <div class="pl-box">
-        <div>
-          <div class="pl-ic">🔑</div>
-          <h3>REJOINDRE UNE PARTY</h3>
-          <p>Entre le code à 4 caractères partagé par ton ami pour rejoindre le vocal et le chat.</p>
+
+      <div class="pl-friends">
+        <div class="pf-head">
+          <b>👥 AMIS EN LIGNE</b>
+          <span class="pf-online-pill" id="partyOnlinePill"><i></i><span id="partyOnlineTxt">0 en ligne</span></span>
         </div>
-        <div class="pl-inprow">
-          <input type="text" id="partyCodeInput" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Code de la Party">
-          <button type="button" id="partyPasteBtn" aria-label="Coller le code">📋</button>
+        <div class="pf-mycode">
+          <div class="pf-mycode-l">
+            <span class="pf-mycode-lbl">MON CODE AMI</span>
+            <span class="pf-mycode-val" id="partyMyFriendCode">------</span>
+          </div>
+          <button type="button" class="p-mini-btn copy" id="partyCopyFriendBtn">COPIER</button>
         </div>
-        <button type="button" class="p-bigbtn join" id="partyJoinBtn">REJOINDRE</button>
+        <div class="pf-addrow">
+          <input type="text" class="pf-inp" id="partyFriendInput" maxlength="8" placeholder="Ajouter un code ami…" autocomplete="off" spellcheck="false" aria-label="Code ami à ajouter">
+          <button type="button" class="pf-addbtn" id="partyAddFriendBtn">AJOUTER</button>
+        </div>
+        <div class="pf-list" id="partyFriendsLobbyList"></div>
       </div>
     </div>
 
     <div id="partyActiveView" class="hide">
       <div class="p-voice">
-        <div class="p-sec-h"><b>SALON VOCAL</b><small>Audio en direct</small></div>
-        <div id="partyMicBanner" class="hide"><span id="partyMicBannerTxt">Micro non autorisé</span><button type="button" id="partyMicRetry">Réessayer</button></div>
-        <div id="partyMemberList"></div>
+        <div class="p-vtabs" role="tablist" aria-label="Onglets Party">
+          <button type="button" class="p-vtab on" id="partyTabVoice" role="tab" aria-selected="true">🎙️ Vocal (<span id="partyTabVoiceCnt">1/6</span>)</button>
+          <button type="button" class="p-vtab" id="partyTabFriends" role="tab" aria-selected="false"><i class="pvt-dot hide" id="partyTabFriendsDot"></i>👥 Amis (<span id="partyTabFriendsCnt">0</span>)</button>
+        </div>
+        <div id="partyVoiceWrap">
+          <div id="partyMicBanner" class="hide"><span id="partyMicBannerTxt">Micro non autorisé</span><button type="button" id="partyMicRetry">Réessayer</button></div>
+          <div id="partyMemberList"></div>
+        </div>
+        <div id="partyFriendsActiveWrap" class="hide">
+          <div class="pf-addrow">
+            <input type="text" class="pf-inp" id="partyFriendInputActive" maxlength="8" placeholder="Code ami…" autocomplete="off" spellcheck="false" aria-label="Code ami à ajouter">
+            <button type="button" class="pf-addbtn" id="partyAddFriendBtnActive">AJOUTER</button>
+          </div>
+          <div class="pf-list" id="partyFriendsActiveList"></div>
+        </div>
         <div class="p-ctrls">
           <button type="button" class="p-ctrl on" id="partyMicBtn">🎙️ <span>Micro ON</span></button>
           <button type="button" class="p-ctrl blue" id="partySndBtn">🔊 <span>Son ON</span></button>
@@ -963,6 +1067,18 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
   </div>
 </div>
 
+
+<div id="partyInviteBanner" class="hide" role="alert" aria-live="polite">
+  <div class="pinv-av" id="partyInvAv">Z</div>
+  <div class="pinv-txt">
+    <b id="partyInvTitle">Un ami t’invite dans sa Party</b>
+    <small id="partyInvSub">Vocal &amp; Chat en direct</small>
+  </div>
+  <div class="pinv-acts">
+    <button type="button" class="pinv-btn join" id="partyInvJoin">Rejoindre</button>
+    <button type="button" class="pinv-btn ign" id="partyInvIgnore">Ignorer</button>
+  </div>
+</div>
 
 <div id="ctlEditor" class="hide" role="dialog" aria-label="Modifier les commandes tactiles">
   <div class="ce-top">
