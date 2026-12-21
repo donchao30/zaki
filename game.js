@@ -2384,13 +2384,13 @@ function step(r, inp, dt) {
   if (!g && sideBlock(r, sx, sy, sz)) g = sweepGround(r, sx, sy, sz); // repoussé par un flanc : on revérifie l'atterrissage à la nouvelle position
   if (g) {
     r.gp = g;
-    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; } // rebond = comme un saut : un appui en l'air lance le plongeon
+    if (g.kind === 'pad') { r.vel.y = 16.5; r.grounded = false; g.squash = 1; r.jumped = true; r.taps = 1; r.dive = 0; if (r === me) qAdd('pad'); } // rebond = comme un saut : un appui en l'air lance le plongeon
     else { r.vel.y = 0; r.grounded = true; }
     if (g.hex && !g.disc && g.t < 0) g.t = 2.5;
   } else r.grounded = false;
   r.airT = r.grounded ? 0 : (r.airT || 0) + dt; if (r.grounded) { r.jumped = false; r.taps = 0; if (r.slam) { r.slam = false; r.dive = 0; burst(r.pos.x, r.pos.y + 0.2, r.pos.z, 12); if (r === me) buzz(25); } }
   if (r.gp && r.gp.rail && r.pos.y > r.gp.top - 0.5 && r.pos.z >= r.gp.z0 - 0.5 && r.pos.z <= r.gp.z1 + 0.5) r.pos.x = clamp(r.pos.x, r.gp.x0 + 0.45, r.gp.x1 - 0.45);
-  if (r.grounded) for (let i = r.cpi + 1; i < cps.length; i++) if (r.pos.z >= cps[i].z && r.pos.y >= cps[i].y - 0.3) r.cpi = i;
+  if (r.grounded) for (let i = r.cpi + 1; i < cps.length; i++) if (r.pos.z >= cps[i].z && r.pos.y >= cps[i].y - 0.3) { r.cpi = i; if (r === me) qAdd('cp'); }
   if (r.inv <= 0) {
     for (const s of sweepers) {
       if (Math.abs(r.pos.z - s.z) > s.L + 0.7 || Math.abs(r.pos.y - s.y) > 1.6) continue;
@@ -2510,7 +2510,7 @@ function playerInputRaw() {
 /* ---------- Écrans ---------- */
 const show = (id, on) => { if (UI.PAGES[id]) { if (on) openPage(id); else if (UI.cur === id) UI.open(null); return; } $(id).classList.toggle('hide', !on); };
 const toastEl = $('toast'), countEl = $('count'); let toastT = 0;
-function toast(s) { if (/Doublon/.test(s)) { toastEl.textContent = ''; s.split('💎').forEach((t, i) => { if (i) { const im = document.createElement('img'); im.src = 'img/shop/gem.png'; im.alt = ''; im.className = 'tgem'; toastEl.appendChild(im); } toastEl.appendChild(document.createTextNode(t)); }); } else toastEl.textContent = s; toastEl.style.opacity = 1; toastT = /Doublon/.test(s) ? 3.2 : 2; }
+function toast(s) { if (/💎/.test(s)) { toastEl.textContent = ''; s.split('💎').forEach((t, i) => { if (i) { const im = document.createElement('img'); im.src = 'img/shop/gem.png'; im.alt = ''; im.className = 'tgem'; toastEl.appendChild(im); } toastEl.appendChild(document.createTextNode(t)); }); } else toastEl.textContent = s; toastEl.style.opacity = 1; toastT = /Doublon/.test(s) ? 3.2 : 2; }
 let xp = store.get('xp', 0), crowns = store.get('crowns', 0), pname = store.get('name', 'Zak');
 const thumb = i => 'thumbs/' + CHARS[i][1] + '.png';
 const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2a6fe0'], 'Épique': ['#c27cff', '#7b3fe4'], 'Légendaire': ['#ffb347', '#ff7a1a'], 'Premium': ['#ffe066', '#e0a800'], 'Noël': ['#ff6b6b', '#c81d25'], 'Inhabituel': ['#7be07f', '#2fae3a'] }[c] || ['#ccc', '#999']);
@@ -2741,42 +2741,216 @@ function openDaily() {
     }) : pval('✓ Récupéré'));
   });
 }
-// quêtes du jour : 3 tirées chaque jour (même tirage pour la journée)
-const QPOOL = [['play', 'Joue 3 manches', 3], ['qual', 'Qualifie-toi 2 fois', 2], ['jump', 'Saute 25 fois', 25], ['dive', 'Fais 6 plongeons', 6], ['emote', 'Utilise 2 emotes', 2], ['punch', 'Utilise 3 coups spéciaux', 3], ['final', 'Atteins une finale', 1], ['play5', 'Joue 5 manches', 5]];
-const Q_RW = { xp: 25, coins: 20 };
+// quêtes du jour : vivier varié de 22 quêtes réelles, 4 tirées chaque jour sans répétition avec la veille
+const Q_COUNT = 4;
+const QPOOL = [
+  // Groupe A (jours pairs) — 11 quêtes
+  { id: 'play3', kind: 'play', cat: 'play', pool: 0, icon: '🏁', label: 'Joue 3 manches', goal: 3, rw: { coins: 25, xp: 25 } },
+  { id: 'qual2', kind: 'qual', cat: 'qual', pool: 0, icon: '⭐', label: 'Qualifie-toi 2 fois', goal: 2, rw: { coins: 30, xp: 25 } },
+  { id: 'top3', kind: 'top3', cat: 'rank', pool: 0, icon: '🏆', label: 'Termine 2 fois dans le Top 3', goal: 2, rw: { gems: 5, xp: 30 } },
+  { id: 'final1', kind: 'final', cat: 'final', pool: 0, icon: '🔥', label: 'Atteins une finale', goal: 1, rw: { coins: 35, xp: 30 } },
+  { id: 'jump25', kind: 'jump', cat: 'jump', pool: 0, icon: '🦘', label: 'Saute 25 fois en course', goal: 25, rw: { coins: 20, xp: 20 } },
+  { id: 'dive6', kind: 'dive', cat: 'dive', pool: 0, icon: '💨', label: 'Fais 6 plongeons', goal: 6, rw: { coins: 25, xp: 25 } },
+  { id: 'punch3', kind: 'punch', cat: 'punch', pool: 0, icon: '🥊', label: 'Utilise 3 coups spéciaux', goal: 3, rw: { coins: 25, xp: 25 } },
+  { id: 'pad4', kind: 'pad', cat: 'pad', pool: 0, icon: '🟣', label: 'Rebondis 4 fois sur un trampoline', goal: 4, rw: { coins: 25, xp: 25 } },
+  { id: 'map_toboggan', kind: 'map:toboggan', cat: 'map', pool: 0, icon: '🎢', label: 'Joue sur Toboggan Turbo', goal: 1, rw: { coins: 30, xp: 25 } },
+  { id: 'map_nuit', kind: 'map:nuit', cat: 'map', pool: 0, icon: '🌙', label: 'Joue sur Nuit Magique', goal: 1, rw: { gems: 5, xp: 25 } },
+  { id: 'social', kind: 'social', cat: 'social', pool: 0, icon: '🎙️', label: 'Message en Party ou partie en Groupe', goal: 1, rw: { gems: 5, xp: 25 } },
+  // Groupe B (jours impairs) — 11 quêtes strictement disjointes du groupe A
+  { id: 'play5', kind: 'play', cat: 'play', pool: 1, icon: '🏁', label: 'Joue 5 manches', goal: 5, rw: { coins: 40, xp: 35 } },
+  { id: 'qual4', kind: 'qual', cat: 'qual', pool: 1, icon: '⭐', label: 'Qualifie-toi 4 fois', goal: 4, rw: { gems: 5, xp: 35 } },
+  { id: 'streak2', kind: 'streak2', cat: 'streak', pool: 1, icon: '⚡', label: 'Qualifie-toi 2 manches d’affilée', goal: 1, rw: { gems: 6, xp: 35 } },
+  { id: 'crown1', kind: 'crown', cat: 'crown', pool: 1, icon: '👑', label: 'Remporte 1 couronne', goal: 1, rw: { gems: 10, xp: 45 } },
+  { id: 'jump45', kind: 'jump', cat: 'jump', pool: 1, icon: '🦘', label: 'Saute 45 fois en course', goal: 45, rw: { coins: 35, xp: 30 } },
+  { id: 'dive12', kind: 'dive', cat: 'dive', pool: 1, icon: '💨', label: 'Fais 12 plongeons', goal: 12, rw: { gems: 5, xp: 30 } },
+  { id: 'emote2', kind: 'emote', cat: 'emote', pool: 1, icon: '😄', label: 'Utilise 2 émotes en partie', goal: 2, rw: { coins: 20, xp: 20 } },
+  { id: 'cp8', kind: 'cp', cat: 'cp', pool: 1, icon: '🚩', label: 'Franchis 8 checkpoints', goal: 8, rw: { coins: 30, xp: 25 } },
+  { id: 'map_jungle', kind: 'map:jungle', cat: 'map', pool: 1, icon: '🌴', label: 'Joue sur Temple de la Jungle', goal: 1, rw: { coins: 30, xp: 25 } },
+  { id: 'map_pirate', kind: 'map:pirate', cat: 'map', pool: 1, icon: '🏴‍☠️', label: "Joue sur L'Île aux Pirates", goal: 1, rw: { coins: 30, xp: 25 } },
+  { id: 'map_bonbon', kind: 'map:bonbon', cat: 'map', pool: 1, icon: '🍬', label: 'Joue sur Bonbon Land', goal: 1, rw: { gems: 5, xp: 25 } },
+];
+const QMAP = Object.fromEntries(QPOOL.map(q => [q.id, q]));
+function localDateStr(d = new Date()) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dateStrToDayNum(s) {
+  const [y, m, d] = String(s).split('-').map(Number);
+  return Math.floor(Date.UTC(y || 2026, (m || 1) - 1, d || 1) / 86400000);
+}
+function hashDateStr(s) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return (h % 2147483646) + 1;
+}
+function pickDailyQuests(dateStr) {
+  const poolIdx = ((dateStrToDayNum(dateStr) % 2) + 2) % 2;
+  const cand = QPOOL.filter(q => q.pool === poolIdx).slice();
+  const r = rng(hashDateStr('zaki-daily-' + dateStr));
+  for (let i = cand.length - 1; i > 0; i--) {
+    const j = (r() * (i + 1)) | 0;
+    const tmp = cand[i]; cand[i] = cand[j]; cand[j] = tmp;
+  }
+  const picked = [], usedCats = new Set();
+  const take = fn => {
+    for (let i = 0; i < cand.length; i++) {
+      const q = cand[i];
+      if (picked.includes(q) || usedCats.has(q.cat) || !fn(q)) continue;
+      picked.push(q); usedCats.add(q.cat); return true;
+    }
+    return false;
+  };
+  // au moins 1 quête à gemmes vertes et 1 quête à pièces chaque jour
+  take(q => q.rw.gems > 0);
+  take(q => q.rw.coins > 0);
+  for (const q of cand) {
+    if (picked.length >= Q_COUNT) break;
+    if (picked.includes(q) || usedCats.has(q.cat)) continue;
+    picked.push(q); usedCats.add(q.cat);
+  }
+  return picked.map(q => q.id);
+}
+function formatQuestCountdown(now = new Date()) {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  const mins = Math.max(0, Math.floor((next - now) / 60000));
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? h + 'h ' + String(m).padStart(2, '0') + 'm' : (m > 0 ? m + ' min' : '< 1 min');
+}
 let quests = store.get('quests', null);
+let pendingCompletedQuests = [];
+let qQualStreak = 0;
+let qCountdownTimer = null;
+function clearQuestTimer() { if (qCountdownTimer) { clearInterval(qCountdownTimer); qCountdownTimer = null; } }
 function questsToday() {
-  const d = dayNum();
-  if (!quests || quests.day !== d) {
-    const ids = [], r = rng(d * 7 + 3); while (ids.length < 3) { const i = (r() * QPOOL.length) | 0; if (!ids.includes(i) && !(QPOOL[i][0].startsWith('play') && ids.some(j => QPOOL[j][0].startsWith('play')))) ids.push(i); }
-    quests = { day: d, ids, n: [0, 0, 0], got: [false, false, false] }; store.set('quests', quests);
+  const d = localDateStr();
+  const valid = quests && quests.day === d && Array.isArray(quests.ids) && quests.ids.length === Q_COUNT
+    && quests.ids.every(id => !!QMAP[id]) && Array.isArray(quests.n) && quests.n.length === Q_COUNT
+    && Array.isArray(quests.got) && quests.got.length === Q_COUNT;
+  if (!valid) {
+    const ids = pickDailyQuests(d);
+    quests = { day: d, ids, n: ids.map(() => 0), got: ids.map(() => false) };
+    store.set('quests', quests);
+    pendingCompletedQuests = [];
   }
   return quests;
 }
 function qAdd(kind, k) {
-  const q = questsToday(); let ch = false;
+  const q = questsToday(); let ch = false, newlyDone = false;
   q.ids.forEach((id, j) => {
-    const [qk, nm, goal] = QPOOL[id]; if (!(qk === kind || (kind === 'play' && qk === 'play5'))) return;
-    if (q.n[j] >= goal) return;
-    q.n[j] = Math.min(goal, q.n[j] + (k || 1)); ch = true;
-    if (q.n[j] >= goal) toast('Quête terminée : ' + nm + ' ✔');
+    const def = QMAP[id]; if (!def || def.kind !== kind) return;
+    if (q.n[j] >= def.goal) return;
+    q.n[j] = Math.min(def.goal, q.n[j] + (k || 1)); ch = true;
+    if (q.n[j] >= def.goal) {
+      newlyDone = true;
+      // Jamais de texte pendant une course : on met en attente jusqu'au retour à l'accueil
+      if (state !== 'lobby') {
+        if (!pendingCompletedQuests.includes(id)) pendingCompletedQuests.push(id);
+      }
+    }
   });
   if (ch) store.set('quests', quests);
+  if (newlyDone && state === 'lobby') refreshLobby();
 }
-const questsReady = () => { const q = questsToday(); return q.ids.filter((id, j) => q.n[j] >= QPOOL[id][2] && !q.got[j]).length; };
+function flushPendingQuests() {
+  if (state !== 'lobby' || !pendingCompletedQuests.length) return;
+  const cnt = pendingCompletedQuests.length;
+  pendingCompletedQuests = [];
+  refreshLobby();
+  toast(cnt === 1 ? '1 quête terminée ! Récompense prête dans Quêtes' : cnt + ' quêtes terminées ! Récompenses prêtes dans Quêtes');
+}
+const questsReady = () => { const q = questsToday(); return q.ids.filter((id, j) => QMAP[id] && q.n[j] >= QMAP[id].goal && !q.got[j]).length; };
+function questRewardHtml(rw) {
+  let h = '';
+  if (rw.coins) h += '<span class="qrwp"><img class="rwcur" src="img/shop/coins.png" alt="">+' + rw.coins + '</span>';
+  if (rw.gems) h += '<span class="qrwp gem"><img class="rwcur" src="img/shop/gem.png" alt="">+' + rw.gems + '</span>';
+  if (rw.xp) h += '<span class="qrwp xp">+' + rw.xp + ' XP</span>';
+  return h;
+}
 function openQuests() {
   panel('Quêtes du jour', b => {
+    const card = document.querySelector('#panel .pcard');
+    if (card) card.classList.add('qmodal');
     const q = questsToday();
+    const doneCnt = q.ids.filter((id, j) => q.n[j] >= QMAP[id].goal).length;
+    const head = document.createElement('div');
+    head.className = 'qhead';
+    const stat = document.createElement('span');
+    stat.className = 'qstat';
+    stat.textContent = doneCnt === Q_COUNT ? 'Toutes les quêtes terminées !' : doneCnt + ' / ' + Q_COUNT + ' terminées';
+    const cd = document.createElement('span');
+    cd.className = 'qcd';
+    cd.textContent = '⏱ Renouvellement dans ' + formatQuestCountdown();
+    head.append(stat, cd);
+    b.appendChild(head);
+    clearQuestTimer();
+    qCountdownTimer = setInterval(() => {
+      if ($('panel').classList.contains('hide')) { clearQuestTimer(); return; }
+      cd.textContent = '⏱ Renouvellement dans ' + formatQuestCountdown();
+    }, 30000);
+
+    const list = document.createElement('div');
+    list.className = 'qlist';
     q.ids.forEach((id, j) => {
-      const [, nm, goal] = QPOOL[id], done = q.n[j] >= goal;
-      const r = prow(b, nm, q.got[j] ? pval('✓ Fait') : done ? pbtn('Récupérer', '', () => {
-        if (q.got[j]) return; q.got[j] = true; store.set('quests', quests); passAdd(Q_RW.xp); coins += Q_RW.coins; store.set('coins', coins);
-        toast('+' + Q_RW.coins + ' pièces · +' + Q_RW.xp + ' XP de Passe'); sfx('win'); buzz(40); refreshLobby(); openQuests();
-      }) : pval(q.n[j] + ' / ' + goal));
-      r.classList.add('qrow'); const bar = document.createElement('i'); bar.className = 'qbar'; bar.style.width = Math.round(q.n[j] / goal * 100) + '%'; r.appendChild(bar);
+      const def = QMAP[id], cur = Math.min(q.n[j], def.goal), done = cur >= def.goal, claimed = !!q.got[j];
+      const row = document.createElement('div');
+      row.className = 'qcard' + (claimed ? ' claimed' : done ? ' ready' : '');
+
+      const ico = document.createElement('div');
+      ico.className = 'qico';
+      ico.textContent = def.icon;
+
+      const info = document.createElement('div');
+      info.className = 'qinfo';
+      const ttl = document.createElement('div');
+      ttl.className = 'qtitle';
+      ttl.textContent = def.label;
+      const meta = document.createElement('div');
+      meta.className = 'qmeta';
+      const prog = document.createElement('div');
+      prog.className = 'qprog';
+      const fill = document.createElement('i');
+      fill.className = 'qfill';
+      fill.style.width = Math.round((cur / def.goal) * 100) + '%';
+      prog.appendChild(fill);
+      const num = document.createElement('span');
+      num.className = 'qnum';
+      num.textContent = cur + ' / ' + def.goal;
+      meta.append(prog, num);
+      info.append(ttl, meta);
+
+      const rwEl = document.createElement('div');
+      rwEl.className = 'qrw';
+      rwEl.innerHTML = questRewardHtml(def.rw);
+
+      const act = document.createElement('div');
+      act.className = 'qact';
+      if (claimed) {
+        const s = document.createElement('span');
+        s.className = 'qdone';
+        s.textContent = '✓ Fait';
+        act.appendChild(s);
+      } else if (done) {
+        const btn = pbtn('RÉCLAMER', 'qclaim', () => {
+          if (q.got[j]) return;
+          q.got[j] = true; store.set('quests', quests);
+          const parts = [];
+          if (def.rw.coins) { coins += def.rw.coins; store.set('coins', coins); parts.push('+' + def.rw.coins + ' pièces'); }
+          if (def.rw.gems) { gems += def.rw.gems; store.set('gems', gems); parts.push('+' + def.rw.gems + ' 💎'); }
+          if (def.rw.xp) { passAdd(def.rw.xp); parts.push('+' + def.rw.xp + ' XP'); }
+          toast(parts.join(' · '));
+          sfx('win'); buzz(40); refreshLobby(); openQuests();
+        });
+        act.appendChild(btn);
+      } else {
+        const s = document.createElement('span');
+        s.className = 'qwait';
+        s.textContent = 'En cours';
+        act.appendChild(s);
+      }
+
+      row.append(ico, info, rwEl, act);
+      list.appendChild(row);
     });
-    { const v = pval(''); v.innerHTML = '+' + Q_RW.coins + ' ' + rwIcon('coins') + '  +' + Q_RW.xp + ' XP de Passe'; prow(b, 'Chaque quête', v); }
-    prow(b, 'Nouvelles quêtes', pval('demain'));
+    b.appendChild(list);
   });
 }
 // Passe de la semaine : 25 paliers gratuits + 25 Premium (le Premium n'a qu'UN skin par semaine : le grand skin vedette, au palier 25)
@@ -2851,6 +3025,7 @@ function renderPass() {
 function openPage(id) {
   UI.open(id); refreshLobby();
   if (id === 'lobby') {
+    if (state === 'lobby') flushPendingQuests();
     if (salonLive()) showParty();
     else { UI.ANCHORS.lobby = [LOBBY_POS]; setShow([[myChar, 0]]); if (dailyReady() && !window.__dailyShown && !NET.inGame) { window.__dailyShown = true; setTimeout(() => { if (UI.cur === 'lobby' && !salonLive()) openDaily(); }, 700); } }
   }
@@ -3172,8 +3347,8 @@ if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing
 $('shGoQ').addEventListener('click', () => openQuests());
 $('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 30; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+30 pièces !'); });
 /* ---- fenêtre générique ---- */
-function panel(title, build) { $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }
-$('pnX').addEventListener('click', () => { show('panel', false); sfx('tap'); });
+function panel(title, build) { clearQuestTimer(); const card = document.querySelector('#panel .pcard'); if (card) card.classList.remove('qmodal'); $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }
+$('pnX').addEventListener('click', () => { clearQuestTimer(); const card = document.querySelector('#panel .pcard'); if (card) card.classList.remove('qmodal'); show('panel', false); sfx('tap'); });
 function prow(b, label, right) { const r = document.createElement('div'); r.className = 'prow'; const l = document.createElement('span'); l.textContent = label; r.appendChild(l); if (right) r.appendChild(right); b.appendChild(r); return r; }
 function pbtn(txt, cls, fn) { const x = document.createElement('button'); x.className = 'pbtn ' + (cls || ''); x.textContent = txt; x.addEventListener('click', fn); return x; }
 function pval(txt) { const s = document.createElement('span'); s.textContent = txt; s.style.color = '#ffd23f'; return s; }
@@ -3995,8 +4170,20 @@ function showResult(passed, last) {
   if (!runXp) runXp = [];
   runXp.push.apply(runXp, lines);
   xp += xpGain; store.set('xp', xp); passAdd(xpGain);
-  qAdd('play'); if (won) qAdd('qual'); if (FINAL) qAdd('final');
-  if (won && FINAL) { crowns++; store.set('crowns', crowns); }
+  qAdd('play');
+  if (won) {
+    qAdd('qual');
+    qQualStreak++;
+    if (qQualStreak >= 2) qAdd('streak2');
+    const rk = passed.indexOf(me);
+    if (rk >= 0 && rk < 3) qAdd('top3');
+  } else {
+    qQualStreak = 0;
+  }
+  if (FINAL) qAdd('final');
+  if (won && FINAL) { crowns++; store.set('crowns', crowns); qAdd('crown'); }
+  if (mapKey) qAdd('map:' + mapKey);
+  if (NET.role === 'host' || NET.role === 'guest') qAdd('social');
   rankAdd((won ? 8 : 1) + (won && FINAL ? 40 : 0));
 
   const list = $('resList'); list.textContent = '';
@@ -4748,5 +4935,5 @@ window.__zaki = { toast, step, groundAt, respawn, openControlsEditor, applyContr
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; } };
 }

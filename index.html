@@ -348,6 +348,34 @@ body.insalon #lname,body.insalon #bOnline,body.insalon #lbSub{visibility:hidden}
 .dcell.got{opacity:.5}.dcell.got::after{content:'✓';color:#5fd86b;font-size:3cqh}.dcell.now{background:linear-gradient(#ffe36a,#ffc21a);color:#4a1d8f;border-color:#fff;transform:scale(1.08)}
 /* quêtes */
 .prow.qrow{position:relative;overflow:hidden}.qbar{position:absolute;left:0;bottom:0;height:.7cqh;background:#ffd23f;border-radius:999px}
+.pcard.qmodal{max-width:680px;width:92vw;padding:10px 14px 10px;border-radius:22px}
+.pcard.qmodal h2{font-size:22px;margin:0 0 5px}
+.pcard.qmodal #pnX{margin-top:7px;min-width:170px;min-height:36px;font-size:17px;padding:3px 24px}
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding:4px 10px;border-radius:12px;background:rgba(15,8,48,.55);border:2px solid rgba(110,200,255,.45);font:13px 'Lilita One',sans-serif;letter-spacing:.02em}
+.qstat{color:#7ff08a}
+.qcd{color:#ffd23f}
+.qlist{display:flex;flex-direction:column;gap:5px}
+.qcard{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:14px;background:linear-gradient(#4822b5,#2d127a);border:2.5px solid rgba(120,195,255,.55);box-shadow:0 3px 0 #18094a;text-align:left;transition:transform .12s}
+.qcard.ready{background:linear-gradient(#5c2ce0,#381799);border-color:#ffd23f;box-shadow:0 3px 0 #8a5600,0 0 12px rgba(255,210,63,.4)}
+.qcard.claimed{opacity:.68;background:linear-gradient(#351c7a,#231157);border-color:rgba(95,216,107,.55)}
+.qico{flex:none;width:34px;height:34px;border-radius:10px;background:linear-gradient(#6fc8ff,#2a74e6);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 0 #153c8a}
+.qcard.ready .qico{background:linear-gradient(#ffe36a,#ff9d1a);box-shadow:0 2px 0 #995500}
+.qinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.qtitle{font:15px/1.1 'Lilita One',sans-serif;color:#fff;text-shadow:0 1.5px 0 rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qmeta{display:flex;align-items:center;gap:7px}
+.qprog{position:relative;flex:1;height:10px;border-radius:999px;background:rgba(12,6,38,.65);border:1.5px solid rgba(255,255,255,.35);overflow:hidden}
+.qfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(#ffe66a,#ffaa00)}
+.qcard.ready .qfill,.qcard.claimed .qfill{background:linear-gradient(#78f085,#22b04a)}
+.qnum{flex:none;font:12px 'Lilita One',sans-serif;color:#d6e4ff;min-width:38px;text-align:right}
+.qrw{flex:none;display:flex;align-items:center;gap:4px}
+.qrwp{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:999px;background:rgba(18,8,52,.65);border:1.5px solid rgba(255,210,63,.7);font:12.5px 'Lilita One',sans-serif;color:#ffd23f;white-space:nowrap}
+.qrwp .rwcur{width:15px;height:15px}
+.qrwp.gem{border-color:rgba(82,235,120,.85);color:#7bff9b}
+.qrwp.xp{border-color:rgba(110,210,255,.75);color:#8be2ff}
+.qact{flex:none;min-width:96px;display:flex;justify-content:flex-end}
+.pbtn.qclaim{font-size:13.5px;padding:5px 12px;border-width:2.5px;border-radius:10px!important;background:linear-gradient(#78f085,#1fb347)!important;color:#fff!important;text-shadow:0 1.5px 0 #0d5922!important;box-shadow:0 3px 0 #0f6b29!important;letter-spacing:.03em}
+.qdone{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:999px;background:rgba(34,176,74,.28);border:2px solid #5fe07a;font:13px 'Lilita One',sans-serif;color:#7bff9b}
+.qwait{display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.28);font:12px 'Lilita One',sans-serif;color:#b8c7ff}
 /* Passe de la semaine */
 .pwwrap{background:linear-gradient(#4b23a8,#2d1470);border:.6cqh solid #fff;border-radius:3cqh;padding:1.4cqh 1.6cqh;display:flex;flex-direction:column;gap:1.3cqh;box-sizing:border-box;color:#fff;font-family:'Lilita One',sans-serif;box-shadow:0 1cqh 0 rgba(30,10,80,.5)}
 .pwh{display:flex;align-items:center;gap:2cqh;flex-wrap:wrap}.pwh b{font-size:5cqh;color:#ffd23f;font-weight:normal}.pwh .pwlv{font-size:3.4cqh}

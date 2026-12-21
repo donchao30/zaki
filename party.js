@@ -1016,6 +1016,7 @@
     };
     onChatMsg(msg);
     pub('chat', msg, 1);
+    if (window.__zaki && window.__zaki.qAdd) window.__zaki.qAdd('social');
   }
 
   function leaveParty(silent = false) {
