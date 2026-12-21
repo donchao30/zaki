@@ -74,7 +74,22 @@
     audios: new Map(),
     messages: [],
     seenMsgIds: new Set(),
-    quickPopOpen: false
+    quickPopOpen: false,
+    e2ee: {
+      supported: typeof crypto !== 'undefined' && !!crypto.subtle,
+      ready: false,
+      keyPair: null,
+      pubJwk: null,
+      roomKey: null,
+      roomKeyRaw: null,
+      safetyCode: '',
+      peerPubs: new Map(),
+      keySentTo: new Set(),
+      pendingOut: [],
+      pendingIn: [],
+      lastWirePayload: null,
+      popoverOpen: false
+    }
   };
 
   /* ---------------- Friends & Presence State ---------------- */
@@ -399,7 +414,7 @@
       }
     }
     if (title) title.textContent = inv.fromName + ' t’invite dans sa Party';
-    if (sub) sub.textContent = 'Code ' + inv.partyCode + ' · Vocal & Chat en direct';
+    if (sub) sub.textContent = '🔒 Code ' + inv.partyCode + ' · Vocal & Chat chiffrés';
     b.classList.remove('hide');
     FR.inviteTimer = setTimeout(dismissInviteBanner, INVITE_TTL_MS);
   }
@@ -486,6 +501,7 @@
       fromAvatar: prof.avatar,
       fromColor: hashColor(FR.myCode + prof.name),
       partyCode: P.code,
+      e2ee: P.e2ee.supported ? 1 : 0,
       ts: Date.now()
     };
 
@@ -659,6 +675,279 @@
     P.speaking = false;
   }
 
+  /* ---------------- WebCrypto E2EE (ECDH P-256 + HKDF-SHA256 + AES-256-GCM) ---------------- */
+  const HAS_CRYPTO = typeof crypto !== 'undefined' && !!crypto.subtle;
+  const TE = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+  const TD = typeof TextDecoder !== 'undefined' ? new TextDecoder() : null;
+
+  function b64Enc(u8) {
+    let bin = '';
+    for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+    return btoa(bin);
+  }
+
+  function b64Dec(str) {
+    const bin = atob(String(str || ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function resetE2EE() {
+    P.e2ee.supported = HAS_CRYPTO;
+    P.e2ee.ready = false;
+    P.e2ee.keyPair = null;
+    P.e2ee.pubJwk = null;
+    P.e2ee.roomKey = null;
+    P.e2ee.roomKeyRaw = null;
+    P.e2ee.safetyCode = '';
+    P.e2ee.peerPubs.clear();
+    P.e2ee.keySentTo.clear();
+    P.e2ee.pendingOut = [];
+    P.e2ee.pendingIn = [];
+    P.e2ee.lastWirePayload = null;
+    P.e2ee.popoverOpen = false;
+  }
+
+  async function computeSafetyCode(rawBytes) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', rawBytes));
+    const groups = [];
+    for (let i = 0; i < 4; i++) {
+      const val = ((hash[i * 2] << 8) | hash[i * 2 + 1]) % 10000;
+      groups.push(String(val).padStart(4, '0'));
+    }
+    return groups.join(' ');
+  }
+
+  async function derivePairwiseWrapKey(privKey, peerPubJwk, roomCode) {
+    const peerPub = await crypto.subtle.importKey(
+      'jwk',
+      peerPubJwk,
+      { name: 'ECDH', namedCurve: 'P-256' },
+      false,
+      []
+    );
+    const sharedBits = await crypto.subtle.deriveBits(
+      { name: 'ECDH', public: peerPub },
+      privKey,
+      256
+    );
+    const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      {
+        name: 'HKDF',
+        hash: 'SHA-256',
+        salt: TE.encode('zaki-party-e2ee-v1:' + roomCode),
+        info: TE.encode('room-key-wrap')
+      },
+      hkdfKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  function shouldDistributeKey() {
+    if (!P.e2ee.ready) return false;
+    if (P.isHost) return true;
+    for (const m of P.members.values()) {
+      if (m.host) return false;
+    }
+    return true;
+  }
+
+  async function sendWrappedRoomKey(peerId, peerPubJwk) {
+    if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKeyRaw || !P.e2ee.keyPair || !peerPubJwk || !P.code) return;
+    const code = P.code;
+    try {
+      const wrapKey = await derivePairwiseWrapKey(P.e2ee.keyPair.privateKey, peerPubJwk, code);
+      if (P.code !== code) return;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrapKey, P.e2ee.roomKeyRaw);
+      if (P.code !== code) return;
+      P.e2ee.keySentTo.add(peerId);
+      pub('sig', {
+        t: 'key',
+        from: P.id,
+        to: peerId,
+        pub: P.e2ee.pubJwk,
+        iv: b64Enc(iv),
+        wk: b64Enc(new Uint8Array(ct))
+      }, 1);
+    } catch (e) {}
+  }
+
+  async function receiveWrappedRoomKey(msg) {
+    if (!HAS_CRYPTO || !msg || !msg.pub || !msg.iv || !msg.wk || !P.code) return;
+    const code = P.code;
+    // Wait briefly if our own ECDH keypair is still initializing
+    if (!P.e2ee.keyPair) {
+      for (let i = 0; i < 20 && !P.e2ee.keyPair && P.code === code; i++) {
+        await new Promise(r => setTimeout(r, 30));
+      }
+    }
+    if (!P.e2ee.keyPair || P.code !== code) return;
+    if (P.e2ee.ready) return;
+    try {
+      const wrapKey = await derivePairwiseWrapKey(P.e2ee.keyPair.privateKey, msg.pub, code);
+      if (P.code !== code) return;
+      const rawBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64Dec(msg.iv) },
+        wrapKey,
+        b64Dec(msg.wk)
+      );
+      if (P.code !== code) return;
+      const raw = new Uint8Array(rawBuf);
+      const roomKey = await crypto.subtle.importKey(
+        'raw',
+        raw,
+        { name: 'AES-GCM', length: 256 },
+        true,
+        ['encrypt', 'decrypt']
+      );
+      const safetyCode = await computeSafetyCode(raw);
+      if (P.code !== code) return;
+      P.e2ee.roomKey = roomKey;
+      P.e2ee.roomKeyRaw = raw;
+      P.e2ee.safetyCode = safetyCode;
+      P.e2ee.ready = true;
+      renderHeader();
+      broadcastState('hb');
+      await flushE2EEQueues();
+    } catch (e) {}
+  }
+
+  async function initE2EE(code, isHost) {
+    if (!HAS_CRYPTO) {
+      P.e2ee.supported = false;
+      P.e2ee.ready = false;
+      renderHeader();
+      return;
+    }
+    try {
+      const kp = await crypto.subtle.generateKey(
+        { name: 'ECDH', namedCurve: 'P-256' },
+        true,
+        ['deriveBits']
+      );
+      if (P.code !== code) return;
+      const fullJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
+      if (P.code !== code) return;
+      P.e2ee.keyPair = kp;
+      P.e2ee.pubJwk = { kty: fullJwk.kty, crv: fullJwk.crv, x: fullJwk.x, y: fullJwk.y };
+
+      if (isHost) {
+        const roomKey = await crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+        if (P.code !== code) return;
+        const raw = new Uint8Array(await crypto.subtle.exportKey('raw', roomKey));
+        const safetyCode = await computeSafetyCode(raw);
+        if (P.code !== code) return;
+        P.e2ee.roomKey = roomKey;
+        P.e2ee.roomKeyRaw = raw;
+        P.e2ee.safetyCode = safetyCode;
+        P.e2ee.ready = true;
+      }
+
+      renderHeader();
+      if (P.connected && P.code === code) {
+        broadcastState('join');
+      }
+      if (P.e2ee.ready) {
+        for (const [peerId, peerPub] of P.e2ee.peerPubs.entries()) {
+          if (!P.e2ee.keySentTo.has(peerId)) {
+            sendWrappedRoomKey(peerId, peerPub);
+          }
+        }
+        await flushE2EEQueues();
+      }
+    } catch (e) {
+      P.e2ee.supported = false;
+      P.e2ee.ready = false;
+      renderHeader();
+    }
+  }
+
+  async function encryptAndPublishChat(msg) {
+    if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKey || !P.code) return;
+    const code = P.code;
+    try {
+      const inner = {
+        mid: msg.mid,
+        name: msg.name,
+        color: msg.color,
+        text: msg.text,
+        quick: !!msg.quick
+      };
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ctBuf = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        P.e2ee.roomKey,
+        TE.encode(JSON.stringify(inner))
+      );
+      if (P.code !== code) return;
+      const wire = {
+        e2ee: 1,
+        iv: b64Enc(iv),
+        ct: b64Enc(new Uint8Array(ctBuf)),
+        from: P.id,
+        ts: msg.ts
+      };
+      P.e2ee.lastWirePayload = wire;
+      pub('chat', wire, 1);
+    } catch (e) {}
+  }
+
+  async function decryptAndAppendChat(wire) {
+    if (!HAS_CRYPTO || !P.e2ee.ready || !P.e2ee.roomKey || !wire || !wire.iv || !wire.ct) return;
+    const code = P.code;
+    try {
+      const ptBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: b64Dec(wire.iv) },
+        P.e2ee.roomKey,
+        b64Dec(wire.ct)
+      );
+      if (P.code !== code) return;
+      const inner = JSON.parse(TD.decode(ptBuf));
+      if (!inner || !inner.mid || !inner.text) return;
+      appendChatMsg({
+        mid: inner.mid,
+        from: wire.from,
+        name: inner.name,
+        color: inner.color,
+        text: inner.text,
+        ts: wire.ts || Date.now(),
+        quick: !!inner.quick
+      });
+    } catch (e) {}
+  }
+
+  async function flushE2EEQueues() {
+    if (!P.e2ee.ready) return;
+    const out = P.e2ee.pendingOut.splice(0, P.e2ee.pendingOut.length);
+    for (const m of out) {
+      await encryptAndPublishChat(m);
+    }
+    const inc = P.e2ee.pendingIn.splice(0, P.e2ee.pendingIn.length);
+    for (const w of inc) {
+      await decryptAndAppendChat(w);
+    }
+  }
+
+  function toggleE2eePopover(force) {
+    if (!P.code) {
+      P.e2ee.popoverOpen = false;
+    } else if (typeof force === 'boolean') {
+      P.e2ee.popoverOpen = force;
+    } else {
+      P.e2ee.popoverOpen = !P.e2ee.popoverOpen;
+    }
+    renderHeader();
+  }
+
   /* ---------------- WebRTC Peer Mesh ---------------- */
   function closePeer(peerId) {
     const pc = P.pcs.get(peerId);
@@ -757,6 +1046,8 @@
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
       } catch (e) {}
+    } else if (msg.t === 'key') {
+      await receiveWrappedRoomKey(msg);
     } else if (msg.t === 'ice' && msg.c) {
       const pc = P.pcs.get(msg.from);
       if (!pc) return;
@@ -780,7 +1071,9 @@
       muted: me.muted,
       speaking: me.speaking,
       host: me.host,
-      joinedAt: me.joinedAt
+      joinedAt: me.joinedAt,
+      pub: P.e2ee.pubJwk || null,
+      hasKey: !!P.e2ee.ready
     }, kind === 'join' ? 1 : 0);
   }
 
@@ -805,9 +1098,12 @@
     P.activeTab = 'voice';
     P.messages = [];
     P.seenMsgIds.clear();
+    resetE2EE();
     P.members.clear();
+    resetE2EE();
     syncSelfMember();
-    addSystemMessage(isHost ? 'Party créée · Code ' + code : 'Connexion à la Party ' + code + '…');
+    addSystemMessage(isHost ? '🔒 Party chiffrée créée · Code ' + code : '🔒 Connexion chiffrée à la Party ' + code + '…');
+    initE2EE(code, !!isHost);
     renderAll();
     publishPresence(false);
 
@@ -924,6 +1220,8 @@
       const prev = P.members.get(o.id);
       if (prev) {
         P.members.delete(o.id);
+        P.e2ee.peerPubs.delete(o.id);
+        P.e2ee.keySentTo.delete(o.id);
         closePeer(o.id);
         addSystemMessage(prev.name + ' a quitté la Party');
         renderAll();
@@ -957,6 +1255,12 @@
         localMuted: prev ? !!prev.localMuted : false
       };
       P.members.set(o.id, rec);
+      if (o.pub && o.pub.kty === 'EC' && o.pub.x && o.pub.y) {
+        P.e2ee.peerPubs.set(o.id, o.pub);
+        if (shouldDistributeKey() && (o.hasKey === false || !P.e2ee.keySentTo.has(o.id))) {
+          sendWrappedRoomKey(o.id, o.pub);
+        }
+      }
       if (!existed) {
         addSystemMessage(rec.name + ' a rejoint la Party');
         if (o.t === 'join') broadcastState('hb');
@@ -971,7 +1275,7 @@
     }
   }
 
-  function onChatMsg(o) {
+  function appendChatMsg(o) {
     if (!o || !o.text || !o.mid) return;
     if (P.seenMsgIds.has(o.mid)) return;
     P.seenMsgIds.add(o.mid);
@@ -995,6 +1299,24 @@
     renderMessages(true);
   }
 
+  function onChatMsg(o) {
+    if (!o) return;
+    if (o.e2ee === 1 && o.iv && o.ct) {
+      P.e2ee.lastWirePayload = o;
+      if (o.from === P.id) return;
+      if (!P.e2ee.ready || !P.e2ee.roomKey) {
+        if (P.e2ee.pendingIn.length < 40) P.e2ee.pendingIn.push(o);
+        return;
+      }
+      decryptAndAppendChat(o);
+      return;
+    }
+    // Fallback plaintext only when WebCrypto is unavailable (non-HTTPS LAN)
+    if (!HAS_CRYPTO && o.text && o.mid) {
+      appendChatMsg(o);
+    }
+  }
+
   function addSystemMessage(text) {
     P.messages.push({ sys: true, text, ts: Date.now() });
     if (P.messages.length > 80) P.messages.shift();
@@ -1014,8 +1336,16 @@
       ts: Date.now(),
       quick: !!quick
     };
-    onChatMsg(msg);
-    pub('chat', msg, 1);
+    appendChatMsg(msg);
+    if (HAS_CRYPTO) {
+      if (P.e2ee.ready && P.e2ee.roomKey) {
+        encryptAndPublishChat(msg);
+      } else {
+        P.e2ee.pendingOut.push(msg);
+      }
+    } else {
+      pub('chat', msg, 1);
+    }
     if (window.__zaki && window.__zaki.qAdd) window.__zaki.qAdd('social');
   }
 
@@ -1062,6 +1392,7 @@
 
   function closeParty() {
     P.open = false;
+    P.e2ee.popoverOpen = false;
     const ov = $('partyOverlay');
     if (ov) ov.classList.add('hide');
     renderHud();
@@ -1147,6 +1478,49 @@
     if (statusEl) {
       statusEl.className = 'p-dot ' + (P.connected ? 'on' : P.connecting ? 'wait' : 'off');
       statusEl.textContent = P.connected ? 'En ligne' : P.connecting ? 'Connexion…' : 'Prêt';
+    }
+
+    const e2eeBtn = $('partyE2eeBtn');
+    const e2eePop = $('partyE2eePop');
+    const e2eeCode = $('partyE2eeCode');
+    const e2eeProto = $('partyE2eeMsgProto');
+    const e2eeHint = $('partyE2eeHint');
+    const chatSub = $('partyChatSub');
+
+    if (e2eeBtn) {
+      e2eeBtn.classList.toggle('hide', !P.code);
+      if (P.code) {
+        if (!P.e2ee.supported) {
+          e2eeBtn.className = 'p-e2ee-pill warn';
+          e2eeBtn.textContent = '🔓 HTTPS requis';
+        } else if (P.e2ee.ready) {
+          e2eeBtn.className = 'p-e2ee-pill';
+          e2eeBtn.textContent = '🔒 Chiffré';
+        } else {
+          e2eeBtn.className = 'p-e2ee-pill wait';
+          e2eeBtn.textContent = '🔒 Clé…';
+        }
+        e2eeBtn.setAttribute('aria-expanded', P.e2ee.popoverOpen ? 'true' : 'false');
+      }
+    }
+    if (e2eePop) {
+      e2eePop.classList.toggle('hide', !P.code || !P.e2ee.popoverOpen);
+    }
+    if (e2eeCode) {
+      e2eeCode.textContent = P.e2ee.ready && P.e2ee.safetyCode
+        ? P.e2ee.safetyCode
+        : (P.e2ee.supported ? 'Échange de clé…' : 'Indisponible hors HTTPS');
+    }
+    if (e2eeProto) {
+      e2eeProto.textContent = P.e2ee.supported ? 'AES-256-GCM + ECDH P-256' : 'Non chiffré (HTTP local)';
+    }
+    if (e2eeHint) {
+      e2eeHint.textContent = P.e2ee.supported
+        ? 'Identique chez tous les membres de cette Party'
+        : 'Ouvre Zaki en HTTPS pour activer AES-256-GCM';
+    }
+    if (chatSub) {
+      chatSub.textContent = P.e2ee.supported ? '🔒 Chiffré de bout en bout' : 'Messages locaux';
     }
   }
 
@@ -1638,6 +2012,27 @@
       renderHud();
     });
 
+    // E2EE badge & popover
+    bind('partyE2eeBtn', ev => {
+      ev.stopPropagation();
+      toggleE2eePopover();
+    });
+    bind('partyE2eeClose', ev => {
+      ev.stopPropagation();
+      toggleE2eePopover(false);
+    });
+    const card = $('partyCard');
+    if (card) {
+      card.addEventListener('click', ev => {
+        if (!P.e2ee.popoverOpen) return;
+        const pop = $('partyE2eePop');
+        const btn = $('partyE2eeBtn');
+        if (pop && !pop.contains(ev.target) && (!btn || !btn.contains(ev.target))) {
+          toggleE2eePopover(false);
+        }
+      });
+    }
+
     // Backdrop click minimizes
     const ov = $('partyOverlay');
     if (ov) {
@@ -1696,6 +2091,20 @@
         renderHud();
       }
     },
+    toggleE2eePopover,
+    get isE2EE() { return !!(P.e2ee.supported && P.e2ee.ready); },
+    get safetyCode() { return P.e2ee.safetyCode; },
+    get lastWirePayload() { return P.e2ee.lastWirePayload; },
+    get e2ee() {
+      return {
+        supported: P.e2ee.supported,
+        ready: P.e2ee.ready,
+        isE2EE: !!(P.e2ee.supported && P.e2ee.ready),
+        safetyCode: P.e2ee.safetyCode,
+        popoverOpen: P.e2ee.popoverOpen,
+        lastWirePayload: P.e2ee.lastWirePayload
+      };
+    },
     get friendCode() { return FR.myCode; },
     get friends() { return FR.friends.map(getFriendLive); },
     get onlineCount() { return getOnlineFriendsCount(); },
@@ -1716,7 +2125,15 @@
         friends: FR.friends.map(getFriendLive),
         currentInvite: FR.currentInvite,
         members: Array.from(P.members.values()),
-        messages: P.messages
+        messages: P.messages,
+        e2ee: {
+          supported: P.e2ee.supported,
+          ready: P.e2ee.ready,
+          isE2EE: !!(P.e2ee.supported && P.e2ee.ready),
+          safetyCode: P.e2ee.safetyCode,
+          popoverOpen: P.e2ee.popoverOpen,
+          lastWirePayload: P.e2ee.lastWirePayload
+        }
       };
     }
   };

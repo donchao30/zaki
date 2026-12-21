@@ -698,7 +698,26 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 
 #partyOverlay{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(12,8,38,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #partyOverlay.hide{display:none}
-#partyCard{width:min(850px,96vw);height:min(384px,92dvh);display:flex;flex-direction:column;background:linear-gradient(155deg,#1d2b8a 0%,#14154f 52%,#2a1468 100%);border:4px solid #fff;border-radius:24px;box-shadow:0 8px 0 #0a0930,0 18px 40px rgba(0,0,0,.55);color:#fff;overflow:hidden}
+#partyCard{position:relative;width:min(850px,96vw);height:min(384px,92dvh);display:flex;flex-direction:column;background:linear-gradient(155deg,#1d2b8a 0%,#14154f 52%,#2a1468 100%);border:4px solid #fff;border-radius:24px;box-shadow:0 8px 0 #0a0930,0 18px 40px rgba(0,0,0,.55);color:#fff;overflow:hidden}
+.p-e2ee-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;border:2px solid #fff;background:linear-gradient(180deg,#2ff58a 0%,#00b359 100%);box-shadow:0 2.5px 0 #006633,0 0 12px rgba(47,245,138,.45);color:#fff;font:italic 12px/1 'Lilita One',sans-serif;letter-spacing:.03em;cursor:pointer;white-space:nowrap;text-shadow:0 1.5px 0 rgba(0,0,0,.35)}
+.p-e2ee-pill:active{transform:translateY(1.5px);box-shadow:0 1px 0 #006633}
+.p-e2ee-pill.wait{background:linear-gradient(180deg,#ffca3a 0%,#ff8c00 100%);box-shadow:0 2.5px 0 #994d00;color:#2a1250;text-shadow:none}
+.p-e2ee-pill.warn{background:linear-gradient(180deg,#ff6b6b 0%,#d90429 100%);box-shadow:0 2.5px 0 #7a0018}
+.p-e2ee-pill.hide{display:none}
+#partyE2eePop{position:absolute;top:54px;left:14px;z-index:25;width:min(332px,calc(100% - 28px));padding:11px 13px;border-radius:18px;background:linear-gradient(155deg,#132a8c 0%,#1a1668 55%,#2e1278 100%);border:3px solid #2ff58a;box-shadow:0 6px 0 #090830,0 14px 32px rgba(0,0,0,.6),0 0 20px rgba(47,245,138,.32);color:#fff;display:flex;flex-direction:column;gap:8px}
+#partyE2eePop.hide{display:none}
+.pe2-head{display:flex;align-items:center;gap:7px}
+.pe2-ico{width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#2ff58a,#00a651);border:2px solid #fff;display:grid;place-items:center;font-size:13px;flex:0 0 auto;box-shadow:0 2px 0 #006633}
+.pe2-head b{flex:1 1 auto;font:italic 16px/1.1 'Lilita One',sans-serif;color:#5cffad;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.pe2-x{width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:linear-gradient(#ff5c77,#d90429);color:#fff;font:900 12px/1 Nunito,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 2px 0 #7a0018}
+.pe2-rows{display:flex;flex-direction:column;gap:4px;background:rgba(8,10,44,.65);border:2px solid rgba(126,242,255,.35);border-radius:12px;padding:7px 9px}
+.pe2-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 11.5px/1.25 Nunito,sans-serif}
+.pe2-row span{color:#9fd8ff}
+.pe2-row b{color:#fff;font-weight:900;text-align:right}
+.pe2-codebox{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(6,12,48,.82);border:2px solid rgba(47,245,138,.65);border-radius:12px;padding:7px 10px;text-align:center}
+.pe2-codelbl{font:900 10px/1 Nunito,sans-serif;letter-spacing:.1em;color:#5cffad}
+.pe2-codeval{font:italic 18px/1.15 'Lilita One',sans-serif;color:#ffd23f;letter-spacing:.12em;text-shadow:0 2px 0 #1f0e54}
+.pe2-hint{font:700 10.5px/1.2 Nunito,sans-serif;color:#c7d8ff}
 
 .p-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:linear-gradient(90deg,#0070f3 0%,#4f2be8 55%,#7b2ff7 100%);border-bottom:3px solid rgba(255,255,255,.35);flex:0 0 auto}
 .p-head-l{display:flex;align-items:center;gap:8px;min-width:0}
@@ -1008,6 +1027,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
         <div class="p-logo">🎙️</div>
         <div class="p-title">PARTY</div>
         <span class="p-dot off" id="partyNetDot">Prêt</span>
+        <button type="button" class="p-e2ee-pill hide" id="partyE2eeBtn" aria-expanded="false" aria-controls="partyE2eePop" title="Chiffrement de bout en bout">🔒 Chiffré</button>
       </div>
       <div class="p-codewrap hide" id="partyCodeWrap">
         <span class="p-codelbl">CODE</span>
@@ -1018,6 +1038,24 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
       <div class="p-head-r">
         <button type="button" class="p-mini-btn min hide" id="partyMinBtn">RÉDUIRE</button>
         <button type="button" class="p-mini-btn close" id="partyCloseBtn" aria-label="Fermer">✕</button>
+      </div>
+    </div>
+
+    <div id="partyE2eePop" class="hide" role="dialog" aria-label="Chiffrement de bout en bout">
+      <div class="pe2-head">
+        <span class="pe2-ico">🔒</span>
+        <b id="partyE2eeTitle">Chiffré de bout en bout</b>
+        <button type="button" class="pe2-x" id="partyE2eeClose" aria-label="Fermer">✕</button>
+      </div>
+      <div class="pe2-rows">
+        <div class="pe2-row"><span>Voix</span><b>WebRTC DTLS-SRTP</b></div>
+        <div class="pe2-row"><span>Messages</span><b id="partyE2eeMsgProto">AES-256-GCM + ECDH P-256</b></div>
+        <div class="pe2-row"><span>Stockage serveur</span><b>Aucun (éphémère)</b></div>
+      </div>
+      <div class="pe2-codebox">
+        <span class="pe2-codelbl">CODE DE SÉCURITÉ</span>
+        <span class="pe2-codeval" id="partyE2eeCode">---- ---- ---- ----</span>
+        <small class="pe2-hint" id="partyE2eeHint">Identique chez tous les membres de cette Party</small>
       </div>
     </div>
 
@@ -1085,11 +1123,11 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
         </div>
       </div>
       <div class="p-chat">
-        <div class="p-sec-h"><b>CHAT ÉCRIT</b><small>Messages instantanés</small></div>
+        <div class="p-sec-h"><b>CHAT ÉCRIT</b><small id="partyChatSub">🔒 Chiffré de bout en bout</small></div>
         <div id="partyMsgList"></div>
         <div id="partyQuickChips"></div>
         <form id="partyChatForm" autocomplete="off">
-          <input type="text" id="partyChatInput" maxlength="160" placeholder="Écris un message…" aria-label="Message">
+          <input type="text" id="partyChatInput" maxlength="160" placeholder="🔒 Message chiffré…" aria-label="Message">
           <button type="submit" id="partySendBtn">ENVOYER</button>
         </form>
       </div>
@@ -1102,7 +1140,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
   <div class="pinv-av" id="partyInvAv">Z</div>
   <div class="pinv-txt">
     <b id="partyInvTitle">Un ami t’invite dans sa Party</b>
-    <small id="partyInvSub">Vocal &amp; Chat en direct</small>
+    <small id="partyInvSub">🔒 Vocal &amp; Chat chiffrés</small>
   </div>
   <div class="pinv-acts">
     <button type="button" class="pinv-btn join" id="partyInvJoin">Rejoindre</button>
