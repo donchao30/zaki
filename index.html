@@ -652,7 +652,149 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 #coins,#lbGems{font-size:5.4cqh!important;padding-left:6.4cqh!important}#coins::before,#lbGems::before{width:5.4cqh!important;height:5.4cqh!important;left:1cqh!important}#lbPlus,#lbGemPlus{font-size:5.4cqh!important}
 #lbLvl{font-size:3.4cqh!important;white-space:nowrap}#lbXp span{font-size:2.1cqh;white-space:nowrap}
 #charsOkTxt{white-space:nowrap;font-size:4cqh!important}
-.tgem{height:1em;width:auto;vertical-align:-.12em;margin-left:.12em;filter:drop-shadow(0 .08em 0 rgba(0,0,0,.35))}</style>
+.tgem{height:1em;width:auto;vertical-align:-.12em;margin-left:.12em;filter:drop-shadow(0 .08em 0 rgba(0,0,0,.35))}
+/* ---------- PARTY (Salon vocal + écrit façon PlayStation × Zaki) ---------- */
+.pillbtn.partybtn{background:linear-gradient(#2bd4ff,#0070f3)!important;color:#fff;box-shadow:0 .7cqh 0 #003e99,0 1.1cqh 1.4cqh rgba(0,0,0,.28)!important;position:absolute;overflow:visible}
+.pillbtn.partybtn.live{background:linear-gradient(#26e383,#00a651)!important;box-shadow:0 .7cqh 0 #006633,0 1.1cqh 1.4cqh rgba(0,0,0,.28)!important}
+.pillbtn.partybtn .pb-dot{display:inline-block;width:1.4cqh;height:1.4cqh;border-radius:50%;background:#d8ff4d;margin-right:.7cqh;vertical-align:middle;box-shadow:0 0 8px #d8ff4d;animation:partyPulse 1.2s infinite}
+.pillbtn.partybtn .pb-badge{position:absolute;top:-1.1cqh;right:-.6cqh;min-width:3.2cqh;height:3.2cqh;padding:0 .7cqh;border-radius:999px;background:linear-gradient(#ff4d6d,#d90429);border:.35cqh solid #fff;color:#fff;font:2cqh/2.5cqh 'Lilita One',sans-serif;font-style:normal;text-align:center;box-shadow:0 .35cqh 0 #7a0018}
+@keyframes partyPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.7}}
+
+#partyOverlay{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(12,8,38,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#partyOverlay.hide{display:none}
+#partyCard{width:min(850px,96vw);height:min(384px,92dvh);display:flex;flex-direction:column;background:linear-gradient(155deg,#1d2b8a 0%,#14154f 52%,#2a1468 100%);border:4px solid #fff;border-radius:24px;box-shadow:0 8px 0 #0a0930,0 18px 40px rgba(0,0,0,.55);color:#fff;overflow:hidden}
+
+.p-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:linear-gradient(90deg,#0070f3 0%,#4f2be8 55%,#7b2ff7 100%);border-bottom:3px solid rgba(255,255,255,.35);flex:0 0 auto}
+.p-head-l{display:flex;align-items:center;gap:8px;min-width:0}
+.p-logo{width:34px;height:34px;border-radius:12px;background:linear-gradient(#2bd4ff,#0055cc);border:2.5px solid #fff;display:grid;place-items:center;font-size:18px;box-shadow:0 3px 0 #003380;flex:0 0 auto}
+.p-title{font:italic 20px/1 'Lilita One',sans-serif;letter-spacing:.04em;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap}
+.p-dot{font:900 11px/1 Nunito,sans-serif;padding:4px 9px;border-radius:999px;border:2px solid rgba(255,255,255,.75);white-space:nowrap}
+.p-dot.on{background:#00c853;color:#fff}
+.p-dot.wait{background:#ff9f1c;color:#1b1b2f}
+.p-dot.off{background:#5c5f9e;color:#fff}
+
+.p-codewrap{display:flex;align-items:center;gap:6px;background:rgba(10,12,48,.55);padding:3px 6px 3px 10px;border-radius:999px;border:2px solid rgba(255,255,255,.55)}
+.p-codewrap.hide{display:none}
+.p-codelbl{font:900 11px Nunito,sans-serif;color:#8be9ff;letter-spacing:.06em}
+.p-codeval{font:italic 18px/1 'Lilita One',sans-serif;color:#ffd23f;letter-spacing:.12em;text-shadow:0 2px 0 #2a1460}
+.p-cnt{font:900 11px Nunito,sans-serif;color:#d6e4ff;background:rgba(255,255,255,.15);padding:2px 7px;border-radius:999px}
+.p-mini-btn{border:2.5px solid #fff;border-radius:999px;padding:4px 11px;font:italic 13px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.p-mini-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.p-mini-btn.copy{background:linear-gradient(#ffe36a,#ff9f1c);color:#3a176e;box-shadow:0 3px 0 #a85b00}
+.p-mini-btn.min{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 3px 0 #003e99}
+.p-mini-btn.close{background:linear-gradient(#ff5c77,#d90429);width:32px;height:32px;padding:0;display:grid;place-items:center;font-size:15px;box-shadow:0 3px 0 #7a0018}
+.p-head-r{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+
+/* Lobby state */
+#partyLobbyView{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px;align-items:stretch}
+#partyLobbyView.hide{display:none}
+.pl-box{background:linear-gradient(160deg,rgba(46,72,188,.85),rgba(30,24,102,.92));border:3px solid rgba(255,255,255,.65);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 6px 0 rgba(8,8,40,.55)}
+.pl-box h3{font:italic 22px/1.1 'Lilita One',sans-serif;color:#ffd23f;text-shadow:0 2.5px 0 #26105c;margin-bottom:6px}
+.pl-box p{font:700 13px/1.35 Nunito,sans-serif;color:#e3ecff;margin:0}
+.pl-ic{font-size:34px;line-height:1;margin-bottom:4px}
+.pl-inprow{display:flex;gap:8px;width:100%;max-width:290px;margin:8px 0}
+#partyCodeInput{flex:1 1 auto;min-width:0;height:44px;border-radius:14px;border:3px solid #fff;background:#0f1654;color:#ffd23f;font:italic 22px/1 'Lilita One',sans-serif;text-align:center;letter-spacing:.18em;text-transform:uppercase;outline:none;box-shadow:inset 0 3px 6px rgba(0,0,0,.45)}
+#partyCodeInput::placeholder{color:rgba(255,255,255,.4);letter-spacing:.1em}
+#partyPasteBtn{width:44px;height:44px;border-radius:14px;border:3px solid #fff;background:linear-gradient(#7b5cff,#4c24d6);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #28107a;flex:0 0 auto}
+.p-bigbtn{width:100%;max-width:290px;height:48px;border:3.5px solid #fff;border-radius:999px;font:italic 19px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;letter-spacing:.03em;text-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s}
+.p-bigbtn:active{transform:translateY(3px)}
+.p-bigbtn.create{background:linear-gradient(#26e383,#00a651);box-shadow:0 5px 0 #006633}
+.p-bigbtn.join{background:linear-gradient(#ffe36a,#ff9f1c);color:#3b1475;text-shadow:none;box-shadow:0 5px 0 #a85b00}
+.p-bigbtn.salon{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 4px 0 #003e99;height:38px;font-size:15px;margin-top:6px}
+.p-bigbtn.hide{display:none}
+
+/* Active 2-column PlayStation Party state */
+#partyActiveView{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:43% 57%;overflow:hidden}
+#partyActiveView.hide{display:none}
+
+/* Left: Voice room */
+.p-voice{display:flex;flex-direction:column;min-height:0;padding:10px 10px 10px 12px;border-right:3px solid rgba(255,255,255,.22);background:rgba(10,12,48,.35)}
+.p-sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:0 2px}
+.p-sec-h b{font:italic 14px/1 'Lilita One',sans-serif;color:#7ef2ff;letter-spacing:.06em}
+.p-sec-h small{font:800 11px Nunito,sans-serif;color:#b9c8ff}
+#partyMicBanner{display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,159,28,.22);border:2px solid #ff9f1c;border-radius:12px;padding:5px 8px;margin-bottom:6px;font:800 11px/1.2 Nunito,sans-serif;color:#ffe4a8}
+#partyMicBanner.hide{display:none}
+#partyMicRetry{border:2px solid #fff;border-radius:999px;background:#ff9f1c;color:#2b105c;font:900 11px Nunito,sans-serif;padding:3px 8px;cursor:pointer;flex:0 0 auto}
+#partyMicRetry.hide{display:none}
+
+#partyMemberList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;padding-right:3px;scrollbar-width:thin;scrollbar-color:#2bd4ff rgba(255,255,255,.1)}
+.pm-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:linear-gradient(135deg,rgba(47,68,176,.75),rgba(32,30,104,.85));border:2.5px solid rgba(255,255,255,.32);transition:border-color .15s,box-shadow .15s}
+.pm-row.speaking{border-color:#26ff8a;background:linear-gradient(135deg,rgba(14,118,88,.85),rgba(22,48,118,.9));box-shadow:0 0 14px rgba(38,255,138,.45)}
+.pm-av{width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font:italic 17px/1 'Lilita One',sans-serif;color:#1b1b2f;overflow:hidden;flex:0 0 auto;position:relative}
+.pm-av img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-av.speaking{border-color:#26ff8a;box-shadow:0 0 0 3px rgba(38,255,138,.45)}
+.pm-info{flex:1 1 auto;min-width:0}
+.pm-name{display:flex;align-items:center;gap:5px;font:900 13px/1.15 Nunito,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-you{font:900 10px Nunito,sans-serif;font-style:normal;background:#0070f3;color:#fff;padding:1px 6px;border-radius:999px;flex:0 0 auto}
+.pm-host{font:900 10px Nunito,sans-serif;font-style:normal;background:#ffd23f;color:#2b105c;padding:1px 6px;border-radius:999px;flex:0 0 auto}
+.pm-st{font:800 11px/1.2 Nunito,sans-serif;color:#9fc5ff;margin-top:1px}
+.pm-st.live{color:#5affaa}
+.pm-st.muted{color:#ffb76b}
+.pm-right{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.pm-eq{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+.pm-eq i{display:block;width:3px;border-radius:2px;background:#26ff8a;animation:eqBar .55s infinite ease-in-out alternate}
+.pm-eq i:nth-child(1){height:7px;animation-delay:0s}
+.pm-eq i:nth-child(2){height:15px;animation-delay:.15s}
+.pm-eq i:nth-child(3){height:10px;animation-delay:.3s}
+@keyframes eqBar{0%{transform:scaleY(.35)}100%{transform:scaleY(1)}}
+.pm-mute{width:30px;height:30px;border-radius:10px;border:2px solid #fff;background:linear-gradient(#2bd4ff,#0070f3);color:#fff;font-size:14px;cursor:pointer;display:grid;place-items:center;box-shadow:0 2.5px 0 #003e99}
+.pm-mute.off{background:linear-gradient(#ff5c77,#d90429);box-shadow:0 2.5px 0 #7a0018}
+
+.p-ctrls{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px;flex:0 0 auto}
+.p-ctrl{height:38px;border-radius:12px;border:2.5px solid #fff;font:italic 12px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;white-space:nowrap}
+.p-ctrl:active{transform:translateY(2px)}
+.p-ctrl.on{background:linear-gradient(#26e383,#00a651);box-shadow:0 3.5px 0 #006633}
+.p-ctrl.blue{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 3.5px 0 #003e99}
+.p-ctrl.off{background:linear-gradient(#ff9f1c,#e85d04);box-shadow:0 3.5px 0 #8f3500}
+.p-ctrl.leave{background:linear-gradient(#ff4d6d,#d90429);box-shadow:0 3.5px 0 #7a0018;padding:0 11px}
+
+/* Right: Live Text Chat */
+.p-chat{display:flex;flex-direction:column;min-height:0;padding:10px 12px 10px 10px;background:rgba(16,18,66,.28)}
+#partyMsgList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;padding:4px 4px 6px 2px;scrollbar-width:thin;scrollbar-color:#7ef2ff rgba(255,255,255,.1)}
+.pc-empty{margin:auto;text-align:center;font:800 13px/1.4 Nunito,sans-serif;color:#a8b8ff;max-width:260px}
+.pc-sys{align-self:center;font:800 11px/1.2 Nunito,sans-serif;color:#c2d4ff;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:999px}
+.pc-msg{display:flex;flex-direction:column;align-items:flex-start;max-width:86%}
+.pc-msg.me{align-self:flex-end;align-items:flex-end}
+.pc-meta{display:flex;align-items:baseline;gap:6px;font:800 11px Nunito,sans-serif;margin:0 4px 2px}
+.pc-meta b{color:#ffd23f}
+.pc-meta span{color:rgba(255,255,255,.55);font-size:10px}
+.pc-bub{padding:6px 11px;border-radius:14px 14px 14px 4px;background:linear-gradient(135deg,#3b2fa8,#261e75);border:2px solid rgba(255,255,255,.35);font:700 13px/1.3 Nunito,sans-serif;color:#fff;word-break:break-word}
+.pc-msg.me .pc-bub{border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,#0095ff,#005ce6);border-color:rgba(255,255,255,.55)}
+.pc-bub.quick{font-weight:900}
+
+#partyQuickChips{display:flex;gap:5px;overflow-x:auto;padding:4px 0 6px;flex:0 0 auto;scrollbar-width:none}
+#partyQuickChips::-webkit-scrollbar{display:none}
+.pq-chip{flex:0 0 auto;border:2px solid #fff;border-radius:999px;background:linear-gradient(#8a4dff,#5a2fc9);color:#fff;font:800 11.5px/1 Nunito,sans-serif;padding:5px 10px;cursor:pointer;box-shadow:0 2.5px 0 #2d1270;white-space:nowrap}
+.pq-chip:active{transform:translateY(2px);box-shadow:0 1px 0 #2d1270}
+
+#partyChatForm{display:flex;gap:6px;flex:0 0 auto}
+#partyChatInput{flex:1 1 auto;min-width:0;height:38px;border-radius:999px;border:2.5px solid #fff;background:#0d1348;color:#fff;padding:0 14px;font:700 13px Nunito,sans-serif;outline:none;user-select:text;-webkit-user-select:text}
+#partyChatInput::placeholder{color:rgba(255,255,255,.45)}
+#partySendBtn{height:38px;padding:0 16px;border-radius:999px;border:2.5px solid #fff;background:linear-gradient(#ffe36a,#ff9f1c);color:#3a1470;font:italic 15px/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 3.5px 0 #a85b00;flex:0 0 auto}
+#partySendBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #a85b00}
+
+/* Compact Floating Party HUD (In-Race & Minimized) */
+#partyHud{position:fixed;z-index:15;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:4px 6px 4px 10px;border-radius:999px;background:linear-gradient(135deg,rgba(18,32,126,.94),rgba(46,20,118,.94));border:3px solid #fff;box-shadow:0 4px 0 #100b42,0 6px 16px rgba(0,0,0,.35);color:#fff;pointer-events:auto}
+#partyHud.inrace{top:max(58px,calc(env(safe-area-inset-top) + 50px));left:auto;right:calc(78px + env(safe-area-inset-right));transform:none}
+#partyHud.hide{display:none}
+#partyHudMain{display:flex;align-items:center;gap:6px;background:none;border:0;color:#fff;cursor:pointer;padding:0 4px 0 0}
+#partyHudDot{width:10px;height:10px;border-radius:50%;background:#26e383;box-shadow:0 0 8px #26e383;flex:0 0 auto}
+#partyHudDot.speaking{background:#a6ff4d;animation:partyPulse .8s infinite}
+#partyHudLabel{font:italic 13px/1 'Lilita One',sans-serif;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1.5px 0 rgba(0,0,0,.4)}
+#partyHudEq{display:inline-flex;align-items:flex-end;gap:1.5px;height:12px}
+#partyHudEq.hide{display:none}
+#partyHudEq i{display:block;width:2.5px;border-radius:2px;background:#26ff8a;animation:eqBar .5s infinite ease-in-out alternate}
+#partyHudEq i:nth-child(1){height:5px}#partyHudEq i:nth-child(2){height:12px;animation-delay:.12s}#partyHudEq i:nth-child(3){height:8px;animation-delay:.24s}
+.ph-btn{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid #fff;color:#fff;font-size:14px;cursor:pointer;display:grid;place-items:center;padding:0}
+.ph-btn.on{background:linear-gradient(#26e383,#00a651);box-shadow:0 2px 0 #006633}
+.ph-btn.off{background:linear-gradient(#ff9f1c,#e85d04);box-shadow:0 2px 0 #8f3500}
+.ph-btn.chat{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 2px 0 #003e99}
+#partyHudUnread{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#ff2e55;border:2px solid #fff;color:#fff;font:900 10px/13px Nunito,sans-serif;text-align:center}
+#partyHudUnread.hide{display:none}
+#partyQuickPop{position:absolute;top:calc(100% + 6px);right:0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;width:260px;padding:8px;border-radius:16px;background:rgba(16,18,68,.95);border:2.5px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#partyQuickPop.hide{display:none}
+
+</style>
 </head>
 <body>
 <div id="bg" class="hide"><div class="bgfill"></div><div class="stage"><img id="bgImg" alt=""></div></div>
@@ -686,6 +828,88 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 <div id="fly" class="hide"><p id="flyR">Manche 1 sur 3</p><h2 id="flyN">Toboggan Turbo</h2><p id="flyG"></p><small id="flyS">Touche l'écran pour passer</small></div>
 <div class="screen dim hide" id="result"><div class="card"><h2 id="resTitle">Qualifié !</h2><p id="resSub"></p><ol class="list" id="resList"></ol><div class="row"><button class="play" id="resNext">Manche suivante</button><button class="play red" id="resHome">Quitter</button></div></div></div>
 <div class="screen dim hide" id="xpScreen"><div class="card xpcard"><h2 id="xpTitle">Fin de la partie</h2><div class="xplvl"><b id="xpLvl">Niv. 1</b><div class="xpbar" id="xpBar"><i id="xpBarI"></i><span id="xpBarT"></span></div></div><ul id="xpLines"></ul><div class="xptotal" id="xpTotal"></div><button type="button" class="play red" id="xpOk">Quitter</button></div></div>
+
+<div id="partyHud" class="hide" aria-label="Barre Party">
+  <button type="button" id="partyHudMain" aria-label="Ouvrir la Party">
+    <span id="partyHudDot"></span>
+    <span id="partyHudLabel">PARTY · 1</span>
+    <span id="partyHudEq" class="hide"><i></i><i></i><i></i></span>
+  </button>
+  <button type="button" id="partyHudMic" class="ph-btn on" aria-label="Micro">🎙️</button>
+  <button type="button" id="partyHudQuick" class="ph-btn chat" aria-label="Messages rapides">💬<span id="partyHudUnread" class="hide">0</span></button>
+  <div id="partyQuickPop" class="hide"></div>
+</div>
+
+<div id="partyOverlay" class="hide" role="dialog" aria-label="Salon Party">
+  <div id="partyCard">
+    <div class="p-head">
+      <div class="p-head-l">
+        <div class="p-logo">🎙️</div>
+        <div class="p-title">PARTY</div>
+        <span class="p-dot off" id="partyNetDot">Prêt</span>
+      </div>
+      <div class="p-codewrap hide" id="partyCodeWrap">
+        <span class="p-codelbl">CODE</span>
+        <span class="p-codeval" id="partyCodeVal">----</span>
+        <span class="p-cnt" id="partyCountVal">1 / 6</span>
+        <button type="button" class="p-mini-btn copy" id="partyCopyBtn">COPIER</button>
+      </div>
+      <div class="p-head-r">
+        <button type="button" class="p-mini-btn min hide" id="partyMinBtn">RÉDUIRE</button>
+        <button type="button" class="p-mini-btn close" id="partyCloseBtn" aria-label="Fermer">✕</button>
+      </div>
+    </div>
+
+    <div id="partyLobbyView">
+      <div class="pl-box">
+        <div>
+          <div class="pl-ic">🎧</div>
+          <h3>CRÉER UNE PARTY</h3>
+          <p>Vocal + chat écrit jusqu’à 6 amis. La Party reste active dans les menus et pendant les courses !</p>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+          <button type="button" class="p-bigbtn create" id="partyCreateBtn">CRÉER UNE PARTY</button>
+          <button type="button" class="p-bigbtn salon hide" id="partySalonJoin">PARTY DU SALON</button>
+        </div>
+      </div>
+      <div class="pl-box">
+        <div>
+          <div class="pl-ic">🔑</div>
+          <h3>REJOINDRE UNE PARTY</h3>
+          <p>Entre le code à 4 caractères partagé par ton ami pour rejoindre le vocal et le chat.</p>
+        </div>
+        <div class="pl-inprow">
+          <input type="text" id="partyCodeInput" maxlength="6" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Code de la Party">
+          <button type="button" id="partyPasteBtn" aria-label="Coller le code">📋</button>
+        </div>
+        <button type="button" class="p-bigbtn join" id="partyJoinBtn">REJOINDRE</button>
+      </div>
+    </div>
+
+    <div id="partyActiveView" class="hide">
+      <div class="p-voice">
+        <div class="p-sec-h"><b>SALON VOCAL</b><small>Audio en direct</small></div>
+        <div id="partyMicBanner" class="hide"><span id="partyMicBannerTxt">Micro non autorisé</span><button type="button" id="partyMicRetry">Réessayer</button></div>
+        <div id="partyMemberList"></div>
+        <div class="p-ctrls">
+          <button type="button" class="p-ctrl on" id="partyMicBtn">🎙️ <span>Micro ON</span></button>
+          <button type="button" class="p-ctrl blue" id="partySndBtn">🔊 <span>Son ON</span></button>
+          <button type="button" class="p-ctrl leave" id="partyLeaveBtn" aria-label="Quitter la Party">🚪 Quitter</button>
+        </div>
+      </div>
+      <div class="p-chat">
+        <div class="p-sec-h"><b>CHAT ÉCRIT</b><small>Messages instantanés</small></div>
+        <div id="partyMsgList"></div>
+        <div id="partyQuickChips"></div>
+        <form id="partyChatForm" autocomplete="off">
+          <input type="text" id="partyChatInput" maxlength="160" placeholder="Écris un message…" aria-label="Message">
+          <button type="submit" id="partySendBtn">ENVOYER</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="rotate">Tourne ton téléphone<br>à l'horizontale</div>
 
 <script src="lib/three.min.js"></script>
@@ -696,6 +920,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 <script src="firebase-config.js"></script>
 <script src="ui.js"></script>
 <script src="game.js"></script>
+<script src="party.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   try {

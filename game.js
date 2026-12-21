@@ -3814,6 +3814,7 @@ function fadeTo(cb) {
 /* ---------- En ligne (2 joueurs, relais public) ---------- */
 const NET = { id: Math.random().toString(36).slice(2, 10), peers: [], inGame: false, mmGame: false, trs: null, lob: null, role: 'solo', code: '', client: null, base: '', peerCi: null, rin: { x: 0, z: 0, j: 0, d: 0, p: 0 }, seen: { j: 0, d: 0, p: 0 }, out: { j: 0, d: 0, p: 0 }, sendT: 0, snap: null, hostCi: null, joined: false, ready: false, pendingRound: null, busy: false, gid: '', elim: false, rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, hostHeard: 0, tickAt: 0, mmIds: null, bi: 0 };
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+window.ZAKI_BROKERS = BROKERS;
 function netStatus(t) { $('onStatus').textContent = t || 'Crée un salon ou tape le code de ton ami'; const c = $('onCode'); if (!NET.code) c.textContent = ''; c.classList.toggle('empty', !NET.code); c.dataset.hint = 'Appuie sur CRÉER'; }
 const NET_FAST = { s: 1, me: 1, ack: 1, hb: 1 };
 function netSend(o) { if (!NET.client || !NET.client.connected) return; try { NET.client.publish(NET.base + (NET.role === 'host' ? 'h' : 'g'), JSON.stringify(o), { qos: NET_FAST[o.t] ? 0 : 1 }); } catch (e) { } }

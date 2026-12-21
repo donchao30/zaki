@@ -39,6 +39,7 @@ const UI = (() => {
   put('lobby', 'div', 't cover gemchip', [290, 20, 456, 88], 'lbGems', '0').style.background = '#2e2c77';
   put('lobby', 'button', 'hs round', [460, 24, 512, 84], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
   put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 325, 1326, 385], 'bRanked', '🏆 Classé');
+  put('lobby', 'button', 'pillbtn partybtn', [1060, 400, 1326, 460], 'bParty', '🎙️ Party');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
   put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');
@@ -101,6 +102,7 @@ const UI = (() => {
   // ---------- Salon des amis : la même room réseau, avec les joueurs prêts
   put('salon', 'button', 'saback', [24, 18, 194, 88], 'saBack', '‹ QUITTER').setAttribute('aria-label', 'Quitter le salon');
   put('salon', 'div', 'satitle', [220, 8, 875, 92], 'saTitle', 'SALON DES AMIS');
+  put('salon', 'button', 'pillbtn partybtn', [930, 18, 1185, 86], 'saParty', '🎙️ Party');
   put('salon', 'div', 'sacount', [56, 126, 706, 188], 'saCount', 'Joueurs prêts 1/24');
   put('salon', 'div', 'salist', [46, 202, 724, 706], 'saList');
   const codeCard = put('salon', 'div', 'sacodecard', [790, 108, 1318, 342], 'saCodeCard');
