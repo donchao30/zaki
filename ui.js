@@ -174,7 +174,7 @@ const UI = (() => {
   function open(id) {
     for (const k in PAGES) document.getElementById(k).classList.toggle('hide', k !== id);
     cur = id || null;
-    if (cur) { const src = cur === 'online' || cur === 'salon' ? 'img/shop/ciel.svg' : PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
+    if (cur) { const src = cur === 'online' || cur === 'salon' ? 'img/shop/groupe-zaki.svg' : PAGES[cur][0]; if (bgImg.getAttribute('src') !== src) { bgImg.src = src; bgFill.style.backgroundImage = 'url(' + src + ')'; } }
     bg.classList.toggle('hide', !cur);
     bg.classList.toggle('plain', cur === 'settings' || cur === 'profile' || cur === 'shop' || cur === 'ranked' || cur === 'chars' || cur === 'pass');
     bg.classList.toggle('sky', cur === 'shop' || cur === 'pass' || cur === 'online' || cur === 'salon');
