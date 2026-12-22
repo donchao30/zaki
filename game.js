@@ -1250,7 +1250,7 @@ function atlConveyor(x0, x1, z0, z1, top, conv, col, rail) {
   const p = plat(x0, x1, z0, z1, top, col || 0x4a4f6a, { rail: !!rail }); p.conv = conv;
   if (!atlChevGeo) { const s = new T.Shape(); s.moveTo(-0.7, 0); s.lineTo(0, 0.55); s.lineTo(0.7, 0); s.lineTo(0.7, -0.3); s.lineTo(0, 0.25); s.lineTo(-0.7, -0.3); s.closePath(); atlChevGeo = new T.ShapeGeometry(s); }
   const mat = GM(conv > 0 ? 0x8aff4a : 0xffd23f, 0.7), list = [], cx = (x0 + x1) / 2, cols = x1 - x0 > 6 ? [cx - 3, cx, cx + 3] : [cx];
-  for (let z = 0; z < z1 - z0 - 0.6; z += 2.5) cols.forEach(x => { const m = new T.Mesh(atlChevGeo, mat); m.rotation.x = -Math.PI / 2; if (conv < 0) m.rotation.z = Math.PI; m.position.set(x, top + 0.02, z0 + z); world.add(m); list.push({ m, z }); });
+  for (let z = 0; z < z1 - z0 - 0.6; z += 2.5) cols.forEach(x => { const m = new T.Mesh(atlChevGeo, mat); m.rotation.x = -Math.PI / 2; if (conv > 0) m.rotation.z = Math.PI; m.position.set(x, top + 0.02, z0 + z); world.add(m); list.push({ m, z }); });
   p.chev = list; return p;
 }
 function atlPress(x, z, top, ph, c) {
