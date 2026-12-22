@@ -679,11 +679,11 @@
       src.connect(an);
       P.audioCtx = ctx;
       P.analyser = an;
-      ensureRelayCapture();
+      if (hasAnyRelayPeer() && !P.muted) ensureRelayCapture();
       const buf = new Uint8Array(an.frequencyBinCount);
       P.vadTimer = setInterval(() => {
         if (!P.analyser || !P.code) return;
-        if (P.muted || P.micState !== 'ready') {
+        if (P.muted || P.micState !== 'ready' || P.members.size <= 1) {
           if (P.speaking) setLocalSpeaking(false);
           return;
         }
@@ -693,7 +693,7 @@
         const avg = sum / buf.length;
         const active = avg > 18;
         if (active !== P.speaking) setLocalSpeaking(active);
-      }, 110);
+      }, 180);
     } catch (e) {}
   }
 
@@ -1497,7 +1497,7 @@
   }
 
   function ensureRelayCapture() {
-    if (P.relayProc || !P.audioCtx || !P.stream || typeof P.audioCtx.createScriptProcessor !== 'function') return;
+    if (P.relayProc || !P.audioCtx || !P.stream || P.muted || P.micState !== 'ready' || !hasAnyRelayPeer() || typeof P.audioCtx.createScriptProcessor !== 'function') return;
     try {
       const ctx = P.audioCtx;
       const src = ctx.createMediaStreamSource(P.stream);
@@ -1640,6 +1640,7 @@
       try { au.pause(); au.srcObject = null; delete au.dataset.peerId; } catch (e) {}
       P.audios.delete(peerId);
     }
+    if (!hasAnyRelayPeer()) stopRelayCapture();
     recheckAudioBlocked();
   }
 
@@ -1866,6 +1867,7 @@
         meta.relayWatchdog = 0;
         meta.restartAttempts = 0;
         meta.relayActive = false;
+        if (!hasAnyRelayPeer()) stopRelayCapture();
         const au = P.audios.get(peerId);
         if (au && au.srcObject && au.paused) playRemoteAudio(peerId, au);
         renderMembers();
@@ -1888,6 +1890,7 @@
         meta.relayWatchdog = 0;
         meta.restartAttempts = 0;
         meta.relayActive = false;
+        if (!hasAnyRelayPeer()) stopRelayCapture();
         const au = P.audios.get(peerId);
         if (au && au.srcObject && au.paused) playRemoteAudio(peerId, au);
         renderMembers();
@@ -2393,7 +2396,8 @@
       return;
     }
     P.muted = !P.muted;
-    if (P.muted) P.speaking = false;
+    if (P.muted) { P.speaking = false; stopRelayCapture(); }
+    else if (hasAnyRelayPeer()) { ensureRelayCapture(); }
     applyLocalMicTrack();
     broadcastState('hb');
     renderControls();
@@ -2915,32 +2919,43 @@
     if (scroll) scrollMessagesToBottom();
   }
 
-  function renderHud() {
+  let _lastHudLayoutKey = '', _lastHudMusOff = null, _lastHudMicOff = null, _lastHudLabel = null;
+  function renderHud(forceLayout) {
     const hud = $('partyHud');
     if (!hud) return;
     const inParty = !!P.code;
     const showHud = inParty && !P.open;
     hud.classList.toggle('hide', !showHud);
     if (!showHud) {
+      _lastHudLayoutKey = '';
       const pop = $('partyQuickPop');
       if (pop) pop.classList.add('hide');
       return;
     }
 
-    const inRace = window.__zaki && window.__zaki.state && window.__zaki.state !== 'lobby';
+    const gState = (window.__zaki && window.__zaki.state) || 'lobby';
+    const inRace = gState !== 'lobby';
     hud.classList.toggle('inrace', !!inRace);
-    if (window.__zaki && window.__zaki.applyPartyHudLayout) window.__zaki.applyPartyHudLayout(!!inRace);
+    const hqEl = $('hq');
+    const layoutKey = gState + '|' + !!(hqEl && hqEl.offsetParent);
+    if (forceLayout || layoutKey !== _lastHudLayoutKey) {
+      _lastHudLayoutKey = layoutKey;
+      if (window.__zaki && window.__zaki.applyPartyHudLayout) window.__zaki.applyPartyHudLayout(!!inRace);
+    }
 
     const speakers = Array.from(P.members.values()).filter(m => m.speaking && !m.localMuted);
     const label = $('partyHudLabel');
     const eq = $('partyHudEq');
     const dot = $('partyHudDot');
+    const nextLabel = speakers.length ? speakers[0].name : ('PARTY · ' + P.members.size);
+    if (nextLabel !== _lastHudLabel) {
+      _lastHudLabel = nextLabel;
+      if (label) label.textContent = nextLabel;
+    }
     if (speakers.length) {
-      if (label) label.textContent = speakers[0].name;
       if (eq) eq.classList.remove('hide');
       if (dot) dot.classList.add('speaking');
     } else {
-      if (label) label.textContent = 'PARTY · ' + P.members.size;
       if (eq) eq.classList.add('hide');
       if (dot) dot.classList.remove('speaking');
     }
@@ -2948,16 +2963,22 @@
     const micBtn = $('partyHudMic');
     if (micBtn) {
       const micOff = P.muted || P.micState !== 'ready';
-      micBtn.className = 'ph-btn ' + (micOff ? 'off' : 'on');
-      micBtn.textContent = micOff ? '🔇' : '🎙️';
+      if (micOff !== _lastHudMicOff) {
+        _lastHudMicOff = micOff;
+        micBtn.className = 'ph-btn ' + (micOff ? 'off' : 'on');
+        micBtn.textContent = micOff ? '🔇' : '🎙️';
+      }
     }
     const musHudBtn = $('partyHudMusic');
     if (musHudBtn) {
       const musOff = isGameMusicMuted();
-      musHudBtn.className = 'ph-btn ' + (musOff ? 'off' : 'mus');
-      musHudBtn.innerHTML = musOff ? '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="6" cy="18" r="3" fill="#fff" opacity=".55"/><circle cx="18" cy="16" r="3" fill="#fff" opacity=".55"/><line x1="3" y1="3" x2="21" y2="21" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' : '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg>';
-      musHudBtn.setAttribute('aria-label', musOff ? T('p_mus_aria_on') : T('p_mus_aria_off'));
-      musHudBtn.setAttribute('aria-pressed', musOff ? 'true' : 'false');
+      if (musOff !== _lastHudMusOff) {
+        _lastHudMusOff = musOff;
+        musHudBtn.className = 'ph-btn ' + (musOff ? 'off' : 'mus');
+        musHudBtn.innerHTML = musOff ? '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="6" cy="18" r="3" fill="#fff" opacity=".55"/><circle cx="18" cy="16" r="3" fill="#fff" opacity=".55"/><line x1="3" y1="3" x2="21" y2="21" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' : '<svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg>';
+        musHudBtn.setAttribute('aria-label', musOff ? T('p_mus_aria_on') : T('p_mus_aria_off'));
+        musHudBtn.setAttribute('aria-pressed', musOff ? 'true' : 'false');
+      }
     }
 
     const badge = $('partyHudUnread');
@@ -3157,15 +3178,20 @@
     }
 
     // Keep HUD & presence synced when game transitions between lobby, race and party
+    let _lastSyncedGameState = '';
     setInterval(() => {
-      if (P.code && !P.open) renderHud();
+      const gState = (window.__zaki && window.__zaki.state) || 'lobby';
+      if (P.code && !P.open && gState !== _lastSyncedGameState) {
+        _lastSyncedGameState = gState;
+        renderHud();
+      }
       if (FR.connected) {
         const st = getMyStatus();
         const prof = myProfile();
         const sig = st.status + '|' + st.partyCode + '|' + prof.name;
         if (sig !== FR.lastSig) publishPresence(false);
       }
-    }, 500);
+    }, 1000);
 
     window.addEventListener('beforeunload', () => {
       if (P.code && P.client) pub('state', { t: 'leave', id: P.id }, 0);

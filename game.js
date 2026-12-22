@@ -302,7 +302,7 @@ const showScene = new T.Scene(), showCam = new T.PerspectiveCamera(30, 1, 0.1, 1
 showCam.position.set(0, 0, 10); showCam.lookAt(0, 0, 0);
 showScene.add(new T.HemisphereLight(0xffffff, 0xb0a0ff, 0.85));
 { const d = new T.DirectionalLight(0xffffff, 0.75); d.position.set(3, 5, 8); showScene.add(d); const f = new T.DirectionalLight(0xffe6f5, 0.3); f.position.set(-4, 2, 5); showScene.add(f); }
-function resize() { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 58 : 72; cam.updateProjectionMatrix(); showCam.aspect = w / h; showCam.updateProjectionMatrix(); }
+function resize() { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 58 : 72; cam.updateProjectionMatrix(); showCam.aspect = w / h; showCam.updateProjectionMatrix(); if (typeof syncPartyHud === 'function') syncPartyHud(true); }
 let lastW = 0, lastH = 0;
 function checkSize() { const w = host.clientWidth, h = host.clientHeight; if (w && h && (w !== lastW || h !== lastH)) { lastW = w; lastH = h; resize(); } }
 window.addEventListener('resize', checkSize); window.addEventListener('orientationchange', () => setTimeout(checkSize, 300));
@@ -362,7 +362,7 @@ function bean(c) {
     const e = new T.Mesh(new T.SphereGeometry(0.06, 8, 8), new T.MeshBasicMaterial({ color: 0xffffff })); e.position.set(x, 0.98, 0.51); g.add(e);
     const f = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), LM(0x1b1b2f)); f.position.set(x * 2, 0.1, 0); g.add(f);
   });
-  g.userData.bones = null; return g;
+  g.userData.bones = null; g.userData.isBean = true; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
 const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2, avocat: 1.043 / 1.2, croissant: 0.906 / 1.2, popcorn: 1.091 / 1.2, ananas: 1.202 / 1.2, burger: 1.013 / 1.2, brocoli: 1.086 / 1.2, cupcake: 1.255 / 1.2, cactus: 1.166 / 1.2, slime: 0.960 / 1.2, fantome: 1.064 / 1.2, champi: 1.190 / 1.2, bonbon: 1.041 / 1.2, pingouin: 1.049 / 1.2, meduse: 1.043 / 1.2, fugu: 1.076 / 1.2, cadeau: 1.161 / 1.2, soleil: 1.256 / 1.2, etoilemer: 1.136 / 1.2, gateau: 1.130 / 1.2, cyclope: 1.236 / 1.2, hotdog: 1.105 / 1.2, sushi: 0.954 / 1.2, taco: 0.967 / 1.2, frites: 1.159 / 1.2, pieuvre: 1.228 / 1.2, crabe: 1.103 / 1.2, baleine: 1.182 / 1.2, tortue: 1.105 / 1.2, poulpe: 1.084 / 1.2, sapin: 1.217 / 1.2, tournesol: 1.299 / 1.2, ballon: 1.217 / 1.2, etoile: 1.187 / 1.2, saturne: 1.043 / 1.2, ovni: 1.136 / 1.2, troisyeux: 1.070 / 1.2, yeti: 1.097 / 1.2, hibou: 1.090 / 1.2, lapin: 1.300 / 1.2, herisson: 1.188 / 1.2, dauphin: 1.125 / 1.2, painepice: 1.043 / 1.2, hippocampe: 1.176 / 1.2, fleur: 1.248 / 1.2, flocon: 1.075 / 1.2, lunaire: 1.054 / 1.2, comete: 1.168 / 1.2, meteore: 1.034 / 1.2, momie: 1.043 / 1.2, golem: 1.154 / 1.2, sucreorge: 1.207 / 1.2, arcenciel: 1.076 / 1.2, orage: 1.125 / 1.2, disco: 1.146 / 1.2, koala: 1.074 / 1.2, lion: 1.207 / 1.2, renard: 1.172 / 1.2, tigre: 1.095 / 1.2, raton: 1.112 / 1.2, elephant: 1.033 / 1.2, flamant: 1.105 / 1.2, croco: 1.033 / 1.2, loup: 1.152 / 1.2, marais: 1.212 / 1.2, ombre: 1.200 / 1.2, lave: 1.134 / 1.2, oeuf: 1.054 / 1.2, bouleneige: 1.084 / 1.2, automne: 1.125 / 1.2, paresseux: 1.033 / 1.2, requin: 1.196 / 1.2, licorne: 1.344 / 1.2, grenouille: 1.171 / 1.2, squelette: 1.166 / 1.2, loupgarou: 1.251 / 1.2, sorciere: 1.456 / 1.2, gargouille: 1.196 / 1.2, fee: 1.156 / 1.2, genie: 1.438 / 1.2, sirene: 1.168 / 1.2, sorcier: 1.255 / 1.2, roidore: 1.331 / 1.2, griffon: 1.252 / 1.2, troll: 1.136 / 1.2, ange: 1.367 / 1.2, druide: 1.035 / 1.2, galaxie: 1.136 / 1.2, poisson: 1.287 / 1.2, corail: 1.358 / 1.2, fusee: 1.466 / 1.2, samourai: 1.359 / 1.2, chef: 1.476 / 1.2, chevalier: 1.163 / 1.2, mage: 1.575 / 1.2, robodj: 1.215 / 1.2, corsaire: 1.268 / 1.2, super: 1.136 / 1.2, pompier: 1.279 / 1.2, docteur: 1.136 / 1.2, agent: 1.175 / 1.2, chantier: 1.270 / 1.2, fermier: 1.184 / 1.2, peintre: 1.169 / 1.2, mecano: 1.245 / 1.2, savant: 1.136 / 1.2, facteur: 1.175 / 1.2, sauveteur: 1.136 / 1.2, pilote: 1.175 / 1.2, cowboy: 1.183 / 1.2, rockeur: 1.335 / 1.2, dj: 1.223 / 1.2, boulanger: 1.516 / 1.2, elfe: 1.337 / 1.2, nain: 1.358 / 1.2, princesse: 1.251 / 1.2, paladin: 1.136 / 1.2, basket: 1.136 / 1.2, tennis: 1.337 / 1.2, boxeur: 1.136 / 1.2, skateur: 1.365 / 1.2, surfeur: 1.240 / 1.2, skieur: 1.185 / 1.2, karate: 1.136 / 1.2, nageur: 1.136 / 1.2, cycliste: 1.246 / 1.2, baseball: 1.186 / 1.2, golfeur: 1.257 / 1.2, sumo: 1.214 / 1.2, pompom: 1.266 / 1.2, hockey: 1.269 / 1.2, pilotef: 1.136 / 1.2, grimpeur: 1.236 / 1.2, cosmo: 1.136 / 1.2, cyborg: 1.234 / 1.2, pirateespace: 1.268 / 1.2, laser: 1.136 / 1.2, mecha: 1.136 / 1.2, androide: 1.136 / 1.2, chatcosmique: 1.202 / 1.2, scaphandre: 1.206 / 1.2, marin: 1.176 / 1.2, capitaine: 1.195 / 1.2, amiral: 1.175 / 1.2, bouee: 1.176 / 1.2, spationaute: 1.136 / 1.2, cornet: 1.321 / 1.2, pandaroux: 1.136 / 1.2, poire: 1.279 / 1.2, braise: 1.322 / 1.2, jardin: 1.164 / 1.2, pasteque: 1.149 / 1.2, pomme: 1.189 / 1.2, orange: 1.229 / 1.2, citron: 1.269 / 1.2, peche: 1.229 / 1.2, kiwi: 1.076 / 1.2, cerise: 1.367 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
@@ -395,7 +395,37 @@ function prepModel(root, key) {
   ['LeftUpLeg', 'RightUpLeg', 'LeftArm', 'RightArm', 'Spine01'].forEach(n => { const o = root.getObjectByName(n); if (o) bones[n] = { o, q: o.quaternion.clone() }; });
   holder.userData.bones = Object.keys(bones).length ? bones : null;
   holder.userData.h = 1.35; // hauteur réelle (pieds à 0) : Box3 se trompe sur les modèles animés
+  holder.userData.isRealSkin = true;
   return holder;
+}
+function isRealLook(l) { return !!(l && l.userData && l.userData.isRealSkin); }
+function cloneSkin(holder) {
+  if (!isRealLook(holder)) return null;
+  const origNodes = [], cloneNodes = [];
+  holder.traverse(o => origNodes.push(o));
+  const copy = holder.clone(true);
+  copy.traverse(o => cloneNodes.push(o));
+  const map = new Map();
+  for (let i = 0; i < origNodes.length; i++) map.set(origNodes[i], cloneNodes[i]);
+  for (let i = 0; i < origNodes.length; i++) {
+    const o = origNodes[i], c = cloneNodes[i];
+    if (o.isSkinnedMesh && o.skeleton) {
+      const bones = o.skeleton.bones.map(b => map.get(b) || b);
+      c.bind(new T.Skeleton(bones, o.skeleton.boneInverses.map(m => m.clone())), c.bindMatrix);
+    }
+  }
+  const bones = {};
+  if (holder.userData.bones) {
+    for (const k in holder.userData.bones) {
+      const e = holder.userData.bones[k], co = map.get(e.o);
+      if (co) bones[k] = { o: co, q: e.q.clone() };
+    }
+  }
+  copy.userData.bones = Object.keys(bones).length ? bones : null;
+  copy.userData.h = holder.userData.h || 1.35;
+  copy.userData.isRealSkin = true;
+  copy.userData.isClone = true;
+  return copy;
 }
 function animLook(h, ph, amt) {
   const b = h.userData.bones; if (!b) return;
@@ -995,7 +1025,7 @@ const THEMES = {
   bonbon: { floor: 'chocolat', rail: 0xff6fbf, under: 0xffffff, disc: 0x7a3a18, pad: 0xff6fbf, arch: [0xff4fa6, 0xffffff] }
 };
 function xplat(th, x0, x1, z0, z1, top, o) {
-  o = o || {}; const p = plat(x0, x1, z0, z1, top, th.disc, {});
+  o = o || {}; const p = plat(x0, x1, z0, z1, top, th.disc, {}); p._hasVis = true;
   const geo = new T.BoxGeometry(x1 - x0, 1.2, z1 - z0); geo.translate((x0 + x1) / 2, top - 0.6, (z0 + z1) / 2); worldUV(geo, 6);
   world.add(new T.Mesh(geo, floorMat(th.floor)));
   const under = new T.Mesh(new T.BoxGeometry(x1 - x0 - 0.6, 0.6, z1 - z0 - 0.6), PM(th.under)); under.position.set((x0 + x1) / 2, top - 1.45, (z0 + z1) / 2); world.add(under);
@@ -1009,7 +1039,7 @@ function xplat(th, x0, x1, z0, z1, top, o) {
   return p;
 }
 function xdisc(th, x, z, r, top) {
-  const p = discPlat(x, z, r, top, th.disc);
+  const p = discPlat(x, z, r, top, th.disc); p._hasVis = true;
   const geo = new T.CylinderGeometry(r, r, 0.9, 40); geo.translate(x, top - 0.45, z); worldUV(geo, 6); world.add(new T.Mesh(geo, floorMat(th.floor)));
   const rim = new T.Mesh(new T.TorusGeometry(r, 0.13, 8, 40), PM(th.rail, 90)); rim.rotation.x = Math.PI / 2; rim.position.set(x, top - 0.02, z); world.add(rim);
   const stem = new T.Mesh(new T.CylinderGeometry(r * 0.3, r * 0.45, 14, 16), PM(th.under)); stem.position.set(x, top - 7.9, z); world.add(stem);
@@ -2087,10 +2117,20 @@ function loadMapGlb(url, hide, floor) {
           if (merged) out.add(new T.Mesh(merged, mat)); else list.forEach(gg => out.add(new T.Mesh(gg, mat)));
         });
         res(out);
-      } catch (e) { res(null); }
-    }, undefined, () => res(null));
+      } catch (e) { delete mapGlb[url]; res(null); }
+    }, undefined, () => { delete mapGlb[url]; res(null); });
   });
   return mapGlb[url];
+}
+function preloadMapGlb(M) {
+  if (!M) return Promise.resolve(null);
+  const hasExt = M === MAPS.toboggan || M === MAPS.marteaux || M === MAPS.bonbon;
+  if (M.glb) {
+    const hide = hasExt ? (M.hide ? new RegExp(M.hide.source + '|^(ARC_finish|ENV_fin_ck)') : /^(ARC_finish|ENV_fin_ck)/) : M.hide;
+    return loadMapGlb(M.glb, hide, M.floor);
+  }
+  if (M.dglb) return loadMapGlb(M.dglb, null, null);
+  return Promise.resolve(null);
 }
 function buildMap(M) {
   const key = Object.keys(MAPS).find(k => MAPS[k] === M); BKEY = key;
@@ -2104,10 +2144,20 @@ function buildMap(M) {
   }
   if (M.glb) {
     const w = world;
+    const fallbackMeshes = [];
+    for (const p of plats) {
+      if (p.mesh && !p.mesh.visible && !p._hasVis) {
+        p.mesh.visible = true;
+        fallbackMeshes.push(p.mesh);
+      }
+    }
     loadMapGlb(M.glb, M.ext ? (M.hide ? new RegExp(M.hide.source + '|^(ARC_finish|ENV_fin_ck)') : /^(ARC_finish|ENV_fin_ck)/) : M.hide, M.floor).then(g => {
       if (world !== w) return;
-      if (g) { w.add(g); if (MAP_PROPS[key]) MAP_PROPS[key](w); }
-      else { for (const p of plats) if (p.mesh) p.mesh.visible = true; }
+      if (g) {
+        w.add(g);
+        for (const m of fallbackMeshes) m.visible = false;
+        if (MAP_PROPS[key]) MAP_PROPS[key](w);
+      }
     });
   }
 }
@@ -3052,7 +3102,7 @@ function enterLobby() {
   if (crown && crown.head && crown.g.parent) crown.g.parent.remove(crown.g);
   if (window.__pendingReload) { location.reload(); return; }
   if (state === 'warmup' || !$('mmBg').classList.contains('hide')) stopWarmup();
-  state = 'lobby'; tour = false; stopConfetti();
+  state = 'lobby'; tour = false; stopConfetti(); syncPartyHud(true); setTimeout(lobbyPreloadSkins, 250);
   restoreVictoryLooks();
   for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0; me = null;
@@ -3721,8 +3771,17 @@ function applyControlsLayout() {
   if (hud) { const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); }
 }
 function applyBtn() { applyControlsLayout(); }
-let _phState = '';
-setInterval(() => { const hud = $('partyHud'); if (!hud || hud.classList.contains('hide')) { _phState = ''; return; } const k = state + '|' + !!($('hq') && $('hq').offsetParent); if (k !== _phState) { _phState = k; const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); } }, 300);
+var _phState = '';
+function syncPartyHud(force) {
+  const hud = $('partyHud');
+  if (!hud || hud.classList.contains('hide')) { _phState = ''; return; }
+  const k = state + '|' + !!($('hq') && $('hq').offsetParent);
+  if (!force && k === _phState) return;
+  _phState = k;
+  const ir = state !== 'lobby';
+  hud.classList.toggle('inrace', ir);
+  applyPartyHudLayout(ir);
+}
 function resetControlsLayout(silent) {
   CTL.profile = 'default';
   CTL.items = cloneItems(CTL_PRESETS.default.items);
@@ -3994,15 +4053,18 @@ $('resNext').addEventListener('click', () => { if (nextAction) nextAction(); });
 const RACE_PLAYERS = 24;
 let me = null, nextAction = null;
 async function startGame(isTour, key, fromMM) {
+  if (NET.mm) mmStop();
   show('panel', false);
   if (!timeLeftOk()) { if (fromMM) { stopWarmup(); show('mm', false); show('mmCancel', true); } openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0; runXp = []; xpAtStart = xp;
   const two = NET.role === 'host' && NET.peers.length > 0;
   const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
-  const cached = mmPreloadPool.filter(i => !base.includes(i));
-  const rest = CHARS.map((_, i) => i).filter(i => !base.includes(i) && !cached.includes(i)).sort(() => Math.random() - 0.5);
-  const others = cached.concat(rest).slice(0, RACE_PLAYERS - base.length);
+  mmPreloadStop();
+  const loadedReal = CHARS.map((_, i) => i).filter(i => !base.includes(i) && isRealLook(looks[i])).sort(() => Math.random() - 0.5);
+  const cached = mmPreloadPool.filter(i => !base.includes(i) && !loadedReal.includes(i));
+  const rest = CHARS.map((_, i) => i).filter(i => !base.includes(i) && !loadedReal.includes(i) && !cached.includes(i)).sort(() => Math.random() - 0.5);
+  const others = loadedReal.concat(cached, rest).slice(0, RACE_PLAYERS - base.length);
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
@@ -4010,8 +4072,12 @@ async function startGame(isTour, key, fromMM) {
   played = [k0];
   if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, k0: fromMM && isTour ? k0 : undefined, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
   if (fromMM && isTour) {
-    ids.forEach(i => loadChar(i).catch(() => {}));
-    await mmLockMap(k0);
+    const mapPrep = preloadMapGlb(MAPS[k0]);
+    const needBase = base.filter(i => !isRealLook(looks[i]));
+    const extraNeed = loadedReal.length < 6 ? others.filter(i => !isRealLook(looks[i])).slice(0, 6 - loadedReal.length) : [];
+    const skinPrep = Promise.all(needBase.concat(extraNeed).map(i => loadChar(i).catch(() => {})));
+    await Promise.all([mmLockMap(k0), skinPrep]);
+    void mapPrep;
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(ids, 0, true);
@@ -4060,30 +4126,45 @@ function nameTags() {
 }
 async function prepRunners(ids, meIdx, silent) {
   UI.open(null); setShow([]);
+  mmPreloadStop();
   if (!silent) {
     show('loading', true);
     let done = 0; $('loadBar').style.width = '0%'; $('loadTxt').textContent = 'Chargement des persos… 0/' + ids.length;
     await Promise.all(ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + ids.length; })));
   } else {
-    ids.forEach(i => loadChar(i).catch(() => {}));
+    const meCi = ids[meIdx];
+    if (meCi != null && !isRealLook(looks[meCi])) await loadChar(meCi).catch(() => {});
   }
-  for (const r of runners) { disposeNameTag(r); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
+  const readyReal = Object.keys(looks).map(Number).filter(ci => isRealLook(looks[ci]));
+  const readyAlt = readyReal.filter(ci => ci !== ids[meIdx]);
+  const altPool = readyAlt.length ? readyAlt : readyReal;
+  const usedPrimary = new Set();
+  let altCursor = 0;
   ids.forEach((ci, i) => {
     const r = mkRunner(ci, i !== meIdx);
-    const isDup = ids.indexOf(ci) !== i;
-    if (isDup) {
-      r.look = bean(CHARS[ci][2]); r.inner.add(r.look);
-    } else if (looks[ci]) {
+    if (isRealLook(looks[ci]) && !usedPrimary.has(ci) && !looks[ci].parent) {
+      usedPrimary.add(ci);
       attachLook(r);
+    } else if (isRealLook(looks[ci])) {
+      const cl = cloneSkin(looks[ci]);
+      r.look = cl || bean(CHARS[ci][2]);
+      r.inner.add(r.look); r.look.position.set(0, 0, 0); r.look.rotation.set(0, 0, 0);
+    } else if (altPool.length) {
+      const altCi = altPool[altCursor++ % altPool.length];
+      if (!usedPrimary.has(altCi) && !looks[altCi].parent) {
+        usedPrimary.add(altCi);
+        r.ci = altCi;
+        attachLook(r);
+      } else {
+        const cl = cloneSkin(looks[altCi]);
+        r.ci = altCi;
+        r.look = cl || bean(CHARS[altCi][2]);
+        r.inner.add(r.look); r.look.position.set(0, 0, 0); r.look.rotation.set(0, 0, 0);
+      }
     } else {
       r.look = bean(CHARS[ci][2]); r.inner.add(r.look);
-      loadChar(ci).then(() => {
-        if (runners.includes(r) && looks[ci] && r.look !== looks[ci] && !looks[ci].parent) {
-          if (r.look && r.look.parent) r.look.parent.remove(r.look);
-          attachLook(r); r.look.scale.setScalar(1);
-        }
-      }).catch(() => {});
     }
     r.look.scale.setScalar(1);
     runners.push(r);
@@ -4134,6 +4215,7 @@ function introUI(n) {
   $('flyR').textContent = $('introRound').textContent; $('flyN').textContent = MAP.name; $('flyG').textContent = $('introGoal').textContent;
   show('flyS', NET.role !== 'guest'); show('fly', true);
   FLY = { t: 0, d: MAP.type === 'survival' ? 4.0 : 4.6 };
+  syncPartyHud(true);
 }
 let FLY = null, specR = null, specOn = false, camSnap = false, FINAL = false;
 // la finale peut tomber sur n'importe quelle map : le gagnant prend la couronne
@@ -4216,7 +4298,7 @@ function flyCam(dt) {
 function flySkip() { if (state === 'intro' && FLY && NET.role !== 'guest') FLY.t = FLY.d; }
 $('fly').addEventListener('pointerdown', flySkip);
 renderer.domElement.addEventListener('pointerdown', flySkip);
-function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); applyControlsLayout(); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
+function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); applyControlsLayout(); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; syncPartyHud(true); if (NET.role === 'host') netSend({ t: 'count' }); }
 function finishRound() {
   state = 'result';
   const alive = field.filter(r => !r.out);
@@ -4573,15 +4655,36 @@ function netList(l) {
 }
 /* ---- Jouer : recherche de vrais joueurs en ligne (file publique jusqu'à 16), complétée par des bots ---- */
 const MM_WAIT = 5000, MM_MAX = 16;
-let mmPreloadPool = [];
+var mmPreloadPool = [], mmPreloadGen = 0, lobbyPreloadStarted = false;
+function mmPreloadStop() { mmPreloadGen++; }
+function lobbyPreloadSkins() {
+  if (lobbyPreloadStarted || state !== 'lobby') return;
+  lobbyPreloadStarted = true;
+  const pool = CHARS.map((_, i) => i).filter(i => i !== myChar && !isRealLook(looks[i])).sort(() => Math.random() - 0.5).slice(0, 8);
+  let idx = 0;
+  const step = () => {
+    if (state !== 'lobby' || idx >= pool.length) return;
+    const ci = pool[idx++];
+    loadChar(ci).catch(() => {}).then(() => { if (state === 'lobby') setTimeout(step, 160); });
+  };
+  setTimeout(step, 300);
+}
 function mmPreloadChars() {
+  const gen = ++mmPreloadGen;
   const pool = [myChar].concat(CHARS.map((_, i) => i).filter(i => i !== myChar).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - 1));
   mmPreloadPool = pool;
   let idx = 0;
   const stepLoad = () => {
-    if (idx >= pool.length) return;
-    const batch = pool.slice(idx, idx + 4); idx += 4;
-    Promise.all(batch.map(i => loadChar(i).catch(() => {}))).then(() => { if (NET.mm || NET.mmGame) setTimeout(stepLoad, 40); });
+    if (gen !== mmPreloadGen || !NET.mm || state !== 'warmup' || idx >= pool.length) return;
+    const batch = [];
+    while (idx < pool.length && batch.length < 2) {
+      const ci = pool[idx++];
+      if (!isRealLook(looks[ci])) batch.push(ci);
+    }
+    if (!batch.length) return;
+    Promise.all(batch.map(i => loadChar(i).catch(() => {}))).then(() => {
+      if (gen === mmPreloadGen && NET.mm && state === 'warmup') setTimeout(stepLoad, 90);
+    });
   };
   stepLoad();
 }
@@ -4859,7 +4962,7 @@ function startWarmup() {
   UI.open(null); setShow([]); show('bg', false);
   show('mmBg', true);
   const vid = $('mmSkyVid');
-  if (vid) { try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  if (vid) { vid.style.display = ''; try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   scene.background = null;
   if (scene.fog) { scene.fog.near = 9999; scene.fog.far = 10000; }
   if (window.__sky) window.__sky.visible = false;
@@ -4919,10 +5022,11 @@ function startWarmup() {
   warmupSyncPartyMembers();
 }
 function stopWarmup() {
+  mmPreloadStop();
   document.body.classList.remove('mm-warmup');
   show('mmBg', false);
   const vid = $('mmSkyVid');
-  if (vid) { try { vid.pause(); } catch (e) {} }
+  if (vid) { try { vid.pause(); } catch (e) {} vid.style.display = 'none'; }
   mmCarouselStop();
   joy.x = 0; joy.y = 0; jumpQ = diveQ = slamQ = punchQ = false;
   warmupClearPeers();
@@ -5161,8 +5265,12 @@ async function guestStart(o) {
   if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else { stopWarmup(); show('mm', false); }
   show('online', false); show('lobby', false); show('result', false); show('intro', false);
   if (fromMM && o.k0 && MAPS[o.k0]) {
-    o.ids.forEach(i => loadChar(i).catch(() => {}));
-    await mmLockMap(o.k0);
+    mmPreloadStop();
+    const mapPrep = preloadMapGlb(MAPS[o.k0]);
+    const meCi = o.ids[idx];
+    const skinPrep = meCi != null && !isRealLook(looks[meCi]) ? loadChar(meCi).catch(() => {}) : Promise.resolve();
+    await Promise.all([mmLockMap(o.k0), skinPrep]);
+    void mapPrep;
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(o.ids, idx, true);
