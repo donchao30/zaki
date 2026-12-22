@@ -31,18 +31,17 @@ const UI = (() => {
   put('lobby', 'div', 't left', [112, 24, 274, 58], 'lbName', 'Zak');
   put('lobby', 'div', 't dark', [108, 62, 190, 98], 'lbLvl', 'Niv. 1');
   const xp = put('lobby', 'div', 'xpbar', [194, 66, 274, 96], 'lbXp'); xp.innerHTML = '<i></i><span></span>';
-  put('lobby', 'div', 'lb-topmask', [1124, 14, 1340, 92]);
-  put('lobby', 'div', 't cover', [1092, 20, 1262, 88], 'coins', '0').style.background = '#2e2c77';
+  put('lobby', 'div', 't cover', [894, 20, 1060, 88], 'coins', '0').style.background = '#2e2c77';
   put('lobby', 'div', 't', [582, 592, 750, 646], 'lname', 'RoiZaki');
   put('lobby', 'div', 't cover small', [1038, 652, 1208, 688], 'lbSub', 'Tournoi à 16').style.background = '#511785';
-  put('lobby', 'button', 'hs round', [1268, 24, 1326, 84], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
+  put('lobby', 'button', 'hs round', [1064, 24, 1120, 84], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
   put('lobby', 'div', 't cover gemchip', [290, 20, 456, 88], 'lbGems', '0').style.background = '#2e2c77';
   put('lobby', 'button', 'hs round', [460, 24, 512, 84], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
-  put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 325, 1326, 385], 'bRanked', '🏆 Classé');
-  put('lobby', 'button', 'pillbtn partybtn', [1060, 400, 1326, 460], 'bParty', '🎙️ Party');
+  put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 427, 1326, 487], 'bRanked', '🏆 Classé');
+  put('lobby', 'button', 'pillbtn partybtn', [1135, 25, 1330, 82], 'bParty', '🌐 Party');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
-  put('lobby', 'button', 'pillbtn badged', [1060, 175, 1326, 235], 'bQuest', '📜 Quêtes');
-  put('lobby', 'button', 'pillbtn badged gift', [1060, 250, 1326, 310], 'bGift', '🎁 Cadeau');
+  put('lobby', 'button', 'pillbtn badged', [1060, 209, 1326, 269], 'bQuest', '📜 Quêtes');
+  put('lobby', 'button', 'pillbtn badged gift', [1060, 318, 1326, 378], 'bGift', '🎁 Cadeau');
   const party = put('lobby', 'div', 'lbparty hide', [422, 10, 900, 92], 'lbParty');
   party.innerHTML = '<button type="button" class="lpquit" id="lbPartyBack">Quitter</button><span class="lpmid"><b id="lbPartyCode"></b><small id="lbPartyStatus"></small></span><button type="button" class="minibtn hide" id="lbPartyPlay">JOUER</button>';
   put('lobby', 'div', 'lbptags', [0, 0, 1344, 752], 'lbPartyTags');
@@ -102,7 +101,7 @@ const UI = (() => {
   // ---------- Salon des amis : la même room réseau, avec les joueurs prêts
   put('salon', 'button', 'saback', [24, 18, 194, 88], 'saBack', '‹ QUITTER').setAttribute('aria-label', 'Quitter le salon');
   put('salon', 'div', 'satitle', [220, 8, 875, 92], 'saTitle', 'SALON DES AMIS');
-  put('salon', 'button', 'pillbtn partybtn', [930, 18, 1185, 86], 'saParty', '🎙️ Party');
+  put('salon', 'button', 'pillbtn partybtn', [930, 18, 1185, 86], 'saParty', '🌐 Party');
   put('salon', 'div', 'sacount', [56, 126, 706, 188], 'saCount', 'Joueurs prêts 1/24');
   put('salon', 'div', 'salist', [46, 202, 724, 706], 'saList');
   const codeCard = put('salon', 'div', 'sacodecard', [790, 108, 1318, 342], 'saCodeCard');
