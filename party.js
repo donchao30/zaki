@@ -3,8 +3,28 @@
   const MAX_MEMBERS = 6;
   const ICE_SERVERS = [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:80?transport=tcp',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    }
   ];
+  const RTC_CONFIG = {
+    iceServers: ICE_SERVERS,
+    bundlePolicy: 'max-bundle',
+    rtcpMuxPolicy: 'require',
+    iceCandidatePoolSize: 4
+  };
   const QUICK_CHATS = ['Prêt !', 'Bien joué !', 'GG !', 'Attends !', 'On relance ?'];
   const COLORS = ['#00d2ff', '#ff5ec4', '#ffd23f', '#38ef7d', '#ff8a1e', '#b47cff'];
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -73,7 +93,10 @@
     activeTab: 'voice', // 'voice' | 'friends'
     members: new Map(),
     pcs: new Map(),
+    peerMeta: new Map(),
     audios: new Map(),
+    audioBlocked: false,
+    audioUnlocked: false,
     messages: [],
     seenMsgIds: new Set(),
     quickPopOpen: false,
@@ -597,13 +620,8 @@
       P.micState = 'ready';
       applyLocalMicTrack();
       startVAD(stream);
-      for (const [, pc] of P.pcs) {
-        const senders = pc.getSenders ? pc.getSenders() : [];
-        for (const track of stream.getAudioTracks()) {
-          if (!senders.some(s => s.track && s.track.kind === 'audio')) {
-            try { pc.addTrack(track, stream); } catch (e) {}
-          }
-        }
+      for (const [peerId, pc] of P.pcs) {
+        attachLocalTrackToPeer(peerId, pc, true);
       }
       renderVoiceBanner();
       renderControls();
@@ -632,6 +650,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const src = ctx.createMediaStreamSource(stream);
       const an = ctx.createAnalyser();
       an.fftSize = 256;
@@ -1202,17 +1221,243 @@
     renderHeader();
   }
 
-  /* ---------------- WebRTC Peer Mesh ---------------- */
+  /* ---------------- Mobile Audio Pool & Unlock ---------------- */
+  let _unlockListenerBound = false;
+
+  function ensureAudioPool() {
+    let pool = $('partyAudioPool');
+    if (!pool) {
+      pool = document.createElement('div');
+      pool.id = 'partyAudioPool';
+      pool.setAttribute('aria-hidden', 'true');
+      pool.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+      document.body.appendChild(pool);
+    }
+    return pool;
+  }
+
+  function getOrCreatePeerAudio(peerId) {
+    let au = P.audios.get(peerId);
+    if (!au) {
+      au = document.createElement('audio');
+      au.autoplay = true;
+      au.playsInline = true;
+      au.setAttribute('autoplay', '');
+      au.setAttribute('playsinline', '');
+      au.setAttribute('webkit-playsinline', '');
+      au.muted = false;
+      au.volume = 1;
+      ensureAudioPool().appendChild(au);
+      P.audios.set(peerId, au);
+    }
+    return au;
+  }
+
+  function recheckAudioBlocked() {
+    let anyBlocked = false;
+    for (const [, au] of P.audios) {
+      if (au && au.srcObject && au.paused) {
+        anyBlocked = true;
+        break;
+      }
+    }
+    if (P.audioBlocked !== anyBlocked) {
+      P.audioBlocked = anyBlocked;
+      renderVoiceBanner();
+    }
+  }
+
+  function playRemoteAudio(peerId, au) {
+    if (!au || !au.srcObject) return;
+    applyRemoteAudioState(peerId);
+    let p;
+    try { p = au.play(); } catch (e) { p = null; }
+    if (p && typeof p.then === 'function') {
+      p.then(() => {
+        recheckAudioBlocked();
+      }).catch(err => {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
+          P.audioBlocked = true;
+          bindAudioUnlockGesture();
+          renderVoiceBanner();
+        }
+      });
+    }
+  }
+
+  function unlockPartyAudio() {
+    P.audioUnlocked = true;
+    ensureAudioPool();
+    if (P.audioCtx && P.audioCtx.state === 'suspended') {
+      P.audioCtx.resume().catch(() => {});
+    }
+    for (const [peerId, au] of P.audios) {
+      if (au && au.srcObject) playRemoteAudio(peerId, au);
+    }
+  }
+
+  function bindAudioUnlockGesture() {
+    if (_unlockListenerBound) return;
+    _unlockListenerBound = true;
+    const onGesture = () => {
+      if (!P.code) return;
+      if (P.audioCtx && P.audioCtx.state === 'suspended') {
+        P.audioCtx.resume().catch(() => {});
+      }
+      if (P.audioBlocked || Array.from(P.audios.values()).some(a => a && a.srcObject && a.paused)) {
+        unlockPartyAudio();
+      }
+    };
+    window.addEventListener('pointerdown', onGesture, { passive: true, capture: true });
+    window.addEventListener('touchstart', onGesture, { passive: true, capture: true });
+    window.addEventListener('click', onGesture, { passive: true, capture: true });
+  }
+
+  /* ---------------- WebRTC Peer Mesh (Perfect Negotiation + ICE Queue + Restart) ---------------- */
   function closePeer(peerId) {
+    const meta = P.peerMeta.get(peerId);
+    if (meta) {
+      clearTimeout(meta.iceRestartTimer);
+      meta.iceRestartTimer = 0;
+      P.peerMeta.delete(peerId);
+    }
     const pc = P.pcs.get(peerId);
     if (pc) {
-      try { pc.onicecandidate = null; pc.ontrack = null; pc.close(); } catch (e) {}
+      try {
+        pc.onicecandidate = null;
+        pc.ontrack = null;
+        pc.onnegotiationneeded = null;
+        pc.oniceconnectionstatechange = null;
+        pc.onconnectionstatechange = null;
+        pc.close();
+      } catch (e) {}
       P.pcs.delete(peerId);
     }
     const au = P.audios.get(peerId);
     if (au) {
       try { au.pause(); au.srcObject = null; au.remove(); } catch (e) {}
       P.audios.delete(peerId);
+    }
+    recheckAudioBlocked();
+  }
+
+  async function flushIceQueue(peerId, pc, meta) {
+    if (!pc || !meta || !meta.iceQueue.length) return;
+    const q = meta.iceQueue.splice(0, meta.iceQueue.length);
+    for (const cand of q) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+    }
+  }
+
+  async function negotiatePeer(peerId, iceRestart = false) {
+    const pc = P.pcs.get(peerId);
+    const meta = P.peerMeta.get(peerId);
+    if (!pc || !meta || !P.code) return;
+    if (meta.makingOffer) return;
+    if (!iceRestart && pc.signalingState !== 'stable') return;
+    try {
+      meta.makingOffer = true;
+      if (iceRestart && typeof pc.restartIce === 'function') {
+        try { pc.restartIce(); } catch (e) {}
+      }
+      const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+      if (pc.signalingState !== 'stable' && !iceRestart) return;
+      await pc.setLocalDescription(offer);
+      pub('sig', { t: 'offer', from: P.id, to: peerId, sdp: pc.localDescription }, 1);
+    } catch (e) {
+    } finally {
+      meta.makingOffer = false;
+    }
+  }
+
+  function scheduleIceRestart(peerId, delayMs) {
+    const meta = P.peerMeta.get(peerId);
+    const pc = P.pcs.get(peerId);
+    if (!meta || !pc || !P.code) return;
+    if (meta.iceRestartTimer) return;
+    meta.iceRestartTimer = setTimeout(() => {
+      meta.iceRestartTimer = 0;
+      const curPc = P.pcs.get(peerId);
+      const curMeta = P.peerMeta.get(peerId);
+      if (!curPc || !curMeta || !P.code || !P.members.has(peerId)) return;
+      const st = curPc.iceConnectionState;
+      const cs = curPc.connectionState;
+      if (st === 'connected' || st === 'completed') return;
+      if (st !== 'failed' && st !== 'disconnected' && cs !== 'failed') return;
+      const now = Date.now();
+      if (now - curMeta.lastRestartAt < 2500) return;
+      curMeta.lastRestartAt = now;
+      curMeta.restartAttempts++;
+      if (curMeta.restartAttempts <= 4) {
+        negotiatePeer(peerId, true);
+      } else {
+        closePeer(peerId);
+        if (P.code && P.members.has(peerId)) {
+          ensurePeerConnection(peerId, P.id < peerId);
+        }
+      }
+    }, delayMs);
+  }
+
+  function attachLocalTrackToPeer(peerId, pc, shouldRenegotiate) {
+    if (!pc || !P.stream) return;
+    const track = P.stream.getAudioTracks()[0];
+    if (!track) return;
+    const meta = P.peerMeta.get(peerId);
+    let transceiver = meta && meta.audioTransceiver;
+    if (!transceiver && pc.getTransceivers) {
+      transceiver = pc.getTransceivers().find(t =>
+        (t.sender && t.sender.track && t.sender.track.kind === 'audio') ||
+        (t.receiver && t.receiver.track && t.receiver.track.kind === 'audio')
+      ) || null;
+      if (meta && transceiver) meta.audioTransceiver = transceiver;
+    }
+
+    let needNeg = false;
+    if (transceiver && transceiver.sender) {
+      try {
+        if (transceiver.direction !== 'sendrecv') {
+          transceiver.direction = 'sendrecv';
+          needNeg = true;
+        }
+      } catch (e) {}
+      if (transceiver.sender.track !== track) {
+        try {
+          const rep = transceiver.sender.replaceTrack(track);
+          if (rep && typeof rep.then === 'function') {
+            rep.then(() => {
+              if (shouldRenegotiate) negotiatePeer(peerId, false);
+            }).catch(() => {
+              if (shouldRenegotiate) negotiatePeer(peerId, false);
+            });
+          } else if (shouldRenegotiate) {
+            negotiatePeer(peerId, false);
+          }
+          return;
+        } catch (e) {
+          needNeg = true;
+        }
+      } else if (transceiver.currentDirection && transceiver.currentDirection !== 'sendrecv' && transceiver.currentDirection !== 'sendonly') {
+        needNeg = true;
+      }
+    } else {
+      const senders = pc.getSenders ? pc.getSenders() : [];
+      const existing = senders.find(s => s.track && s.track.kind === 'audio');
+      if (existing) {
+        if (existing.track !== track) {
+          try { existing.replaceTrack(track).catch(() => {}); } catch (e) {}
+          needNeg = true;
+        }
+      } else {
+        try {
+          pc.addTrack(track, P.stream);
+          needNeg = true;
+        } catch (e) {}
+      }
+    }
+
+    if (shouldRenegotiate && needNeg) {
+      negotiatePeer(peerId, false);
     }
   }
 
@@ -1221,18 +1466,40 @@
     let pc = P.pcs.get(peerId);
     if (pc) return pc;
     try {
-      pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      pc = new RTCPeerConnection(RTC_CONFIG);
     } catch (e) {
-      return null;
+      try { pc = new RTCPeerConnection({ iceServers: ICE_SERVERS }); } catch (e2) { return null; }
     }
+    const meta = {
+      polite: P.id < peerId,
+      makingOffer: false,
+      ignoreOffer: false,
+      isSettingRemoteAnswerPending: false,
+      iceQueue: [],
+      iceRestartTimer: 0,
+      restartAttempts: 0,
+      lastRestartAt: 0,
+      remoteStream: null,
+      audioTransceiver: null
+    };
     P.pcs.set(peerId, pc);
+    P.peerMeta.set(peerId, meta);
 
-    if (P.stream) {
-      for (const track of P.stream.getAudioTracks()) {
-        try { pc.addTrack(track, P.stream); } catch (e) {}
+    const localTrack = P.stream && P.stream.getAudioTracks ? P.stream.getAudioTracks()[0] : null;
+    if (localTrack) {
+      if (pc.addTransceiver) {
+        try {
+          meta.audioTransceiver = pc.addTransceiver(localTrack, { direction: 'sendrecv', streams: [P.stream] });
+        } catch (e) {
+          try { pc.addTrack(localTrack, P.stream); } catch (e2) {}
+        }
+      } else {
+        try { pc.addTrack(localTrack, P.stream); } catch (e) {}
       }
     } else if (pc.addTransceiver) {
-      try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+      try {
+        meta.audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+      } catch (e) {}
     }
 
     pc.onicecandidate = ev => {
@@ -1241,33 +1508,57 @@
       }
     };
 
-    pc.ontrack = ev => {
-      const stream = ev.streams && ev.streams[0];
-      if (!stream) return;
-      let au = P.audios.get(peerId);
-      if (!au) {
-        au = document.createElement('audio');
-        au.autoplay = true;
-        au.playsInline = true;
-        au.style.display = 'none';
-        document.body.appendChild(au);
-        P.audios.set(peerId, au);
+    pc.onnegotiationneeded = () => {
+      if (pc.currentRemoteDescription || shouldOffer || P.id < peerId) {
+        negotiatePeer(peerId, false);
       }
-      au.srcObject = stream;
-      applyRemoteAudioState(peerId);
-      au.play().catch(() => {});
+    };
+
+    pc.ontrack = ev => {
+      if (ev.track && ev.track.kind !== 'audio') return;
+      const stream = (ev.streams && ev.streams[0]) || (ev.track ? new MediaStream([ev.track]) : null);
+      if (!stream) return;
+      meta.remoteStream = stream;
+      const au = getOrCreatePeerAudio(peerId);
+      if (au.srcObject !== stream) au.srcObject = stream;
+      playRemoteAudio(peerId, au);
+      if (ev.track) {
+        ev.track.onunmute = () => playRemoteAudio(peerId, au);
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      const st = pc.iceConnectionState;
+      if (st === 'connected' || st === 'completed') {
+        clearTimeout(meta.iceRestartTimer);
+        meta.iceRestartTimer = 0;
+        meta.restartAttempts = 0;
+        const au = P.audios.get(peerId);
+        if (au && au.srcObject && au.paused) playRemoteAudio(peerId, au);
+      } else if (st === 'failed') {
+        scheduleIceRestart(peerId, 400);
+      } else if (st === 'disconnected') {
+        scheduleIceRestart(peerId, 4000);
+      }
     };
 
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
-        closePeer(peerId);
+      const st = pc.connectionState;
+      if (st === 'connected') {
+        clearTimeout(meta.iceRestartTimer);
+        meta.iceRestartTimer = 0;
+        meta.restartAttempts = 0;
+        const au = P.audios.get(peerId);
+        if (au && au.srcObject && au.paused) playRemoteAudio(peerId, au);
+      } else if (st === 'failed') {
+        scheduleIceRestart(peerId, 500);
+      } else if (st === 'closed') {
+        if (P.pcs.get(peerId) === pc) closePeer(peerId);
       }
     };
 
     if (shouldOffer) {
-      pc.createOffer().then(offer => pc.setLocalDescription(offer)).then(() => {
-        pub('sig', { t: 'offer', from: P.id, to: peerId, sdp: pc.localDescription }, 1);
-      }).catch(() => {});
+      negotiatePeer(peerId, false);
     }
     return pc;
   }
@@ -1276,6 +1567,7 @@
     const au = P.audios.get(peerId);
     if (!au) return;
     const m = P.members.get(peerId);
+    au.volume = 1;
     au.muted = P.deafened || !!(m && m.localMuted);
   }
 
@@ -1287,24 +1579,46 @@
     if (!msg || msg.to !== P.id || !msg.from || msg.from === P.id) return;
     if (msg.t === 'offer' && msg.sdp) {
       const pc = ensurePeerConnection(msg.from, false);
-      if (!pc) return;
+      const meta = P.peerMeta.get(msg.from);
+      if (!pc || !meta) return;
+      const readyForOffer = !meta.makingOffer && (pc.signalingState === 'stable' || meta.isSettingRemoteAnswerPending);
+      const offerCollision = !readyForOffer;
+      meta.ignoreOffer = !meta.polite && offerCollision;
+      if (meta.ignoreOffer) return;
       try {
+        if (offerCollision && pc.signalingState !== 'stable') {
+          try { await pc.setLocalDescription({ type: 'rollback' }); } catch (e) {}
+        }
         await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        await flushIceQueue(msg.from, pc, meta);
+        if (P.stream) attachLocalTrackToPeer(msg.from, pc, false);
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
         pub('sig', { t: 'answer', from: P.id, to: msg.from, sdp: pc.localDescription }, 1);
       } catch (e) {}
     } else if (msg.t === 'answer' && msg.sdp) {
       const pc = P.pcs.get(msg.from);
-      if (!pc) return;
+      const meta = P.peerMeta.get(msg.from);
+      if (!pc || !meta) return;
+      if (pc.signalingState !== 'have-local-offer') return;
       try {
+        meta.isSettingRemoteAnswerPending = true;
         await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-      } catch (e) {}
+        meta.isSettingRemoteAnswerPending = false;
+        await flushIceQueue(msg.from, pc, meta);
+      } catch (e) {
+        meta.isSettingRemoteAnswerPending = false;
+      }
     } else if (msg.t === 'key') {
       await receiveWrappedRoomKey(msg);
     } else if (msg.t === 'ice' && msg.c) {
-      const pc = P.pcs.get(msg.from);
-      if (!pc) return;
+      const pc = P.pcs.get(msg.from) || ensurePeerConnection(msg.from, false);
+      const meta = P.peerMeta.get(msg.from);
+      if (!pc || !meta) return;
+      if (!pc.remoteDescription || !pc.remoteDescription.type) {
+        if (meta.iceQueue.length < 120) meta.iceQueue.push(msg.c);
+        return;
+      }
       try {
         await pc.addIceCandidate(new RTCIceCandidate(msg.c));
       } catch (e) {}
@@ -1361,6 +1675,8 @@
     renderAll();
     publishPresence(false);
 
+    bindAudioUnlockGesture();
+    unlockPartyAudio();
     initMic();
 
     const brokers = getBrokers();
@@ -1452,7 +1768,19 @@
     clearInterval(P.hbTimer);
     clearInterval(P.pruneTimer);
     P.hbTimer = setInterval(() => {
-      if (P.code && P.connected) broadcastState('hb');
+      if (P.code && P.connected) {
+        broadcastState('hb');
+        for (const [id] of P.members) {
+          if (id === P.id) continue;
+          const pc = P.pcs.get(id);
+          if (!pc) {
+            ensurePeerConnection(id, P.id < id);
+          } else if (P.stream) {
+            const hasLocal = (pc.getSenders ? pc.getSenders() : []).some(s => s.track && s.track.kind === 'audio');
+            if (!hasLocal) attachLocalTrackToPeer(id, pc, true);
+          }
+        }
+      }
     }, 4000);
     P.pruneTimer = setInterval(() => {
       if (!P.code) return;
@@ -1536,6 +1864,8 @@
         if (o.t === 'join') broadcastState('hb');
         if (P.id < o.id) ensurePeerConnection(o.id, true);
         else ensurePeerConnection(o.id, false);
+      } else if (!P.pcs.has(o.id)) {
+        ensurePeerConnection(o.id, P.id < o.id);
       }
       renderHeader();
       renderMembers();
@@ -1631,6 +1961,8 @@
     P.pruneTimer = 0;
     P.client = null;
     for (const id of Array.from(P.pcs.keys())) closePeer(id);
+    P.peerMeta.clear();
+    P.audioBlocked = false;
     stopMic();
     P.code = '';
     P.isHost = false;
@@ -1672,6 +2004,7 @@
   }
 
   function toggleMute() {
+    unlockPartyAudio();
     if (P.micState === 'denied' || P.micState === 'idle') {
       initMic();
       return;
@@ -1688,6 +2021,7 @@
   function toggleDeafen() {
     P.deafened = !P.deafened;
     applyAllRemoteAudio();
+    if (!P.deafened) unlockPartyAudio();
     renderControls();
     renderHud();
   }
@@ -1955,20 +2289,31 @@
   function renderVoiceBanner() {
     const b = $('partyMicBanner');
     if (!b) return;
-    if (!P.code || P.micState === 'ready' || P.micState === 'idle') {
+    const txt = $('partyMicBannerTxt');
+    const retry = $('partyMicRetry');
+    if (!P.code) {
       b.classList.add('hide');
       return;
     }
-    b.classList.remove('hide');
-    const txt = $('partyMicBannerTxt');
-    const retry = $('partyMicRetry');
     if (P.micState === 'requesting') {
+      b.classList.remove('hide');
       if (txt) txt.textContent = 'Activation du micro…';
       if (retry) retry.classList.add('hide');
-    } else {
-      if (txt) txt.textContent = 'Micro non autorisé — le chat écrit reste actif';
-      if (retry) retry.classList.remove('hide');
+      return;
     }
+    if (P.micState === 'denied') {
+      b.classList.remove('hide');
+      if (txt) txt.textContent = 'Micro non autorisé — le chat écrit reste actif';
+      if (retry) { retry.textContent = 'Réessayer'; retry.classList.remove('hide'); }
+      return;
+    }
+    if (P.audioBlocked) {
+      b.classList.remove('hide');
+      if (txt) txt.textContent = '🔊 Appuie pour activer le son';
+      if (retry) { retry.textContent = 'Activer'; retry.classList.remove('hide'); }
+      return;
+    }
+    b.classList.add('hide');
   }
 
   function renderMembers() {
@@ -2257,7 +2602,10 @@
     bind('partySndBtn', toggleDeafen);
     bind('partyMusicBtn', toggleGameMusic);
     bind('partyLeaveBtn', () => leaveParty(false));
-    bind('partyMicRetry', () => initMic());
+    bind('partyMicRetry', () => {
+      if (P.audioBlocked) unlockPartyAudio();
+      else initMic();
+    });
 
     wireFriendInput('partyFriendInput', 'partyAddFriendBtn');
     wireFriendInput('partyFriendInputActive', 'partyAddFriendBtnActive');
@@ -2418,6 +2766,56 @@
       }
     },
     toggleE2eePopover,
+    unlockAudio: unlockPartyAudio,
+    async peerStates() {
+      const out = {};
+      for (const [peerId, pc] of P.pcs) {
+        const au = P.audios.get(peerId) || null;
+        const recvTracks = (pc.getReceivers ? pc.getReceivers() : [])
+          .map(r => r.track)
+          .filter(t => t && t.kind === 'audio');
+        const sendTracks = (pc.getSenders ? pc.getSenders() : [])
+          .map(s => s.track)
+          .filter(t => t && t.kind === 'audio');
+        let bytesReceived = 0;
+        let packetsReceived = 0;
+        let bytesSent = 0;
+        let packetsSent = 0;
+        try {
+          const stats = await pc.getStats();
+          stats.forEach(s => {
+            if (s.type === 'inbound-rtp' && (s.kind === 'audio' || s.mediaType === 'audio')) {
+              bytesReceived += Number(s.bytesReceived || 0);
+              packetsReceived += Number(s.packetsReceived || 0);
+            } else if (s.type === 'outbound-rtp' && (s.kind === 'audio' || s.mediaType === 'audio')) {
+              bytesSent += Number(s.bytesSent || 0);
+              packetsSent += Number(s.packetsSent || 0);
+            }
+          });
+        } catch (e) {}
+        const hasRemoteTrack = recvTracks.some(t => t.readyState === 'live');
+        const remoteTrackMuted = recvTracks.length ? recvTracks.every(t => t.muted) : true;
+        out[peerId] = {
+          ice: pc.iceConnectionState,
+          conn: pc.connectionState || pc.iceConnectionState,
+          sig: pc.signalingState,
+          hasLocalTrack: sendTracks.some(t => t.readyState === 'live'),
+          hasRemoteTrack,
+          remoteTrackMuted,
+          audioAttached: !!(au && au.isConnected),
+          playsInline: !!(au && au.playsInline),
+          audioPaused: au ? !!au.paused : true,
+          audioMuted: au ? !!au.muted : true,
+          audioVolume: au ? Number(au.volume) : 0,
+          remoteAudioPlaying: !!(au && au.isConnected && au.srcObject && !au.paused && !au.muted && au.volume > 0),
+          bytesReceived,
+          packetsReceived,
+          bytesSent,
+          packetsSent
+        };
+      }
+      return out;
+    },
     get isE2EE() { return !!(P.e2ee.supported && P.e2ee.ready); },
     get safetyCode() { return P.e2ee.safetyCode; },
     get epoch() { return P.e2ee.epoch; },
