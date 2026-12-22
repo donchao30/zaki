@@ -1,0 +1,61 @@
+name: Zaki
+options:
+  bundleIdPrefix: fr.zaki
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.0"
+settings:
+  base:
+    PRODUCT_BUNDLE_IDENTIFIER: fr.zaki.jeu
+    TARGETED_DEVICE_FAMILY: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0"
+    CURRENT_PROJECT_VERSION: "1"
+    INFOPLIST_FILE: Zaki/Info.plist
+    CODE_SIGN_ENTITLEMENTS: Zaki/Zaki.entitlements
+    CODE_SIGN_STYLE: Automatic
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    TARGETED_DEVICE_FAMILY: "1"
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    from: 8.0.0
+targets:
+  Zaki:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Zaki
+        excludes:
+          - Products.storekit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.zaki.jeu
+        PRODUCT_NAME: Zaki
+        INFOPLIST_FILE: Zaki/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Zaki/Zaki.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+    entitlements:
+      path: Zaki/Zaki.entitlements
+    dependencies:
+      - sdk: WebKit.framework
+      - sdk: StoreKit.framework
+      - sdk: AuthenticationServices.framework
+      - sdk: AVFoundation.framework
+      - sdk: Network.framework
+      - sdk: CryptoKit.framework
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    scheme:
+      testTargets: []
+      storeKitConfiguration: Zaki/Products.storekit

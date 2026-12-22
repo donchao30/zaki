@@ -1,7 +1,7 @@
-# Achats Zaki — Google Play Billing
+# Achats Zaki — Google Play Billing et Apple StoreKit
 
 Les packs de gemmes et le Passe Premium sont des achats réels (euros), comme sur Stumble Guys.
-Aucun achat fictif n’est crédité dans le navigateur ni sur iPhone.
+Aucun achat fictif n’est crédité dans le navigateur. Sur iPhone, les achats passent uniquement par StoreKit (voir IOS.md).
 
 ## Pont JavaScript (déjà dans game.js)
 
@@ -24,7 +24,9 @@ window.onZakiPurchaseError({ sku: 'gems_250', message: '...' })
 
 Le jeu crédite alors les gemmes ou active le Passe. Il n’y a aucune clé, aucun mot de passe et aucun secret dans le code du jeu.
 
-Si `AndroidBilling` est absent (navigateur, iPhone, APK pas encore branché), le bouton d’achat ouvre une fenêtre claire : « Achat disponible dans l’appli Android ». Rien n’est débité, rien n’est crédité.
+Si `AndroidBilling` et `IOSBilling` sont absents (navigateur, appli pas encore branchée), le bouton d’achat ouvre une fenêtre claire. Sur iPhone / iPad le message indique l’appli iOS et l’App Store ; ailleurs, l’appli Android et Google Play. Aucun paiement web n’est proposé sur iOS. Rien n’est débité, rien n’est crédité.
+
+Dans l’appli iPhone, `window.IOSBilling.purchase(sku)` lance StoreKit 2. Après crédit, le jeu appelle `IOSBilling.confirm` ; la transaction n’est terminée qu’à ce moment-là. Un bouton « Restaurer mes achats » récupère les transactions encore non terminées.
 
 ## IDs produits (Play Console, type « in-app »)
 
@@ -58,6 +60,10 @@ Packs de gemmes : produits consommables (il faut les consommer après `onZakiPur
 4. Ajouter des comptes de testeurs de licence pour valider le flux sans vrai débit.
 5. Remplir la fiche d’information sur les achats in-app si Google le demande.
 
-## Hors Android
+## iPhone (App Store)
 
-iPhone / navigateur : le bouton fonctionne, il ouvre seulement le message « Achat disponible dans l’appli Android ». Pas d’Apple IAP dans cette version.
+Les 7 mêmes identifiants produits doivent être créés dans App Store Connect (consommables). Voir **IOS.md** pour la compilation GitHub Actions, les secrets et TestFlight.
+
+## Navigateur
+
+Le bouton fonctionne, il ouvre seulement le message d’achat dans l’appli (Android ou iPhone selon l’appareil). Pas de paiement web.

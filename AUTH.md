@@ -1,6 +1,6 @@
-# Connexion Google / Facebook et sauvegarde en ligne — Zaki
+# Connexion Google / Facebook / Apple et sauvegarde en ligne — Zaki
 
-Le joueur relie son compte à Google ou Facebook : ses skins, pièces, gemmes, niveau et réglages
+Le joueur relie son compte à Google, Facebook, Apple ou un compte Zaki : ses skins, pièces, gemmes, niveau et réglages
 sont sauvegardés en ligne (Firebase) et retrouvés sur un autre téléphone.
 Sans connexion, le jeu marche comme avant (invité, sauvegarde sur le téléphone).
 
@@ -12,7 +12,8 @@ Il reste à créer le projet Firebase et l'app Facebook, puis à remplir `fireba
 1. Va sur https://console.firebase.google.com et crée un projet « Zaki » (Google Analytics : pas nécessaire).
 2. **Authentication** > Commencer > onglet **Sign-in method** :
    - active **Google** (choisis ton e-mail d'assistance) ;
-   - active **Facebook** (voir étape 2 pour l'ID et le secret de l'app Facebook).
+   - active **Facebook** (voir étape 2 pour l'ID et le secret de l'app Facebook) ;
+   - active **Apple** (obligatoire pour l'App Store dès que Google est proposé — voir IOS.md).
 3. **Authentication** > **Settings** > **Domaines autorisés** : ajoute `donchao30.github.io`.
 4. **Firestore Database** > Créer une base (mode production, région `eur3` ou proche).
    Onglet **Règles**, colle ceci puis **Publier** :
@@ -121,3 +122,12 @@ Même principe avec le SDK Facebook : `AndroidAuth.signIn('facebook')` → conne
 Puis mettre `facebook: true` dans `firebase-config.js`.
 
 Si `AndroidAuth` est absent (navigateur, PWA), le jeu utilise la fenêtre de connexion web de Firebase.
+
+## 5. Appli iPhone
+
+Dans la `WKWebView` iOS, le jeu appelle `IOSAuth.signIn('apple'|'google')` (pont injecté par l'appli).
+Sign in with Apple est natif (`ASAuthorizationController`). Google utilise le SDK Google Sign-In, sans popup bloquée.
+Détail, client OAuth iOS et secrets : voir **IOS.md**.
+
+Le joueur peut supprimer son compte dans **Réglages > Général > Sauvegarde > Supprimer mon compte**
+(document `joueurs/{uid}` puis compte Firebase Auth).

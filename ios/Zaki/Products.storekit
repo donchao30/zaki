@@ -1,0 +1,16 @@
+{
+  "identifier" : "ZakiProducts",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    { "displayPrice" : "1.99", "familyShareable" : false, "internalID" : "gems_250", "localizations" : [{ "description" : "100 gemmes", "displayName" : "100 gemmes", "locale" : "fr_FR" }], "productID" : "gems_250", "referenceName" : "100 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "4.99", "familyShareable" : false, "internalID" : "gems_800", "localizations" : [{ "description" : "280 gemmes", "displayName" : "280 gemmes", "locale" : "fr_FR" }], "productID" : "gems_800", "referenceName" : "280 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "7.99", "familyShareable" : false, "internalID" : "gems_1600", "localizations" : [{ "description" : "480 gemmes", "displayName" : "480 gemmes", "locale" : "fr_FR" }], "productID" : "gems_1600", "referenceName" : "480 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "14.99", "familyShareable" : false, "internalID" : "gems_3500", "localizations" : [{ "description" : "950 gemmes", "displayName" : "950 gemmes", "locale" : "fr_FR" }], "productID" : "gems_3500", "referenceName" : "950 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "29.99", "familyShareable" : false, "internalID" : "gems_7500", "localizations" : [{ "description" : "2000 gemmes", "displayName" : "2000 gemmes", "locale" : "fr_FR" }], "productID" : "gems_7500", "referenceName" : "2000 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "59.99", "familyShareable" : false, "internalID" : "gems_16000", "localizations" : [{ "description" : "4200 gemmes", "displayName" : "4200 gemmes", "locale" : "fr_FR" }], "productID" : "gems_16000", "referenceName" : "4200 gemmes", "type" : "Consumable" },
+    { "displayPrice" : "4.99", "familyShareable" : false, "internalID" : "pass_premium", "localizations" : [{ "description" : "Passe Premium 1 semaine", "displayName" : "Passe Premium", "locale" : "fr_FR" }], "productID" : "pass_premium", "referenceName" : "Passe Premium", "type" : "Consumable" }
+  ],
+  "settings" : { "_failTransactionsEnabled" : false, "_locale" : "fr_FR", "_storefront" : "FRA", "_storeKitErrors" : [] },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

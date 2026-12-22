@@ -3043,6 +3043,7 @@ function openPage(id) {
   if (id === 'profile') { renderProfile(); setShow([[myChar, 0]]); }
   if (id === 'pass') { pwScrollInit = false; renderPass(); setShow([[PW_FEAT, 0]]); }
   if (id === 'shop') shopTab('gems');
+  else { const rb = $('shRestore'); if (rb) rb.classList.add('hide'); }
 }
 function enterLobby() {
   // fin d'une partie rapide (Jouer) : on quitte la partie en ligne, chacun revient à son propre accueil
@@ -3307,8 +3308,21 @@ $('shMPass').addEventListener('click', () => { sfx('tap'); openPage('pass'); });
 function shopTab(t) { ['Offers', 'Gems', 'Gift'].forEach(k => $('shM' + k).classList.toggle('on', k.toLowerCase() === t)); $('shTag').textContent = t === 'gems' ? TR('sh_gems') : t === 'gift' ? TR('sh_free') : TR('sh_offers');
   ['shC0', 'shC1', 'shC2', 'shC4'].forEach(id => $(id).classList.toggle('hide', t !== 'offers')); ['shC3', 'shC5'].forEach(id => $(id).classList.toggle('hide', t !== 'gift' && t !== 'offers'));
   for (let i = 0; i < 6; i++) $('shG' + i).classList.toggle('hide', t !== 'gems');
-  if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; } }
+  if (t === 'gift') { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC1').style.left; $('shC3').style.top = $('shC5').style.top = $('shC0').style.top; } else { $('shC3').style.left = $('shC0').style.left; $('shC5').style.left = $('shC2').style.left; $('shC3').style.top = $('shC5').style.top = $('shC4').style.top; }
+  ensureRestoreBtn();
+}
 $('shMOffers').addEventListener('click', () => { sfx('tap'); shopTab('offers'); }); $('shMGems').addEventListener('click', () => { sfx('tap'); shopTab('gems'); }); $('shMGift').addEventListener('click', () => { sfx('tap'); shopTab('gift'); });
+function ensureRestoreBtn() {
+  if (!iosBillingBridge()) return;
+  let b = $('shRestore');
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.id = 'shRestore'; b.className = 'shrestore';
+    b.addEventListener('click', () => Billing.restore());
+    const shop = $('shop'); if (shop) shop.appendChild(b);
+  }
+  b.textContent = TR('pay_restore');
+  b.classList.toggle('hide', !(UI.cur === 'shop'));
+}
 const GEMPACKS = [
   { sku: 'gems_250', gems: 100, eur: '1,99' },
   { sku: 'gems_800', gems: 280, eur: '4,99' },
@@ -3317,35 +3331,71 @@ const GEMPACKS = [
   { sku: 'gems_7500', gems: 2000, eur: '29,99' },
   { sku: 'gems_16000', gems: 4200, eur: '59,99' }
 ];
+function isIosDevice() {
+  return /ZakiIOS|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function iosBillingBridge() {
+  if (window.IOSBilling && typeof window.IOSBilling.purchase === 'function') return window.IOSBilling;
+  const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosBilling;
+  if (!h || typeof h.postMessage !== 'function') return null;
+  return {
+    purchase(sku) { h.postMessage({ action: 'purchase', sku: String(sku) }); },
+    restore() { h.postMessage({ action: 'restore' }); },
+    confirm(payload) { h.postMessage(Object.assign({ action: 'confirm' }, payload || {})); }
+  };
+}
 const Billing = {
   buy(sku) {
     if (window.AndroidBilling && typeof window.AndroidBilling.purchase === 'function') {
       window.AndroidBilling.purchase(sku);
       return;
     }
+    const ios = iosBillingBridge();
+    if (ios) { ios.purchase(sku); return; }
     Billing.needApp();
   },
+  restore() {
+    const ios = iosBillingBridge();
+    if (ios && typeof ios.restore === 'function') { sfx('tap'); toast(TR('pay_restore_wait')); ios.restore(); return; }
+    toast(TR('pay_restore_na'));
+  },
   needApp() {
-    const w = $('paywall'); if (!w) { toast('Achat disponible dans l\'appli Android'); return; }
+    const ios = isIosDevice();
+    const w = $('paywall'); if (!w) { toast(ios ? TR('pay_title_ios') : TR('pay_title')); return; }
+    const h2 = w.querySelector('h2'), p = w.querySelector('p');
+    if (h2) h2.textContent = ios ? TR('pay_title_ios') : TR('pay_title');
+    if (p) p.textContent = ios ? TR('pay_desc_ios') : TR('pay_desc');
     w.classList.remove('hide');
   },
   close() { const w = $('paywall'); if (w) w.classList.add('hide'); },
   fulfill(sku) {
     if (sku === 'pass_premium') {
-      const p = passW(); if (p.prem) return;
-      p.prem = true; store.set('pw', p); toast('Passe Premium débloqué !'); sfx('win'); buzz(60); refreshLobby(); if (UI.cur === 'pass') renderPass(); return;
+      const p = passW(); if (p.prem) return true;
+      p.prem = true; store.set('pw', p); toast('Passe Premium débloqué !'); sfx('win'); buzz(60); refreshLobby(); if (UI.cur === 'pass') renderPass(); return true;
     }
     const pack = GEMPACKS.find(x => x.sku === sku);
-    if (!pack) return;
+    if (!pack) return false;
     gems += pack.gems; store.set('gems', gems); refreshLobby(); sfx('win'); buzz(40); toast('+' + pack.gems.toLocaleString('fr-FR') + ' gemmes !');
+    return true;
+  },
+  confirmIos(sku, tid) {
+    const ios = iosBillingBridge();
+    if (ios && typeof ios.confirm === 'function') ios.confirm({ sku: sku || '', transactionId: tid ? String(tid) : '' });
   }
 };
 window.onZakiPurchase = res => {
   const sku = typeof res === 'string' ? res : res && res.sku;
   const ok = typeof res === 'string' || !res || res.ok !== false;
-  if (ok && sku) Billing.fulfill(sku);
+  const tid = res && (res.transactionId || res.purchaseToken);
+  if (!(ok && sku)) return;
+  const seen = store.get('iapSeen', []);
+  if (tid && seen.indexOf(String(tid)) >= 0) { Billing.confirmIos(sku, tid); return; }
+  if (!Billing.fulfill(sku)) return;
+  if (tid) { seen.push(String(tid)); store.set('iapSeen', seen.slice(-80)); }
+  Billing.confirmIos(sku, tid);
 };
 window.onZakiPurchaseError = () => { toast('Achat annulé'); };
+window.onZakiRestoreDone = r => { toast((r && r.count) ? TR('pay_restore_ok') : TR('pay_restore_empty')); };
 GEMPACKS.forEach((pack, i) => { const b = $('shGb' + i) || ($('shG' + i) && $('shG' + i).querySelector('button')); if (b) b.addEventListener('click', () => { sfx('tap'); Billing.buy(pack.sku); }); });
 if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing.close(); });
 $('shGoQ').addEventListener('click', () => openQuests());
@@ -3552,6 +3602,8 @@ function renderSettings() {
     row(TR('set_vib'), TR('set_vib_sub'), toggle('vib', () => buzz(40)));
     row(TR('set_account'), TR('set_account_sub'), btn(TR('open_btn'), accountPanel, 'setAccount'));
     row(TR('set_cloud'), CLOUD.user ? TR('set_cloud_linked', { prov: CLOUD.prov }) : (window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook ? TR('set_cloud_sub_gf') : TR('set_cloud_sub_g')), btn(CLOUD.user ? TR('set_connected') : TR('set_connect'), () => CLOUD.user ? cloudPanel() : loginWindow(false), 'setCloud'));
+    if (CLOUD.user) row(TR('del_row'), TR('del_row_sub'), btn(TR('del_btn'), deleteAccountPanel, 'setDelete'));
+    if (iosBillingBridge()) row(TR('set_restore'), TR('set_restore_sub'), btn(TR('pay_restore'), () => Billing.restore(), 'setRestore'));
     row(TR('set_parent'), TR('set_parent_sub'), btn(TR('open_btn'), () => askPin(parentPanel), 'setParent'));
     row(TR('set_tour'), TR('set_tour_sub'), btn(TR('set_tour_btn'), () => { sfx('tap'); window.__dailyShown = true; openPage('lobby'); setTimeout(() => { if (window.__zakiTour) window.__zakiTour.start(true); }, 220); }, 'setReplayTour'));
     row(TR('set_reset'), TR('set_reset_sub'), btn(TR('set_reset_btn'), () => { Object.assign(SET, DEFSET); resetControlsLayout(true); saveSet(); music.volume = SET.mus / 100 * 0.7; window.dispatchEvent(new CustomEvent('zaki:musicchange', { detail: { muted: SET.mus <= 0, mus: SET.mus } })); applyBtn(); applyGfx(); resize(); applyFps(); toast(TR('set_reset_toast')); renderSettings(); }, 'setReset'));
@@ -4883,7 +4935,7 @@ requestAnimationFrame(loop);
    La configuration publique du projet Firebase est dans firebase-config.js (window.ZAKI_FIREBASE).
    Aucun mot de passe ni secret ici. Dans l'APK, un pont natif optionnel window.AndroidAuth est utilisé (voir AUTH.md). */
 var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false, manualAuth: false }; // var : utilisé par store.set dès le démarrage
-var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState)$/;
+var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState|pendingDelete|iapSeen)$/;
 function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
 // ancienne appli Android sans pont natif : Google y refuse la connexion web, on ne la propose pas
 function oldApk() { return /ZakiApp/.test(navigator.userAgent) && !(window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function'); }
@@ -4899,7 +4951,15 @@ function cloudInit() {
   CLOUD.ready.catch(() => { CLOUD.ready = null; });
   return CLOUD.ready;
 }
-function provName(u) { const p = (u.providerData[0] || {}).providerId || ''; return p.includes('facebook') ? 'Facebook' : p.includes('google') ? 'Google' : p === 'password' ? 'Compte Zaki (' + zakiIdLabel(u) + ')' : 'ton compte'; }
+function provName(u) { const p = (u.providerData[0] || {}).providerId || ''; return p.includes('facebook') ? 'Facebook' : p.includes('google') ? 'Google' : p.includes('apple') ? 'Apple' : p === 'password' ? 'Compte Zaki (' + zakiIdLabel(u) + ')' : 'ton compte'; }
+function nativeAuthBridge() {
+  if (window.IOSAuth && typeof window.IOSAuth.signIn === 'function') return window.IOSAuth;
+  const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosAuth;
+  if (h && typeof h.postMessage === 'function') return { signIn(kind) { h.postMessage({ provider: String(kind || '') }); } };
+  if (window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function') return window.AndroidAuth;
+  return null;
+}
+function showAppleLogin() { return !oldApk(); }
 // Compte Zaki : un identifiant (ex. Ori30) devient <ori30>@id.zaki.jeu pour Firebase, un e-mail reste tel quel
 const ZID_DOM = '@id.zaki.jeu';
 function zakiIdLabel(u) { const e = (u && u.email) || ''; return e.endsWith(ZID_DOM) ? ((u.displayName) || e.slice(0, -ZID_DOM.length)) : e; }
@@ -4928,7 +4988,9 @@ function zakiAccount(mode, raw, pass, setErr) {
       const upd = (mode === 'create' && n.name) ? u.updateProfile({ displayName: n.name }).catch(() => { }) : Promise.resolve();
       return upd.then(() => {
         if (nm && (pname === 'Zak' || !store.get('name', '')) ) { pname = nm.slice(0, 14); store.set('name', pname); refreshLobby(); }
-        CLOUD.manualAuth = true; CLOUD.user = u; CLOUD.prov = provName(u); closeLogin(); bonusOnce(); refreshCloudRow(); return cloudSyncIn(false).then(() => true);
+        CLOUD.manualAuth = true; CLOUD.user = u; CLOUD.prov = provName(u); closeLogin(); bonusOnce(); refreshCloudRow();
+        if (store.get('pendingDelete', false)) { store.set('pendingDelete', false); deleteAccountNow(); return true; }
+        return cloudSyncIn(false).then(() => true);
       });
     });
   }).catch(e => { setErr(zakiAuthMsg(e && e.code)); return false; });
@@ -4988,22 +5050,38 @@ function cloudLogin(kind) {
   CLOUD.manualAuth = true;
   cloudInit().then(fb => {
     const A = fb.auth();
-    if (window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function') { window.AndroidAuth.signIn(kind); return; } // appli Android : connexion native
+    const native = nativeAuthBridge();
+    if (native) { native.signIn(kind); return; } // appli Android / iOS : connexion native (pas de popup bloquée)
     if (kind === 'google' && useGoogleRedirect()) { googleRedirect(); return; } // appli web (écran d'accueil) : pas de fenêtre, on passe par une redirection
-    const pr = kind === 'facebook' ? new fb.auth.FacebookAuthProvider() : new fb.auth.GoogleAuthProvider();
+    let pr;
+    if (kind === 'facebook') pr = new fb.auth.FacebookAuthProvider();
+    else if (kind === 'apple') { pr = new fb.auth.OAuthProvider('apple.com'); pr.addScope('email'); pr.addScope('name'); }
+    else pr = new fb.auth.GoogleAuthProvider();
     return A.signInWithPopup(pr).catch(e => { if (e && /popup/.test(e.code || '')) return A.signInWithRedirect(pr); throw e; })
       .then(() => { closeLogin(); bonusOnce(); });
   }).catch(e => { if (e && e.code === 'auth/popup-closed-by-user') return; toast('Connexion impossible, réessaie'); });
 }
-// réponse du pont natif Android : { provider: 'google'|'facebook', idToken?, accessToken? }
+// réponse du pont natif Android / iOS : { provider: 'google'|'facebook'|'apple', idToken?, accessToken?, nonce? }
 window.onZakiAuth = r => {
   CLOUD.manualAuth = true;
   cloudInit().then(fb => {
-    const c = r.provider === 'facebook' ? fb.auth.FacebookAuthProvider.credential(r.accessToken) : fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
-    return fb.auth().signInWithCredential(c).then(() => { closeLogin(); bonusOnce(); });
+    let c;
+    if (r.provider === 'facebook') c = fb.auth.FacebookAuthProvider.credential(r.accessToken);
+    else if (r.provider === 'apple') {
+      const ap = new fb.auth.OAuthProvider('apple.com');
+      c = ap.credential({ idToken: r.idToken, rawNonce: r.nonce || r.rawNonce });
+    } else c = fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
+    return fb.auth().signInWithCredential(c).then(() => {
+      closeLogin(); bonusOnce();
+      if (store.get('pendingDelete', false)) { store.set('pendingDelete', false); deleteAccountNow(); }
+    });
   }).catch(() => toast('Connexion impossible, réessaie'));
 };
-window.onZakiAuthError = () => toast('Connexion annulée');
+window.onZakiAuthError = r => {
+  const m = r && r.message;
+  if (m === 'google-ios-client-manquant') { toast('Connexion Google iPhone pas encore configurée'); return; }
+  toast('Connexion annulée');
+};
 // appli web installée (écran d'accueil) ou appli intégrée : la fenêtre Google ne revient pas au jeu
 function useGoogleRedirect() {
   const C = window.ZAKI_FIREBASE || {};
@@ -5027,7 +5105,7 @@ function googleRedirect() {
   if (!tok || !ok) { if (h.get('error')) setTimeout(() => toast('Connexion annulée'), 1500); return; }
   CLOUD.manualAuth = true;
   cloudInit().then(fb => fb.auth().signInWithCredential(fb.auth.GoogleAuthProvider.credential(tok)))
-    .then(() => { closeLogin(); bonusOnce(); })
+    .then(() => { closeLogin(); bonusOnce(); if (store.get('pendingDelete', false)) { store.set('pendingDelete', false); deleteAccountNow(); } })
     .catch(() => setTimeout(() => toast('Connexion impossible, réessaie'), 1500));
 })();
 function bonusOnce() { if (store.get('authBonus', false)) return; store.set('authBonus', true); gems += 50; store.set('gems', gems); refreshLobby(); toast('+50 gemmes offertes !'); }
@@ -5036,6 +5114,45 @@ function cloudPanel() {
     prow(b, 'Compte relié', pval(CLOUD.prov));
     prow(b, 'Sauvegarder maintenant', pbtn('Sauvegarder', '', () => cloudSave().then(() => toast('Sauvegardé ✓'))));
     prow(b, 'Se déconnecter', pbtn('Déconnexion', 'off', () => { cloudSave().then(() => window.firebase.auth().signOut()).then(() => { show('panel', false); toast('Déconnecté'); renderSettings(); }); }));
+    prow(b, TR('del_row'), pbtn(TR('del_btn'), 'off', deleteAccountPanel));
+  });
+}
+function wipeLocalAccount() {
+  try { Object.keys(localStorage).filter(k => k.indexOf('zaki_') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+}
+function deleteAccountPanel() {
+  sfx('tap');
+  if (!CLOUD.user) { toast(TR('del_need_login')); loginWindow(false); return; }
+  panel(TR('del_title'), b => {
+    const p = document.createElement('p'); p.textContent = TR('del_warn');
+    p.style.cssText = 'margin:8px 0 12px;font:700 15px Nunito,sans-serif;color:#ffe9a8;text-align:left';
+    b.appendChild(p);
+    prow(b, TR('del_confirm_lbl'), pbtn(TR('del_btn'), 'off', () => deleteAccountNow()));
+  });
+}
+function deleteAccountNow() {
+  if (!CLOUD.user || CLOUD.busy) return;
+  CLOUD.busy = true;
+  const uid = CLOUD.user.uid;
+  cloudInit().then(fb => {
+    const u = fb.auth().currentUser;
+    if (!u) throw new Error('nouser');
+    return CLOUD.db.collection('joueurs').doc(uid).delete().catch(() => { }).then(() => u.delete());
+  }).then(() => {
+    CLOUD.busy = false; CLOUD.user = null; CLOUD.prov = '';
+    wipeLocalAccount();
+    show('panel', false);
+    toast(TR('del_done'));
+    setTimeout(() => location.reload(), 900);
+  }).catch(e => {
+    CLOUD.busy = false;
+    if (e && e.code === 'auth/requires-recent-login') {
+      store.set('pendingDelete', true);
+      toast(TR('del_reauth'));
+      loginWindow(false);
+      return;
+    }
+    toast(TR('del_fail'));
   });
 }
 function closeLogin() { const w = $('loginWin'); if (w) w.remove(); }
@@ -5044,6 +5161,7 @@ function loginWindow(first) {
   closeLogin();
   const w = document.createElement('div'); w.id = 'loginWin'; w.className = 'loginwin';
   w.innerHTML = '<div class="lgbox lg2"><div class="lgcol lgleft"><div class="lggift">' + TR('lg_gift') + '</div><h2>' + TR('lg_title') + '</h2><p>' + TR('lg_desc') + '</p>'
+    + (showAppleLogin() ? '<button type="button" class="lgb lga" id="lgApple"><span><i class="lgic lgaic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.7 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.2c.9-1.3 1.2-2.5 1.2-2.6-.1 0-2.4-.9-2.4-3.9zM14.6 6.3c.6-.8 1.1-1.9.9-3-1 .1-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.5 2.9-1.4z"/></svg></i>' + TR('lg_apple') + '</span></button>' : '')
     + '<button type="button" class="lgb lgg" id="lgGoogle"><span><i class="lgic"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg></i>' + TR('lg_google') + '</span></button>'
     + '<button type="button" class="lgb lgf" id="lgFacebook"><span><i class="lgic lgfi">f</i>' + TR('lg_fb') + '</span></button>'
     + '<button type="button" class="lgb lgl" id="lgLater"><span>' + TR('lg_later') + '</span></button></div>'
@@ -5052,6 +5170,7 @@ function loginWindow(first) {
     + '<div class="lgpw"><input id="lgPw" type="password" autocomplete="new-password" maxlength="64" placeholder="' + TR('lg_pw_ph') + '" aria-label="' + TR('lg_pw_ph') + '"><button type="button" id="lgEye" aria-label="Toggle">👁</button></div>'
     + '<div class="lgerr" id="lgErr" role="alert"></div><button type="button" class="lgsub" id="lgSubmit"><span>' + TR('lg_mode_create') + '</span></button><button type="button" class="lgforgot hide" id="lgForgot">' + TR('lg_forgot') + '</button></div></div>';
   document.body.appendChild(w);
+  if ($('lgApple')) $('lgApple').addEventListener('click', () => cloudLogin('apple'));
   $('lgGoogle').addEventListener('click', () => cloudLogin('google'));
   if (!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.facebook)) $('lgFacebook').remove(); else
   $('lgFacebook').addEventListener('click', () => cloudLogin('facebook'));

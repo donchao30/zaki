@@ -297,6 +297,7 @@
       lg_forgot: 'Mot de passe oublié ?',
       lg_google: 'Continuer avec Google',
       lg_fb: 'Continuer avec Facebook',
+      lg_apple: 'Continuer avec Apple',
       lg_later: 'Plus tard',
       lg_err_inuse: 'Cet identifiant ou e-mail est déjà utilisé',
       lg_err_wrong: 'Identifiant ou mot de passe incorrect',
@@ -358,7 +359,26 @@
       ce_right: 'Caméra & Actions',
       rotate_msg: "Tourne ton téléphone<br>à l'horizontale",
       pay_title: "Achat disponible dans l'appli Android",
-      pay_desc: "Les gemmes et le Passe Premium s'achètent dans l'application Android, via Google Play."
+      pay_desc: "Les gemmes et le Passe Premium s'achètent dans l'application Android, via Google Play.",
+      pay_title_ios: "Achat disponible dans l'appli iPhone",
+      pay_desc_ios: "Les gemmes et le Passe Premium s'achètent dans l'application iPhone, via l'App Store. Aucun paiement web n'est proposé sur iOS.",
+      pay_restore: 'Restaurer mes achats',
+      pay_restore_wait: 'Recherche des achats…',
+      pay_restore_ok: 'Achats restaurés ✓',
+      pay_restore_empty: 'Aucun achat en attente à restaurer',
+      pay_restore_na: 'Restauration disponible dans l’appli iPhone',
+      del_row: 'Supprimer mon compte',
+      del_row_sub: 'Efface la sauvegarde en ligne et le compte Firebase',
+      del_title: 'Supprimer mon compte',
+      del_warn: 'Cette action est définitive. Ta sauvegarde en ligne (pièces, gemmes, skins, Passe) et ton compte seront effacés. Les achats déjà payés restent gérés par Apple ou Google.',
+      del_confirm_lbl: 'Confirmer la suppression',
+      del_btn: 'Supprimer mon compte',
+      del_need_login: 'Connecte-toi pour supprimer ton compte',
+      del_done: 'Compte supprimé',
+      del_fail: 'Suppression impossible, réessaie',
+      del_reauth: 'Reconnecte-toi pour confirmer la suppression',
+      set_restore: 'Achats',
+      set_restore_sub: 'Récupère un achat déjà payé mais pas encore crédité'
     },
 
     en: {
@@ -626,6 +646,7 @@
       lg_forgot: 'Forgot password?',
       lg_google: 'Continue with Google',
       lg_fb: 'Continue with Facebook',
+      lg_apple: 'Continue with Apple',
       lg_later: 'Later',
       lg_err_inuse: 'This username or email is already in use',
       lg_err_wrong: 'Incorrect username or password',
@@ -685,7 +706,26 @@
       ce_right: 'Camera & Actions',
       rotate_msg: 'Rotate your phone<br>to landscape',
       pay_title: 'Available in the Android app',
-      pay_desc: 'Gems and Premium Pass can be purchased in the Android app via Google Play.'
+      pay_desc: 'Gems and Premium Pass can be purchased in the Android app via Google Play.',
+      pay_title_ios: 'Available in the iPhone app',
+      pay_desc_ios: 'Gems and Premium Pass are purchased in the iPhone app via the App Store. Web payment is never offered on iOS.',
+      pay_restore: 'Restore purchases',
+      pay_restore_wait: 'Looking up purchases…',
+      pay_restore_ok: 'Purchases restored ✓',
+      pay_restore_empty: 'No pending purchase to restore',
+      pay_restore_na: 'Restore is available in the iPhone app',
+      del_row: 'Delete my account',
+      del_row_sub: 'Erases the online save and the Firebase account',
+      del_title: 'Delete my account',
+      del_warn: 'This cannot be undone. Your online save (coins, gems, skins, Pass) and your account will be erased. Purchases already paid stay managed by Apple or Google.',
+      del_confirm_lbl: 'Confirm deletion',
+      del_btn: 'Delete my account',
+      del_need_login: 'Sign in to delete your account',
+      del_done: 'Account deleted',
+      del_fail: 'Could not delete the account, try again',
+      del_reauth: 'Sign in again to confirm deletion',
+      set_restore: 'Purchases',
+      set_restore_sub: 'Recover a purchase that was paid but not credited yet'
     },
 
     es: {
@@ -953,6 +993,7 @@
       lg_forgot: '¿Olvidaste tu contraseña?',
       lg_google: 'Continuar con Google',
       lg_fb: 'Continuar con Facebook',
+      lg_apple: 'Continuar con Apple',
       lg_later: 'Más tarde',
       lg_err_inuse: 'Este usuario o correo ya está en uso',
       lg_err_wrong: 'Usuario o contraseña incorrectos',
@@ -1280,6 +1321,7 @@
       lg_forgot: 'Esqueceu a senha?',
       lg_google: 'Continuar com Google',
       lg_fb: 'Continuar com Facebook',
+      lg_apple: 'Continuar com a Apple',
       lg_later: 'Depois',
       lg_err_inuse: 'Este usuário ou e-mail já está em uso',
       lg_err_wrong: 'Usuário ou senha incorretos',
@@ -1607,6 +1649,7 @@
       lg_forgot: 'Passwort vergessen?',
       lg_google: 'Weiter mit Google',
       lg_fb: 'Weiter mit Facebook',
+      lg_apple: 'Weiter mit Apple',
       lg_later: 'Später',
       lg_err_inuse: 'Dieser Benutzername oder diese E-Mail wird bereits verwendet',
       lg_err_wrong: 'Falscher Benutzername oder falsches Passwort',
@@ -1934,6 +1977,7 @@
       lg_forgot: 'نسيت كلمة المرور؟',
       lg_google: 'المتابعة عبر Google',
       lg_fb: 'المتابعة عبر Facebook',
+      lg_apple: 'المتابعة عبر Apple',
       lg_later: 'لاحقاً',
       lg_err_inuse: 'اسم المستخدم أو البريد مستخدم بالفعل',
       lg_err_wrong: 'اسم المستخدم أو كلمة المرور غير صحيحة',
@@ -2288,10 +2332,11 @@
     if (ceR) ceR.textContent = t('ce_right');
     const rot = document.getElementById('rotate');
     if (rot) rot.innerHTML = t('rotate_msg');
+    const iosPay = /ZakiIOS|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const payH2 = document.querySelector('#paywall h2');
-    if (payH2) payH2.textContent = t('pay_title');
+    if (payH2) payH2.textContent = t(iosPay ? 'pay_title_ios' : 'pay_title');
     const payP = document.querySelector('#paywall p');
-    if (payP) payP.textContent = t('pay_desc');
+    if (payP) payP.textContent = t(iosPay ? 'pay_desc_ios' : 'pay_desc');
     setText('payOk', t('ok'));
   }
 
