@@ -3675,6 +3675,19 @@ function applyPartyHudLayout(inRace) {
     hud.style.removeProperty('--s');
     return;
   }
+  const hq = $('hq'), ht = $('ht');
+  if (state !== 'warmup' && hq && ht && hq.offsetParent && ht.offsetParent) {
+    // Course : pilule Party en haut, juste à côté de « Qualifiés », dans l'espace libre avant le chrono
+    const q = hq.getBoundingClientRect(), t = ht.getBoundingClientRect();
+    const gap = t.left - q.right, nat = hud.offsetWidth || 166;
+    const sc = Math.max(0.55, Math.min(0.84, (gap - 20) / nat));
+    hud.classList.add('custom-pos');
+    hud.style.left = Math.round(q.right + 10 + nat * sc / 2) + 'px';
+    hud.style.top = Math.round(q.top + q.height / 2) + 'px';
+    hud.style.right = 'auto'; hud.style.bottom = 'auto';
+    hud.style.setProperty('--s', sc.toFixed(3));
+    return;
+  }
   const W = window.innerWidth || 915, H = window.innerHeight || 412;
   const gScale = 0.75 + SET.btn / 100 * 0.5;
   const it = CTL.items.party || CTL_PRESETS.default.items.party;
@@ -3708,6 +3721,8 @@ function applyControlsLayout() {
   if (hud) { const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); }
 }
 function applyBtn() { applyControlsLayout(); }
+let _phState = '';
+setInterval(() => { const hud = $('partyHud'); if (!hud || hud.classList.contains('hide')) { _phState = ''; return; } const k = state + '|' + !!($('hq') && $('hq').offsetParent); if (k !== _phState) { _phState = k; const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); } }, 300);
 function resetControlsLayout(silent) {
   CTL.profile = 'default';
   CTL.items = cloneItems(CTL_PRESETS.default.items);

@@ -1,5 +1,5 @@
 // Zaki service worker : code toujours frais (réseau d'abord), gros fichiers en cache (renouvelés à chaque version)
-const VERSION = 'zaki-20261222112500';
+const VERSION = 'zaki-20261222113200';
 const CORE = ['./', 'index.html', 'i18n.js', 'game.js', 'ui.js', 'party.js', 'tour.js', 'firebase-config.js', 'manifest.json', 'lib/three.min.js', 'lib/gltfloader.js', 'lib/buffergeometryutils.js', 'lib/skeletonutils.js', 'lib/mqtt.min.js', 'fonts/lilita.woff2', 'img/shop/fond-passe.jpg?v=20261129-passe-vif-02', 'img/shop/fond-boutique.jpg?v=20261129-boutique-vif-01', 'img/shop/groupe-zaki.jpg', 'img/mm-sky-poster.jpg', 'img/shop/coins.png', 'img/shop/gem.png', 'img/shop/gems-1.png', 'img/shop/gems-2.png', 'img/shop/gems-3.png', 'img/shop/gems-4.png', 'img/shop/gems-5.png', 'img/shop/gems-6.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(CORE.map(f => c.add(new Request(f, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting()));
