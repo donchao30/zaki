@@ -45,6 +45,12 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTS_MACCATALYST: NO
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "Apple Distribution"
+          DEVELOPMENT_TEAM: "2R9W3D6VL6"
+          PROVISIONING_PROFILE_SPECIFIER: "Zaki App Store"
     entitlements:
       path: Zaki/Zaki.entitlements
     dependencies:
