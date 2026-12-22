@@ -158,6 +158,9 @@
       mm_found_host: 'Partie trouvée ! Les joueurs arrivent…',
       mm_found_join: 'Partie trouvée ! Connexion…',
       mm_bots: 'Les places libres sont complétées par des bots',
+      mm_warmup: 'Échauffement libre !',
+      mm_next_map: 'Prochaine map',
+      mm_map_locked: 'MAP CHOISIE !',
       // Quests
       q_title: 'Quêtes du jour',
       q_all_done: 'Toutes les quêtes terminées !',
@@ -498,6 +501,9 @@
       mm_found_host: 'Match found! Players joining…',
       mm_found_join: 'Match found! Connecting…',
       mm_bots: 'Open spots are filled with bots',
+      mm_warmup: 'Free warm-up!',
+      mm_next_map: 'Next map',
+      mm_map_locked: 'MAP SELECTED!',
       q_title: 'Daily Quests',
       q_all_done: 'All quests completed!',
       q_progress: '{done} / {total} completed',
@@ -832,6 +838,9 @@
       mm_found_host: '¡Partida encontrada! Entrando…',
       mm_found_join: '¡Partida encontrada! Conectando…',
       mm_bots: 'Las plazas libres se completan con bots',
+      mm_warmup: '¡Calentamiento libre!',
+      mm_next_map: 'Siguiente mapa',
+      mm_map_locked: '¡MAPA ELEGIDO!',
       q_title: 'Misiones diarias',
       q_all_done: '¡Todas las misiones completadas!',
       q_progress: '{done} / {total} completadas',
@@ -1166,6 +1175,9 @@
       mm_found_host: 'Partida encontrada! Entrando…',
       mm_found_join: 'Partida encontrada! Conectando…',
       mm_bots: 'Vagas livres são preenchidas por bots',
+      mm_warmup: 'Aquecimento livre!',
+      mm_next_map: 'Próximo mapa',
+      mm_map_locked: 'MAPA ESCOLHIDO!',
       q_title: 'Missões diárias',
       q_all_done: 'Todas as missões concluídas!',
       q_progress: '{done} / {total} concluídas',
@@ -1500,6 +1512,9 @@
       mm_found_host: 'Spiel gefunden! Spieler treten bei…',
       mm_found_join: 'Spiel gefunden! Verbinde…',
       mm_bots: 'Freie Plätze werden mit Bots gefüllt',
+      mm_warmup: 'Freies Aufwärmen!',
+      mm_next_map: 'Nächste Map',
+      mm_map_locked: 'MAP GEWÄHLT!',
       q_title: 'Tägliche Quests',
       q_all_done: 'Alle Quests abgeschlossen!',
       q_progress: '{done} / {total} erledigt',
@@ -1834,6 +1849,9 @@
       mm_found_host: 'تم العثور على مباراة! اللاعبون ينضمون…',
       mm_found_join: 'تم العثور على مباراة! جاري الاتصال…',
       mm_bots: 'يتم ملء الأماكن الشاغرة بروبوتات',
+      mm_warmup: 'إحماء حر!',
+      mm_next_map: 'الخريطة التالية',
+      mm_map_locked: 'تم اختيار الخريطة!',
       q_title: 'المهام اليومية',
       q_all_done: 'اكتملت جميع المهام!',
       q_progress: '{done} / {total} مكتملة',
@@ -2218,6 +2236,8 @@
     const mms = document.querySelector('#mm .mms');
     if (mms) mms.textContent = t('mm_bots');
     setText('mmCancel', t('cancel'));
+    setText('mmWarmupTag', '🎮 ' + t('mm_warmup'));
+    setText('mmMapLbl', t('mm_next_map'));
 
     // Shop / Locker / Pass / Ranked / Profile / Maps
     setText('shTitle', t('sh_title'));

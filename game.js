@@ -1624,7 +1624,7 @@ function showTrailUpdate(dt) {
 }
 function trailUpdate(dt) {
   trailT -= dt;
-  if (trailT <= 0 && (state === 'play' || state === 'count' || state === 'end')) {
+  if (trailT <= 0 && (state === 'play' || state === 'count' || state === 'end' || state === 'warmup')) {
     trailT = 0.045;
     for (const r of runners) {
       const t = trailOf(r); if (!t || r.out || !r.mesh.visible) continue;
@@ -2367,7 +2367,7 @@ function step(r, inp, dt) {
   if (inp.punch) doPunch(r);
   if (r.gp && r.gp.mov && r.grounded) r.pos.x += r.gp.vx * dt;
   if (r.gp && r.gp.conv && r.grounded) r.pos.z += r.gp.conv * dt;
-  const sp = (MAP.type === 'survival' ? 4.3 : 6.4) * r.skill;
+  const sp = (MAP && MAP.type === 'survival' ? 4.3 : 6.4) * r.skill;
   let c = r.stun > 0 ? 0.08 : (r.grounded ? (r.gp && r.gp.ice ? 0.22 : 1) : 0.55); if (r.dive > 0) c = 0.05; // glace : très peu de contrôle, le skin garde son élan et glisse
   const k = Math.min(1, 12 * c * dt);
   r.vel.x += (inp.x * sp - r.vel.x) * k; r.vel.z += (inp.z * sp - r.vel.z) * k;
@@ -3051,6 +3051,7 @@ function enterLobby() {
   if (NET.role === 'host' || NET.role === 'guest') NET.inGame = false;
   if (crown && crown.head && crown.g.parent) crown.g.parent.remove(crown.g);
   if (window.__pendingReload) { location.reload(); return; }
+  if (state === 'warmup' || !$('mmBg').classList.contains('hide')) stopWarmup();
   state = 'lobby'; tour = false; stopConfetti();
   restoreVictoryLooks();
   for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
@@ -3973,7 +3974,7 @@ const RACE_PLAYERS = 24;
 let me = null, nextAction = null;
 async function startGame(isTour, key, fromMM) {
   show('panel', false);
-  if (!timeLeftOk()) { if (fromMM) { show('mm', false); show('mmCancel', true); } openPage('lobby'); return; }
+  if (!timeLeftOk()) { if (fromMM) { stopWarmup(); show('mm', false); show('mmCancel', true); } openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0; runXp = []; xpAtStart = xp;
   const two = NET.role === 'host' && NET.peers.length > 0;
@@ -3984,12 +3985,25 @@ async function startGame(isTour, key, fromMM) {
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
-  if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
+  const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key;
+  played = [k0];
+  if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, k0: fromMM && isTour ? k0 : undefined, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
+  if (fromMM && isTour) {
+    await Promise.all([Promise.all(ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(k0)]);
+    stopWarmup();
+    show('mm', false); show('mmCancel', true);
+    await prepRunners(ids, 0, true);
+    if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; if (!r) return; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
+    runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
+    show('loading', false);
+    setupRound(k0);
+    return;
+  }
+  if (fromMM) stopWarmup();
   await prepRunners(ids, 0, !!fromMM);
   if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; if (!r) return; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
   runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
   if (fromMM) { show('mm', false); show('mmCancel', true); }
-  const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
     if (two) netSend({ t: 'roul', key: k0, ri: 0 });
     show('loading', false); roulette(k0, 0, () => setupRound(k0));
@@ -4537,11 +4551,221 @@ function mmUI(txt) {
 }
 function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterval(M.iv); const topic = M.topic || mmTopic(); try { if (M.c) { M.c.publish(topic, JSON.stringify({ t: 'bye', id: NET.id })); M.c.end(); } } catch (e) { } }
 function mmSolo() { mmStop(); mmUI0(TR('mm_launching')); show('mmCancel', false); UI.open(null); startGame(true, undefined, true); }
+/* ---------- Échauffement 3D jouable + Carrousel 3D des maps Zaki pendant le matchmaking ---------- */
+const WARMUP_MAP = { name: 'Échauffement', type: 'race', time: 999 };
+let warmupRings = [];
+const MM_CAR = { active: false, locked: false, lockedKey: null, angle: 0, anim: null, keys: [], cards: [], ring: null };
+
+function mmCarouselStart() {
+  const ring = $('mmMapRing'), mmEl = $('mm'), lockCard = $('mmLockCard');
+  if (!ring || !mmEl) return;
+  mmEl.classList.remove('locked');
+  if (lockCard) lockCard.classList.remove('on');
+  const lbl = $('mmMapLbl');
+  if (lbl) lbl.textContent = TR('mm_next_map');
+  const wtag = $('mmWarmupTag');
+  if (wtag) wtag.textContent = '🎮 ' + TR('mm_warmup');
+  ring.textContent = '';
+  const keys = MAP_ORDER.slice();
+  const step = 360 / keys.length;
+  const radius = 215;
+  const cards = keys.map((k, i) => {
+    const c = document.createElement('div');
+    c.className = 'mmc';
+    c.dataset.map = k;
+    c.style.borderColor = MAPS[k].col || '#fff';
+    c.style.transform = 'rotateY(' + (i * step) + 'deg) translateZ(' + radius + 'px)';
+    const im = document.createElement('img');
+    im.alt = '';
+    im.src = MAPS[k].img;
+    const b = document.createElement('b');
+    b.textContent = MAPS[k].name;
+    c.append(im, b);
+    ring.appendChild(c);
+    return c;
+  });
+  MM_CAR.active = true;
+  MM_CAR.locked = false;
+  MM_CAR.lockedKey = null;
+  MM_CAR.angle = 0;
+  MM_CAR.anim = null;
+  MM_CAR.keys = keys;
+  MM_CAR.cards = cards;
+  MM_CAR.ring = ring;
+  ring.style.transform = 'translateZ(-' + radius + 'px) rotateX(-5deg) rotateY(0deg)';
+}
+function mmCarouselStop() {
+  MM_CAR.active = false;
+  MM_CAR.anim = null;
+  const mmEl = $('mm'), lockCard = $('mmLockCard');
+  if (mmEl) mmEl.classList.remove('locked');
+  if (lockCard) lockCard.classList.remove('on');
+}
+function mmCarouselTick(dt) {
+  if (!MM_CAR.active || !MM_CAR.ring) return;
+  const radius = 215;
+  if (MM_CAR.anim) {
+    const A = MM_CAR.anim;
+    A.t = Math.min(A.dur, A.t + dt);
+    const u = A.t / A.dur;
+    const ease = 1 - Math.pow(1 - u, 3);
+    MM_CAR.angle = A.from + (A.to - A.from) * ease;
+    const stepDeg = 360 / Math.max(1, MM_CAR.keys.length);
+    const idxNow = Math.floor(Math.abs(MM_CAR.angle) / stepDeg);
+    if (idxNow !== A.lastTick && u < 0.94) { A.lastTick = idxNow; sfx('tap'); }
+    if (u >= 1 && !A.done) {
+      A.done = true;
+      MM_CAR.locked = true;
+      const card = MM_CAR.cards[A.ti];
+      if (card) card.classList.add('win');
+      const mmEl = $('mm'); if (mmEl) mmEl.classList.add('locked');
+      const lbl = $('mmMapLbl'); if (lbl) lbl.textContent = TR('mm_map_locked');
+      const lc = $('mmLockCard'), li = $('mmLockImg'), ln = $('mmLockName'), lt = $('mmLockTag');
+      if (lc && li && ln && MAPS[A.key]) {
+        li.src = MAPS[A.key].img;
+        ln.textContent = MAPS[A.key].name;
+        if (lt) lt.textContent = TR('mm_map_locked');
+        lc.classList.add('on');
+      }
+      sfx('win'); buzz(35);
+      setTimeout(() => { if (A.resolve) A.resolve(); }, 1050);
+    }
+  } else if (!MM_CAR.locked) {
+    MM_CAR.angle -= dt * 42;
+  }
+  MM_CAR.ring.style.transform = 'translateZ(-' + radius + 'px) rotateX(-5deg) rotateY(' + MM_CAR.angle.toFixed(2) + 'deg)';
+}
+function mmLockMap(key) {
+  if (!MM_CAR.active) mmCarouselStart();
+  const keys = MM_CAR.keys;
+  const ti = Math.max(0, keys.indexOf(key));
+  const step = 360 / Math.max(1, keys.length);
+  MM_CAR.lockedKey = key;
+  MM_CAR.locked = false;
+  const targetMod = -(ti * step);
+  const cur = MM_CAR.angle;
+  let delta = ((targetMod - cur) % 360 + 360) % 360 - 360;
+  const to = cur + delta - 360; // ~1 à 2 tours complets puis arrêt pile sur la map choisie
+  return new Promise(resolve => {
+    MM_CAR.anim = { key, ti, from: cur, to, t: 0, dur: 1.15, lastTick: -1, done: false, resolve };
+  });
+}
+
+function startWarmup() {
+  UI.open(null); setShow([]); show('bg', false);
+  show('mmBg', true);
+  const vid = $('mmSkyVid');
+  if (vid) { try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  scene.background = null;
+  if (scene.fog) { scene.fog.near = 9999; scene.fog.far = 10000; }
+  if (window.__sky) window.__sky.visible = false;
+  if (typeof skyPano !== 'undefined' && skyPano) skyPano.visible = false;
+  if (typeof clouds !== 'undefined' && clouds) clouds.visible = false;
+  renderer.setClearColor(0x000000, 0);
+  clearWorld();
+  warmupRings = [];
+  VIS = true;
+  // Île flottante Zaki colorée (plateforme principale + anneau doré + 4 trampolines + plots parkour)
+  discPlat(0, 0, 9.2, 0, 0x8a5cff);
+  const topDisc = new T.Mesh(new T.CylinderGeometry(8.1, 8.1, 0.08, 40), PM(0xff7ac8, 70));
+  topDisc.position.set(0, 0.01, 0); world.add(topDisc);
+  const centerDisc = new T.Mesh(new T.CylinderGeometry(3.4, 3.4, 0.1, 32), PM(0xffd23f, 90));
+  centerDisc.position.set(0, 0.02, 0); world.add(centerDisc);
+  const rim = new T.Mesh(new T.TorusGeometry(9.2, 0.36, 12, 48), PM(0xffd23f, 100));
+  rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.06, 0); world.add(rim);
+  const rock = new T.Mesh(new T.ConeGeometry(8.9, 5.2, 16), LM(0x522a99));
+  rock.rotation.x = Math.PI; rock.position.set(0, -3.5, 0); world.add(rock);
+  // 4 trampolines cardinaux pour rebondir haut pendant l'attente
+  plat(-1.5, 1.5, -7.8, -5.2, 0.25, 0xff6fbf, { kind: 'pad' });
+  plat(-1.5, 1.5, 5.2, 7.8, 0.25, 0x2ec4b6, { kind: 'pad' });
+  plat(-7.8, -5.2, -1.5, 1.5, 0.25, 0xffd23f, { kind: 'pad' });
+  plat(5.2, 7.8, -1.5, 1.5, 0.25, 0x3fb4ff, { kind: 'pad' });
+  // 4 marches parkour colorées en diagonale
+  [[4.5, 4.5, 0.9, 0xff9a2e], [-4.5, 4.5, 1.3, 0x6ce5ff], [-4.5, -4.5, 0.9, 0xff6fbf], [4.5, -4.5, 1.3, 0x7ef29d]].forEach(([x, z, h, c]) => {
+    discPlat(x, z, 1.5, h, c);
+  });
+  // 2 anneaux lumineux flottants autour de l'île
+  [0xffd23f, 0x6ce5ff].forEach((c, idx) => {
+    const rg = new T.Mesh(new T.TorusGeometry(11.4 + idx * 1.1, 0.14, 10, 48), PM(c, 100));
+    rg.rotation.x = Math.PI / 2 + (idx ? 0.18 : -0.15);
+    rg.position.set(0, -0.6 + idx * 1.2, 0);
+    world.add(rg);
+    warmupRings.push(rg);
+  });
+  cp(0);
+  // Joueur 3D avec son skin équipé
+  for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  runners.length = 0;
+  me = mkRunner(myChar, false);
+  me.name = pname; me.canPunch = hasPunch; me.sp = mySpecial || 'poing';
+  me.pos.set(0, 0.2, 1.2); me.vel.set(0, 0, 0); me.yaw = 0; me.grounded = true;
+  if (looks[myChar]) { attachLook(me); me.look.scale.setScalar(1); }
+  else loadChar(myChar).then(() => { if (state === 'warmup' && me) { attachLook(me); me.look.scale.setScalar(1); } }).catch(() => {});
+  runners.push(me); field = [me];
+  MAP = WARMUP_MAP;
+  state = 'warmup';
+  camYaw = 0; camPitch = 0; camSnap = true;
+  joy.x = 0; joy.y = 0; jumpQ = diveQ = slamQ = punchQ = false;
+  document.body.classList.add('mm-warmup');
+  show('bPunch', hasPunch); $('bPunch').textContent = SP(mySpecial).e; $('bPunch').setAttribute('aria-label', SP(mySpecial).n);
+  show('playui', true); show('joy', true); show('bJump', true); show('bEmo', true); show('spec', false);
+  applyControlsLayout();
+}
+function stopWarmup() {
+  document.body.classList.remove('mm-warmup');
+  show('mmBg', false);
+  const vid = $('mmSkyVid');
+  if (vid) { try { vid.pause(); } catch (e) {} }
+  mmCarouselStop();
+  joy.x = 0; joy.y = 0; jumpQ = diveQ = slamQ = punchQ = false;
+  warmupRings = [];
+  if (window.__sky) window.__sky.visible = true;
+  if (typeof clouds !== 'undefined' && clouds) clouds.visible = true;
+  if (state === 'warmup') {
+    show('playui', false);
+    for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+    runners.length = 0; field = []; me = null; MAP = null;
+    clearWorld();
+    state = 'lobby';
+  }
+}
+function updateWarmup(dt) {
+  updateWorld(dt);
+  warmupRings.forEach((rg, i) => { rg.rotation.z += dt * (i ? -0.35 : 0.45); rg.position.y = (-0.5 + i * 1.1) + Math.sin(time * 1.8 + i * 2) * 0.25; });
+  step(me, playerInput(), dt);
+  if (me.pos.y < -5.5) { me.pos.set(0, 2.4, 0); me.vel.set(0, 0, 0); me.fallT = null; me.grounded = false; }
+  const hs = Math.hypot(me.vel.x, me.vel.z);
+  if (hs > 0.6 && me.stun <= 0 && me.dive <= 0) me.yaw = lerpAngle(me.yaw, Math.atan2(me.vel.x, me.vel.z), 1 - Math.exp(-12 * dt));
+  me.mesh.position.copy(me.pos); me.mesh.rotation.y = me.yaw;
+  const sh = me.mesh.userData.shadow;
+  if (sh) {
+    const gp = groundAt(me.pos.x, me.pos.z, me.pos.y + 0.05);
+    sh.visible = !!gp && me.pos.y - gp.top < 8;
+    if (gp) { sh.position.set(me.pos.x, gp.top + 0.03, me.pos.z); sh.scale.setScalar(Math.max(0.35, 1 - (me.pos.y - gp.top) * 0.12)); }
+  }
+  me.inner.rotation.x = (me.tackleT > 0 || (me.punch > 0 && me.sp === 'tacle')) ? -0.75 : me.dive > 0 ? 1.25 : 0;
+  me.inner.rotation.z = me.stun > 0 ? Math.sin(time * 30) * 0.35 : 0;
+  if (me.spinT > 0) { me.spinT -= dt; me.inner.rotation.y = (1 - Math.max(0, me.spinT)) * Math.PI * 4; } else me.inner.rotation.y = 0;
+  me.inner.position.y = me.grounded && hs > 1 ? Math.abs(Math.sin(time * 14 + me.ph)) * 0.08 : 0;
+  if (me.look) animLook(me.look, time * 13 + me.ph, me.grounded ? Math.min(1, hs / 5) * 0.9 : 0.35);
+  spShow(me, dt);
+  // Caméra 3e personne dégagée : perso au centre-bas, ciel Higgsfield + carrousel maps bien visibles en haut
+  const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+  camT.set(me.pos.x * 0.65 - fx * 9.5, Math.max(4.8, me.pos.y + 4.8), me.pos.z - fz * 9.5);
+  if (camSnap) { cam.position.copy(camT); camSnap = false; } else cam.position.lerp(camT, 1 - Math.exp(-8 * dt));
+  look.set(me.pos.x * 0.75, Math.max(1.8, me.pos.y + 2.1), me.pos.z + 1.5);
+  cam.lookAt(look);
+  const pb = $('bPunch'), cd = Math.max(0, me.pcd);
+  if (pb) { pb.dataset.cd = cd > 0 ? Math.ceil(cd) : ''; pb.style.setProperty('--p', (cd / 8 * 100) + '%'); }
+}
+
 function mmStart() {
   if (NET.mm) return;
   netLeave();
   const topic = mmTopic();
   const M = NET.mm = { peers: {}, t0: Date.now(), c: null, iv: 0, topic };
+  startWarmup();
+  mmCarouselStart();
   show('mmCancel', true);
   show('mm', true); mmUI(TR('mm_searching_long'));
   mmPreloadChars();
@@ -4592,7 +4816,7 @@ function mmJoin(code, bi) {
   setTimeout(() => { if (NET.role === 'guest' && NET.code === code && !NET.busy && !runners.length) { netLeave(); mmSolo(); } }, 14000);
 }
 function mmUI0(t) { $('mmT').textContent = t; }
-$('mmCancel').addEventListener('click', () => { sfx('tap'); mmStop(); netLeave(); show('mm', false); });
+$('mmCancel').addEventListener('click', () => { sfx('tap'); mmStop(); netLeave(); stopWarmup(); show('mm', false); enterLobby(); });
 $('onQuick').addEventListener('click', () => openPage('maps'));
 function onNet(o) {
   if (NET.role === 'host') {
@@ -4630,7 +4854,7 @@ function onNet(o) {
   if (o.t === 'full') { if (NET.mmGame && !NET.inGame) { netLeave(); mmSolo(); return; } netStatus('Salon plein (24 joueurs max)'); return; }
   if (o.t === 'welcome') { NET.hostCi = o.ci; NET.hostTrail = o.tr || 'none'; if (!NET.joined) { NET.joined = true; NET.ready = false; netStatus('Connecté ! Attends le lancement…'); showParty(); } }
   else if (o.t === 'start') guestStart(o);
-  else if (o.t === 'roul') { roundIdx = o.ri; show('mm', false); show('mmCancel', true); fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
+  else if (o.t === 'roul') { roundIdx = o.ri; stopWarmup(); show('mm', false); show('mmCancel', true); fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
   else if (o.t === 'round') guestRound(o);
   else if (o.t === 'count') { if (MAP && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; } }
   else if (o.t === 's') { if (state !== 'result' && (o.rk == null || o.rk === NET.rk)) { NET.snap = o; NET.snapNew = true; } }
@@ -4651,10 +4875,18 @@ async function guestStart(o) {
   NET.gid = o.g || ''; NET.elim = false; NET.rk = -1; NET.resRk = -1; NET.pendingRound = null; NET.snap = null; netAck();
   const fromMM = !!NET.mmGame && !$('mm').classList.contains('hide');
   NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null;
-  if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else show('mm', false);
+  if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else { stopWarmup(); show('mm', false); }
   show('online', false); show('lobby', false); show('result', false); show('intro', false);
-  await prepRunners(o.ids, idx, fromMM);
-  if (fromMM) { show('mm', false); show('mmCancel', true); }
+  if (fromMM && o.k0 && MAPS[o.k0]) {
+    await Promise.all([Promise.all(o.ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(o.k0)]);
+    stopWarmup();
+    show('mm', false); show('mmCancel', true);
+    await prepRunners(o.ids, idx, true);
+  } else {
+    if (fromMM) stopWarmup();
+    await prepRunners(o.ids, idx, fromMM);
+    if (fromMM) { show('mm', false); show('mmCancel', true); }
+  }
   runners[0].name = 'Hôte (' + CHARS[o.ids[0]][0] + ')';
   if (o.sl) o.sl.forEach((id, k) => { if (k + 1 !== idx) runners[k + 1].name = 'Joueur ' + (k + 2) + ' (' + CHARS[o.ids[k + 1]][0] + ')'; });
   if (o.nms) runners.forEach((r, i) => { if (o.nms[i]) r.name = String(o.nms[i]).slice(0, 18); });
@@ -4836,7 +5068,9 @@ function loop(now) {
   checkSize(); // l'iPhone change la taille de l'écran après coup (barre Safari, rotation) : on recale à chaque image
   const dtR = (now - last) / 1000; if (dtR > 0 && dtR < 0.5) autoRes(dtR);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt; waterFlow.value = time;
+  mmCarouselTick(dt);
   if (EL && !UI.cur) { elimUpdate(dt); }
+  else if (state === 'warmup' && me) { updateWarmup(dt); }
   else if (state === 'lobby') {
   } else if (MAP && me && UI.cur !== 'victory') {
     updateWorld(dt);
@@ -5176,5 +5410,5 @@ window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, 
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; } };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; }, mmCar: () => ({ active: MM_CAR.active, locked: MM_CAR.locked, lockedKey: MM_CAR.lockedKey }), mmLockMap, get mapKey() { return mapKey; } };
 }

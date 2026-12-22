@@ -274,14 +274,42 @@ body.insalon #lname,body.insalon #bOnline,body.insalon #lbSub{visibility:hidden}
 #bMenu{pointer-events:auto;width:44px;height:40px;border-radius:12px;border:3px solid #fff;background:linear-gradient(#8a4dff,#5a2fc9);box-shadow:0 4px 0 #3b1a7a;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0}
 #bMenu i{display:block;width:20px;height:3px;border-radius:2px;background:#fff}
 #pmenu{z-index:15}#pmenu .col{display:flex;flex-direction:column;gap:10px;margin-top:10px;align-items:center}#pmenu .play{min-width:240px}
-#mm{position:fixed;inset:0;z-index:19;background:radial-gradient(circle at 50% 40%,#9b5cff,#3b1a7a 75%);display:flex;align-items:center;justify-content:center}
-#mm .mmcard{display:flex;flex-direction:column;align-items:center;gap:1.8vh;color:#fff;font-family:'Lilita One',sans-serif;text-align:center;max-width:94vw}
-#mm .mmh{font-size:8.5vh;color:#ffd23f;-webkit-text-stroke:.5vh #3b1a7a;paint-order:stroke fill}
-#mm .mmn{font-size:16.5vh;line-height:1;text-shadow:0 .8vh 0 rgba(0,0,0,.25)}
-#mm .mmdots{display:grid;grid-template-columns:repeat(8,auto);gap:1.4vh 1.6vh;justify-content:center}#mm .mmdots i{width:5.4vh;height:5.4vh;border-radius:50%;background:rgba(255,255,255,.2);border:.45vh solid rgba(255,255,255,.6)}
-#mm .mmdots i.on{background:#ffd23f;border-color:#fff;animation:mmp .6s ease-out}@keyframes mmp{0%{transform:scale(.3)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
-#mm .mmt{font-size:6vh}#mm .mms{font-size:4vh;opacity:.85}
-#mm .minibtn{height:10.5vh;padding:0 5vh;font-size:5.2vh;border-width:.7vh;box-shadow:0 .8vh 0 #1a5bb0;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff}
+#mmBg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#5a2fc9 url(img/mm-sky-poster.jpg) center/cover no-repeat;pointer-events:none}
+#mmBg.hide{display:none}
+#mmBg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#mmBg .mmbg-vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(25,10,64,.52) 0%,rgba(25,10,64,.12) 32%,rgba(25,10,64,0) 62%,rgba(25,10,64,.28) 100%);pointer-events:none}
+body.mm-warmup #playui .hud,body.mm-warmup #spec{display:none!important}
+#mm{position:fixed;inset:0;z-index:19;background:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+#mm.hide{display:none}
+#mm .mmcard{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(880px,96vw);padding:5px 12px;border-radius:18px;background:linear-gradient(180deg,rgba(54,22,126,.84),rgba(32,12,84,.88));border:2.5px solid rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(24,8,62,.55),0 8px 20px rgba(15,4,40,.35);color:#fff;font-family:'Lilita One',sans-serif;text-align:left;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+#mm .mm-left{display:flex;flex-direction:column;gap:2px;min-width:0}
+#mm .mm-toprow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#mm .mmh{font-size:clamp(13px,3.6vh,18px);color:#ffd23f;-webkit-text-stroke:1px #3b1a7a;paint-order:stroke fill;white-space:nowrap;line-height:1.05}
+#mm .mm-subrow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#mm .mmt{font-size:clamp(11px,2.8vh,14px);color:#fff;text-shadow:0 1.5px 0 rgba(0,0,0,.4);white-space:nowrap}
+#mm .mms{font-size:clamp(9px,2.2vh,11px);opacity:.82;font-family:'Nunito',sans-serif;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+#mm .mm-warm{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:linear-gradient(180deg,#ffe055,#ffaa14);color:#3b1a7a;font-size:clamp(10px,2.3vh,12px);border:1.5px solid #fff;box-shadow:0 2px 0 rgba(120,50,0,.45);white-space:nowrap}
+#mm .mm-mid{display:flex;align-items:center;gap:8px;flex:none}
+#mm .mmn{font-size:clamp(18px,5.2vh,26px);line-height:1;color:#fff;text-shadow:0 2.5px 0 #3b1a7a;-webkit-text-stroke:1px #3b1a7a;paint-order:stroke fill;white-space:nowrap}
+#mm .mmdots{display:grid;grid-template-columns:repeat(8,auto);gap:3px 4px;justify-content:center}
+#mm .mmdots i{width:clamp(8px,2.3vh,11px);height:clamp(8px,2.3vh,11px);border-radius:50%;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.65)}
+#mm .mmdots i.on{background:#ffd23f;border-color:#fff;box-shadow:0 0 6px #ffd23f;animation:mmp .5s ease-out}@keyframes mmp{0%{transform:scale(.3)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+#mm .minibtn{pointer-events:auto;height:clamp(30px,7.8vh,38px);padding:0 14px;font-size:clamp(12px,3.1vh,15px);border-width:2.5px;border-radius:12px;box-shadow:0 3px 0 #1a5bb0;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff;flex:none;white-space:nowrap}
+#mm .mmcar{position:relative;margin-top:4px;width:min(540px,58vw);height:clamp(96px,23.5vh,118px);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#mm .mm-mlbl{display:inline-flex;align-items:center;gap:5px;padding:2px 11px;border-radius:999px;background:rgba(36,14,90,.82);border:2px solid #ffd23f;color:#ffd23f;font:clamp(10px,2.5vh,13px)/1.1 'Lilita One',sans-serif;letter-spacing:.4px;text-shadow:0 1.5px 0 rgba(0,0,0,.45);box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:3}
+#mm.locked .mm-mlbl{background:linear-gradient(180deg,#ffe36a,#ffae19);color:#3b1a7a;border-color:#fff;text-shadow:none;transform:scale(1.08);transition:transform .25s ease}
+#mm .mmstage{position:relative;width:100%;height:clamp(76px,19vh,96px);perspective:780px;overflow:hidden;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 14%,#000 86%,transparent 100%)}
+#mm .mmring{position:absolute;left:50%;top:46%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+#mm .mmc{position:absolute;left:-52px;top:-30px;width:104px;height:60px;border-radius:12px;overflow:hidden;border:2.5px solid #fff;background:#2a1260;box-shadow:0 4px 12px rgba(15,5,45,.55);backface-visibility:hidden}
+#mm .mmc img{width:100%;height:100%;object-fit:cover;display:block}
+#mm .mmc b{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:linear-gradient(transparent,rgba(20,6,52,.92) 45%);color:#fff;font:clamp(9px,2.1vh,11px)/1.05 'Lilita One',sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+#mm .mmc.win{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f,0 0 22px #ffd23f}
+#mm .mmret{position:absolute;left:50%;top:46%;width:112px;height:66px;transform:translate(-50%,-50%);border-radius:14px;border:3px solid #ffd23f;box-shadow:0 0 14px rgba(255,210,63,.75),inset 0 0 8px rgba(255,210,63,.35);pointer-events:none;z-index:2}
+#mm .mmlock{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.45);opacity:0;width:min(300px,46vw);aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:4px solid #ffd23f;box-shadow:0 8px 0 #3b1a7a,0 0 36px rgba(255,210,63,.85);z-index:4;pointer-events:none;transition:transform .42s cubic-bezier(.2,1.4,.4,1),opacity .25s ease}
+#mm .mmlock.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+#mm .mmlock img{width:100%;height:100%;object-fit:cover;display:block}
+#mm .mmlock .mmlock-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:3px 12px;border-radius:999px;background:linear-gradient(180deg,#ffe36a,#ffaa14);color:#3b1a7a;border:2px solid #fff;font:clamp(11px,3vh,15px)/1 'Lilita One',sans-serif;white-space:nowrap;box-shadow:0 3px 0 rgba(80,30,0,.45)}
+#mm .mmlock b{position:absolute;left:0;right:0;bottom:0;padding:8px 10px 6px;background:linear-gradient(transparent,rgba(25,8,65,.94) 40%);color:#fff;font:clamp(15px,4.4vh,22px)/1.05 'Lilita One',sans-serif;text-align:center;-webkit-text-stroke:1px #3b1a7a;paint-order:stroke fill;text-shadow:0 2px 0 #3b1a7a}
 .onlist{display:flex;gap:1cqh;justify-content:center;align-items:center;flex-wrap:nowrap;pointer-events:none}
 .onlist span{display:flex;align-items:center;gap:.6cqh;height:6.4cqh;padding:0 1.6cqh 0 .4cqh;border-radius:999px;background:#fff;color:#4a1d8f;font:3cqh 'Lilita One',sans-serif;border:.4cqh solid #ffd23f;box-shadow:0 .4cqh 0 rgba(59,26,122,.4)}
 .onlist img{height:5.6cqh;width:5.6cqh;object-fit:contain}
@@ -1086,7 +1114,7 @@ body.i18n-nonfr .lb-i18n{display:flex}
 .spill{border:.38cqh solid #fff;border-radius:999px;height:5.6cqh;padding:0 1.75cqh;background:linear-gradient(#9b72ff,#6b3ee0);color:#fff;font:2.75cqh/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 .45cqh 0 #3b1a7a;display:inline-flex;align-items:center;justify-content:center;gap:.55cqh;white-space:nowrap;transition:transform .08s,filter .08s}
 .spill:active{transform:translateY(.35cqh);filter:brightness(1.08)}
 .spill.sel{background:linear-gradient(#ffe36a,#ffb916);color:#2b125a;box-shadow:0 .45cqh 0 #b86e00}
-#mm .mmreg{display:inline-flex;align-items:center;gap:1.2vh;padding:1vh 3.2vh;border-radius:999px;background:rgba(255,255,255,.18);border:.45vh solid rgba(255,255,255,.85);font-size:3.8vh;line-height:1.1;color:#fff;box-shadow:0 .5vh 0 rgba(20,8,55,.45)}
+#mm .mmreg{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.85);font-size:clamp(10px,2.4vh,12px);line-height:1.1;color:#fff;white-space:nowrap}
 .grbtn{white-space:nowrap}
 body.lang-ar .srow>span:first-child,body.lang-ar .srow-top>span,body.lang-ar #panel .qtitle,body.lang-ar #panel .qstat,body.lang-ar #panel .qcd,body.lang-ar #ztCard .zt-title,body.lang-ar #ztCard .zt-body,body.lang-ar #partyCard .pl-box p,body.lang-ar #partyMsgList,body.lang-ar #loginWin .lgleft h2,body.lang-ar #loginWin .lgleft p,body.lang-ar #mm .mmh,body.lang-ar #mm .mmt,body.lang-ar #mm .mms,body.lang-ar .grh,body.lang-ar .grsub{direction:rtl;unicode-bidi:plaintext}
 body.lang-ar .lb-i18n,body.lang-ar .pillbtn,body.lang-ar .grbtn,body.lang-ar .spill{font-family:'Nunito','Lilita One',sans-serif;font-weight:900}
@@ -1095,6 +1123,7 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
 </head>
 <body>
 <div id="bg" class="hide"><div class="bgfill"></div><div class="stage"><img id="bgImg" alt=""></div></div>
+<div id="mmBg" class="hide" aria-hidden="true"><video id="mmSkyVid" autoplay muted loop playsinline webkit-playsinline preload="metadata" poster="img/mm-sky-poster.jpg"><source src="media/mm-sky-loop.mp4" type="video/mp4"></video><div class="mmbg-vig"></div></div>
 <div id="game"></div>
 <canvas id="confetti" class="hide"></canvas>
 
@@ -1116,7 +1145,7 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
 <div class="screen dim hide" id="panel"><div class="card pcard"><h2 id="pnT"></h2><div id="pnB"></div><button class="play" id="pnX">Fermer</button></div></div>
 <div class="screen dim hide" id="chest"><div class="chestbox"><div class="cbx" id="cbx">🎁</div><div class="cres" id="cres"></div><button class="play hide" id="cOk">Super !</button></div></div>
 <div class="screen dim hide" id="pmenu"><div class="card"><h2>Menu</h2><p class="small">La partie continue pendant ce temps.</p><div class="col"><button class="play" id="pmGo">Continuer</button><button class="play ghost" id="pmQuit">Quitter la partie</button></div></div></div>
-<div id="mm" class="hide"><div class="mmcard"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmreg" id="mmReg">🌍 International</div><div class="mmn" id="mmN">1 / 16</div><div class="mmdots" id="mmDots"></div><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div><button class="minibtn ghost" id="mmCancel">Annuler</button></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
+<div id="mm" class="hide"><div class="mmcard"><div class="mm-left"><div class="mm-toprow"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmreg" id="mmReg">🌍 International</div><span class="mm-warm" id="mmWarmupTag">🎮 Échauffement libre !</span></div><div class="mm-subrow"><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div></div></div><div class="mm-mid"><div class="mmn" id="mmN">1 / 16</div><div class="mmdots" id="mmDots"></div></div><button class="minibtn ghost" id="mmCancel">Annuler</button></div><div class="mmcar" id="mmCar"><div class="mm-mlbl" id="mmMapLbl">Prochaine map</div><div class="mmstage"><div class="mmring" id="mmMapRing"></div><div class="mmret"></div></div></div><div class="mmlock" id="mmLockCard"><img id="mmLockImg" alt=""><span class="mmlock-tag" id="mmLockTag">MAP CHOISIE !</span><b id="mmLockName"></b></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
 <div id="fade"></div>
 
 <div class="screen hide" id="loading" style="background:#8fdcff url(loading.jpg) center/cover no-repeat;align-items:end"><div class="card" style="max-width:420px;padding:10px 16px;margin-bottom:6px"><p id="loadTxt" style="margin:0;font-weight:900">Chargement des persos…</p><div class="bar" style="margin-top:8px"><i id="loadBar"></i></div></div></div>
