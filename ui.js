@@ -37,7 +37,7 @@ const UI = (() => {
   put('lobby', 'button', 'hs round', [1064, 24, 1120, 84], 'lbPlus').setAttribute('aria-label', 'Acheter des pièces');
   put('lobby', 'div', 't cover gemchip', [290, 20, 456, 88], 'lbGems', '0').style.background = '#2e2c77';
   put('lobby', 'button', 'hs round', [460, 24, 512, 84], 'lbGemPlus').setAttribute('aria-label', 'Acheter des gemmes');
-  put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 427, 1326, 487], 'bRanked', '🏆 Classé');
+  put('lobby', 'button', 'pillbtn badged rkbtn', [1060, 427, 1326, 487], 'bRanked', '🏆 Classement');
   put('lobby', 'button', 'pillbtn partybtn', [1135, 25, 1330, 82], 'bParty', '🌐 Party');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 209, 1326, 269], 'bQuest', '📜 Quêtes');
@@ -108,10 +108,10 @@ const UI = (() => {
   codeCard.innerHTML = '<span>CODE DU SALON</span><b id="saCode">----</b><button type="button" id="saCopy" aria-label="Copier le code du salon"><svg class="saico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2.5" fill="#fff" stroke="#10529e" stroke-width="1.6"/><path d="M16 5.5V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><span>COPIER</span></button>';
   const action = put('salon', 'div', 'saaction', [790, 366, 1318, 724], 'saAction');
   action.innerHTML = '<em>JEU NORMAL · TOURNOI</em><strong id="saStatus">En attente de tes amis…</strong><button type="button" id="saPlay" class="saplay">JOUER</button><button type="button" id="saReady" class="saready hide">JE SUIS PRÊT</button><span id="saWait" class="sawait hide">En attente de l’hôte…</span><small id="saHint">Partage le code pour faire venir tes amis.</small>';
-  // ---------- Classé (ligues de la saison)
+  // ---------- Classement (ligues de la saison)
   put('ranked', 'div', 'phead', [0, 0, 1344, 92], 'rkHead');
   put('ranked', 'button', 'backred', [28, 12, 150, 78], 'rkBack', '‹');
-  put('ranked', 'div', 't big ptitle', [420, 6, 930, 86], 'rkTitle', 'Classé');
+  put('ranked', 'div', 't big ptitle', [420, 6, 930, 86], 'rkTitle', 'Classement');
   put('ranked', 'div', 'rkwrap', [28, 112, 1316, 736], 'rkWrap');
   // ---------- Boutique (façon Stumble : menu à gauche, offres en grille, monnaies en haut)
   put('shop', 'div', 'phead floathead', [0, 0, 1344, 100], 'shHead');

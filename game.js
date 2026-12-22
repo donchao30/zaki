@@ -3488,12 +3488,16 @@ function renderProfile() {
 
 function renderRanked() {
   const W = $('rkWrap'); W.textContent = ''; const r = rk(), t = tierOf(r.pts), nx = TIERS[t + 1];
-  const me = document.createElement('div'); me.className = 'rkme'; me.id = 'rkMe';
-  const pct = nx ? Math.round((r.pts - TIERS[t][2]) / (nx[2] - TIERS[t][2]) * 100) : 100;
-  me.innerHTML = '<small>Ton rang cette saison</small><i class="rkico">' + tierBadgeSvg(t) + '</i><b>' + TIERS[t][0] + '</b><div class="rkbar"><i style="width:' + pct + '%"></i></div><small>' + r.pts + ' pts' + (nx ? ' · encore ' + (nx[2] - r.pts) + ' pour ' + nx[0] : ' · rang maximum !') + '</small><small>Gagne des points : +8 par manche qualifiée, +40 avec une couronne</small><small>Fin de saison dans : ' + seasonLeft() + '</small>';
-  const L = document.createElement('div'); L.className = 'rkl';
-  TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt' + (i === t ? ' on' : ''); d.innerHTML = '<i class="rkico">' + tierBadgeSvg(i) + '</i><span>' + x[0] + '</span><em>' + (i === t ? 'Toi · ' : '') + x[2] + ' pts</em>'; L.appendChild(d); });
-  W.append(me, L);
+  const me = document.createElement('div'); me.className = 'rkme t-' + TIERS[t][1]; me.id = 'rkMe';
+  const pct = nx ? Math.max(4, Math.min(100, Math.round((r.pts - TIERS[t][2]) / (nx[2] - TIERS[t][2]) * 100))) : 100;
+  me.innerHTML = '<div class="rkk">' + TR('rk_season') + '</div><div class="rkemb"><i class="rkaura"></i><i class="rkico">' + tierBadgeSvg(t) + '</i></div><b class="rkname">' + TIERS[t][0] + '</b>' +
+    '<div class="rkpts" id="rkPts"><b>' + r.pts + '</b> pts</div>' +
+    '<div class="rkbar"><i style="width:' + pct + '%"></i><span>' + (nx ? TR('rk_left', { n: nx[2] - r.pts, t: nx[0] }) : TR('rk_max')) + '</span></div>' +
+    '<div class="rkinfo"><span>' + TR('rk_gain') + '</span><span>' + TR('rk_end', { d: seasonLeft() }) + '</span></div>';
+  const Lr = document.createElement('div'); Lr.className = 'rkl';
+  TIERS.slice().reverse().forEach(x => { const i = TIERS.indexOf(x), d = document.createElement('div'); d.className = 'rkt t-' + x[1] + (i === t ? ' on' : '') + (i < t ? ' done' : '');
+    d.innerHTML = '<i class="rkico">' + tierBadgeSvg(i) + '</i><span class="rktn">' + x[0] + '</span>' + (i === t ? '<em class="rkyou">' + TR('rk_you') + ' · ' + r.pts + ' pts</em>' : '') + '<em class="rkth">' + TR('rk_from', { n: x[2] }) + '</em>'; Lr.appendChild(d); });
+  W.append(me, Lr);
 }
 let rkFrom = 'profile';
 $('rkBack').addEventListener('click', () => { sfx('tap'); openPage(rkFrom); rkFrom = 'profile'; });
