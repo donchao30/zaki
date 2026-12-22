@@ -1,0 +1,10 @@
+xcuserdata/
+DerivedData/
+build/
+Zaki.xcodeproj/
+*.ipa
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+Zaki.xcodeproj/project.xcworkspace/xcuserdata/
+Zaki.xcodeproj/xcuserdata/

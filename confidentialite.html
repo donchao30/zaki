@@ -28,7 +28,7 @@ footer{text-align:center;color:var(--muted);font-size:.9em;margin-top:30px}
 <div class="wrap">
 <header>
 <h1>Politique de confidentialité et suppression des données — Zaki</h1>
-<p class="date">En vigueur à compter du 21 décembre 2026</p>
+<p class="date">En vigueur à compter du 22 décembre 2026</p>
 </header>
 
 <section>
@@ -47,8 +47,8 @@ footer{text-align:center;color:var(--muted);font-size:.9em;margin-top:30px}
 <section id="donnees">
 <h2>1. Données collectées</h2>
 <ul>
-<li><strong>Compte joueur :</strong> si vous vous connectez avec Google ou Facebook via Firebase Authentication, nous recevons un identifiant unique, votre nom ou pseudo et l'adresse e-mail associée au compte. Nous enregistrons aussi votre sauvegarde de progression : pièces, gemmes, skins, quêtes, niveau de Passe et préférences de commandes.</li>
-<li><strong>Achats intégrés :</strong> les paiements sont gérés exclusivement par Google Play Billing. ZAKOM ne collecte ni ne stocke aucun numéro de carte bancaire.</li>
+<li><strong>Compte joueur :</strong> si vous vous connectez avec Google, Facebook, Apple ou un compte Zaki via Firebase Authentication, nous recevons un identifiant unique, votre nom ou pseudo et l'adresse e-mail associée au compte. Nous enregistrons aussi votre sauvegarde de progression : pièces, gemmes, skins, quêtes, niveau de Passe et préférences de commandes.</li>
+<li><strong>Achats intégrés :</strong> les paiements sont gérés exclusivement par Google Play Billing (Android) ou Apple StoreKit / App Store (iPhone). ZAKOM ne collecte ni ne stocke aucun numéro de carte bancaire. Aucun paiement web n'est proposé dans l'application iPhone.</li>
 <li><strong>Données techniques :</strong> uniquement les données minimales nécessaires au multijoueur en temps réel et au bon fonctionnement de l'application.</li>
 </ul>
 </section>
@@ -66,7 +66,7 @@ footer{text-align:center;color:var(--muted);font-size:.9em;margin-top:30px}
 <h2>3. Partage des données et prestataires techniques</h2>
 <ul>
 <li>Nous ne vendons aucune donnée personnelle à des tiers.</li>
-<li>Prestataires strictement nécessaires : Google Firebase (authentification et sauvegarde), Google Play (distribution et facturation), relais réseau en temps réel pour le multijoueur.</li>
+<li>Prestataires strictement nécessaires : Google Firebase (authentification et sauvegarde), Google Play et Apple App Store (distribution et facturation), Sign in with Apple, relais réseau en temps réel pour le multijoueur.</li>
 </ul>
 </section>
 
@@ -78,11 +78,12 @@ footer{text-align:center;color:var(--muted);font-size:.9em;margin-top:30px}
 
 <section id="suppression">
 <h2>5. Suppression du compte et des données</h2>
-<p>Pour demander la suppression complète de votre compte Zaki et de vos données :</p>
+<p>Vous pouvez supprimer votre compte directement dans le jeu : <strong>Réglages → Général → Sauvegarde → Supprimer mon compte</strong>, puis confirmer. Cette action efface le document Firestore <code>joueurs/{uid}</code> et le compte Firebase Authentication.</p>
+<p>Vous pouvez aussi demander la suppression complète de votre compte Zaki et de vos données par e-mail :</p>
 <ol>
 <li>Envoyez un e-mail à <a href="mailto:zakbhs30@outlook.fr?subject=Suppression%20de%20compte%20Zaki">zakbhs30@outlook.fr</a>.</li>
 <li>Objet : <strong>« Suppression de compte Zaki »</strong>.</li>
-<li>Indiquez votre pseudo de joueur et l'adresse e-mail utilisée pour vous connecter (Google ou Facebook).</li>
+<li>Indiquez votre pseudo de joueur et l'adresse e-mail utilisée pour vous connecter (Google, Facebook, Apple ou compte Zaki).</li>
 <li>Nous confirmons la réception, puis la suppression une fois effectuée.</li>
 </ol>
 <p><strong>Données supprimées :</strong></p>
@@ -93,7 +94,7 @@ footer{text-align:center;color:var(--muted);font-size:.9em;margin-top:30px}
 <li>le code ami enregistré.</li>
 </ul>
 <p><strong>Délai de traitement :</strong> 30 jours maximum.</p>
-<p class="note">Note légale : les justificatifs de facturation des achats intégrés sont conservés uniquement dans la mesure exigée par la loi fiscale et comptable, via Google Play.</p>
+<p class="note">Note légale : les justificatifs de facturation des achats intégrés sont conservés uniquement dans la mesure exigée par la loi fiscale et comptable, via Google Play ou l'App Store.</p>
 </section>
 
 <footer>© 2026 ZAKOM — Zaki</footer>

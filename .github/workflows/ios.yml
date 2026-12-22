@@ -1,0 +1,197 @@
+# Fabrique l'appli iPhone de Zaki (dossier ios/) sur un Mac GitHub (macos-latest).
+# Ori n'a pas besoin de Mac : la compilation, la signature et l'envoi TestFlight se font ici.
+#
+# Sur une pull request : build simulateur (pas de signature).
+# Sur workflow_dispatch, ou sur main si les secrets sont présents : archive signée + TestFlight.
+#
+# Secrets GitHub (Settings > Secrets and variables > Actions) :
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8          clé API App Store Connect (.p8)
+#   APPLE_TEAM_ID                                  Team ID Apple Developer
+#   IOS_CERTIFICATE_P12                            certificat Distribution, fichier .p12 en base64
+#   IOS_CERTIFICATE_PASSWORD                       mot de passe du .p12
+#   IOS_PROVISION_PROFILE                          profil App Store .mobileprovision en base64
+# Optionnel :
+#   GOOGLE_IOS_CLIENT_ID, GOOGLE_REVERSED_CLIENT_ID  client OAuth iOS Firebase / Google
+name: Appli iOS
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - 'game.js'
+      - 'ui.js'
+      - 'index.html'
+      - 'i18n.js'
+      - 'party.js'
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+jobs:
+  simulator:
+    name: Build simulateur
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcrun simctl list devices available | head -n 40
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: xcodegen generate
+      - name: Compiler pour le simulateur iPhone
+        working-directory: ios
+        run: |
+          set -o pipefail
+          DEST=$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/{print $2; exit}')
+          if [ -z "$DEST" ]; then DEST="generic/platform=iOS Simulator"; else DEST="id=$DEST"; fi
+          xcodebuild \
+            -project Zaki.xcodeproj \
+            -scheme Zaki \
+            -configuration Debug \
+            -destination "$DEST" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Vérifier le bundle
+        run: |
+          APP=$(find "$RUNNER_TEMP/DerivedData" -name 'Zaki.app' -type d | head -n 1)
+          test -n "$APP"
+          test -f "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -x 'fr.zaki.jeu'
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$APP/Info.plist"
+          echo "Simulateur OK : $APP"
+
+  testflight:
+    name: Archive signée + TestFlight
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    needs: simulator
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier les secrets de signature
+        id: secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
+        run: |
+          missing=0
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID IOS_CERTIFICATE_P12 IOS_CERTIFICATE_PASSWORD IOS_PROVISION_PROFILE; do
+            if [ -z "${!v}" ]; then echo "Secret manquant : $v"; missing=1; fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Signature / TestFlight ignorés : ajoute les secrets GitHub listés dans IOS.md."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Xcode
+        if: steps.secrets.outputs.ready == 'true'
+        run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
+      - name: XcodeGen
+        if: steps.secrets.outputs.ready == 'true'
+        run: brew install xcodegen
+      - name: Générer le projet Xcode
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios
+        env:
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+          GOOGLE_REVERSED_CLIENT_ID: ${{ secrets.GOOGLE_REVERSED_CLIENT_ID }}
+        run: |
+          if [ -n "$GOOGLE_IOS_CLIENT_ID" ]; then
+            printf '\nGOOGLE_IOS_CLIENT_ID = %s\n' "$GOOGLE_IOS_CLIENT_ID" >> Config.xcconfig
+          fi
+          if [ -n "$GOOGLE_REVERSED_CLIENT_ID" ]; then
+            printf 'GOOGLE_REVERSED_CLIENT_ID = %s\n' "$GOOGLE_REVERSED_CLIENT_ID" >> Config.xcconfig
+          fi
+          xcodegen generate
+      - name: Installer certificat et profil
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/zaki-signing.keychain-db"
+          KEYCHAIN_PASS=$(openssl rand -hex 16)
+          echo "$IOS_CERTIFICATE_P12" | base64 -d > "$RUNNER_TEMP/zaki.p12"
+          echo "$IOS_PROVISION_PROFILE" | base64 -d > "$RUNNER_TEMP/zaki.mobileprovision"
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/zaki.p12" -k "$KEYCHAIN" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/zaki.mobileprovision" | plutil -extract UUID raw -)
+          PROFILE_NAME=$(security cms -D -i "$RUNNER_TEMP/zaki.mobileprovision" | plutil -extract Name raw -)
+          cp "$RUNNER_TEMP/zaki.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+          echo "Profil installé : $PROFILE_NAME ($UUID)"
+      - name: Archiver
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild \
+            -project Zaki.xcodeproj \
+            -scheme Zaki \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Zaki.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive
+      - name: Exporter l'IPA
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          sed "s/TEAM_ID_PLACEHOLDER/$APPLE_TEAM_ID/" ios/ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$RUNNER_TEMP/ExportOptions.plist" || true
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:fr.zaki.jeu string $PROFILE_NAME" "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Zaki.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+          ls -la "$RUNNER_TEMP/export"
+      - uses: actions/upload-artifact@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          name: zaki-ios-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+      - name: Envoyer vers TestFlight
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
+          test -n "$IPA"
+          if ! xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"; then
+            xcrun iTMSTransporter -m upload -assetFile "$IPA" -apiKey "$ASC_KEY_ID" -apiIssuer "$ASC_ISSUER_ID" -v informational
+          fi

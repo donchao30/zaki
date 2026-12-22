@@ -656,6 +656,8 @@ button.pftile:active{transform:translateY(.28cqh)}
 #paywall .paybox{width:min(86vw,72cqh);background:linear-gradient(#3a2a7a,#1b1440);border:.5cqh solid #fff;border-radius:3cqh;padding:3.2cqh 3cqh 2.6cqh;color:#fff;font-family:'Lilita One',sans-serif;text-align:center;box-shadow:0 2cqh 0 #0a0820}
 #paywall h2{margin:0 0 1.4cqh;font-size:4.2cqh;font-weight:normal}
 #paywall p{margin:0 0 2.4cqh;font-size:2.8cqh;line-height:1.35;font-family:sans-serif}
+.shrestore{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:9;border:3px solid #fff;border-radius:999px;padding:8px 16px;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff;font:16px 'Lilita One',sans-serif;box-shadow:0 4px 0 #1a5bb0;cursor:pointer}
+.shrestore.hide{display:none}
 #payOk{width:100%;height:8cqh;border:0;border-radius:1.6cqh;background:linear-gradient(#5cff7a,#1bb24a);color:#fff;font:4cqh 'Lilita One',sans-serif;box-shadow:inset 0 .4cqh 0 rgba(255,255,255,.3),0 .5cqh 0 #0d6a30}
 .pwc2.prem{background:linear-gradient(#ff8fd0,#c2185b)}
 .pwc2.free{background:linear-gradient(#4a6bff,#2a2d8a)}
@@ -767,8 +769,8 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .lgbox p{margin:6px 0 12px;font:900 min(15px,3.6vh) Nunito,sans-serif}
 .lgb{display:flex;align-items:center;justify-content:center;height:min(52px,12vh);margin:min(10px,2.4vh) auto;width:min(400px,72vw);border-radius:16px;border:4px solid #fff;font:italic min(22px,5.4vh) 'Lilita One',sans-serif;transform:skewX(-8deg);box-shadow:0 6px 0 rgba(10,10,60,.5);cursor:pointer;color:#fff}
 .lgb span{transform:skewX(8deg);display:flex;align-items:center;gap:12px}
-.lgg{background:#fff;color:#3c3c3c;border-color:#e6e6e6}.lgf{background:#1877f2}.lgl{background:linear-gradient(#b9c2d0,#7c879a);height:min(40px,10vh);font-size:min(18px,4.4vh);width:min(300px,56vw)}
-.lgic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #ddd;font-style:normal}.lgic svg{width:20px;height:20px}
+.lgg{background:#fff;color:#3c3c3c;border-color:#e6e6e6}.lgf{background:#1877f2}.lga{background:#000;color:#fff;border-color:#fff}.lgaic{background:#000;border-color:#000}.lgl{background:linear-gradient(#b9c2d0,#7c879a);height:min(40px,10vh);font-size:min(18px,4.4vh);width:min(300px,56vw)}
+.lgic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #ddd;font-style:normal}.lgic svg{width:20px;height:20px}.lgic.lgaic{background:#000;border-color:#000}
 .lgfi{color:#1877f2;font:900 26px Nunito,sans-serif;border:0}
 .lggift{position:absolute;right:-14px;top:-18px;background:#2ecc40;border:4px solid #fff;border-radius:14px;padding:4px 10px;font-size:15px;transform:rotate(8deg)}
 .lgbox.lg2{width:min(860px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 18px 16px;text-align:center}
