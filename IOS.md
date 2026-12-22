@@ -10,6 +10,7 @@ iPhone uniquement, paysage, StoreKit 2, Sign in with Apple, Party vocale (micro)
 
 - Jeu web : suppression de compte, bouton « Continuer avec Apple », pont `IOSBilling` / `IOSAuth`.
 - Projet iOS : `ios/` (généré avec XcodeGen via `ios/project.yml`).
+- Pont d’appel : `zakiNative` / `window.ZakiNativeCall`, haut-parleur, PushKit VoIP + CallKit (`NATIVE_CALL_BRIDGE.md`).
 - Workflow : `.github/workflows/ios.yml`.
 
 Le wrapper charge **le site en ligne**. Les changements `game.js` / `ui.js` / `index.html` ne sont visibles dans l'appli qu'après fusion sur `main` et publication GitHub Pages.
@@ -22,7 +23,7 @@ Le compte Apple Developer individuel a été payé le 22/12/2026. Attendre l'act
 
 1. [developer.apple.com](https://developer.apple.com/account) > Certificates, IDs & Profiles.
 2. Identifiant d'app **explicite** `fr.zaki.jeu`, nom « Zaki ».
-3. Capacités à cocher : **Sign in with Apple**, **In-App Purchase**.
+3. Capacités à cocher : **Sign in with Apple**, **In-App Purchase**, **Push Notifications**. Créer aussi une clé APNs / certificat VoIP pour PushKit.
 4. Créer un certificat **Apple Distribution** (sans Mac : CSR via l'outil d'Apple, ou depuis le Mac d'un proche). Exporter le `.p12`.
 5. Créer un profil **App Store** pour `fr.zaki.jeu`, télécharger le `.mobileprovision`.
 

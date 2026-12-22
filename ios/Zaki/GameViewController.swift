@@ -31,6 +31,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         IOSAuth.shared.webView = webView
         IOSBilling.shared.webView = webView
         IOSBilling.shared.start()
+        ZakiCallManager.shared.attach(webView: webView)
+        NotificationCenter.default.addObserver(self, selector: #selector(loadIncomingCallURL(_:)), name: .zakiLoadIncomingCallURL, object: nil)
         loadGame()
     }
 
@@ -40,7 +42,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
     }
 
-    deinit { monitor.cancel() }
+    deinit {
+        monitor.cancel()
+        NotificationCenter.default.removeObserver(self)
+    }
 
     private func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
@@ -59,6 +64,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.applicationNameForUserAgent = "ZakiIOS/1.0"
         config.userContentController.add(self, name: "iosAuth")
         config.userContentController.add(self, name: "iosBilling")
+        config.userContentController.add(self, name: "zakiNative")
         config.userContentController.addUserScript(WKUserScript(source: Self.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let wv = WKWebView(frame: .zero, configuration: config)
@@ -110,7 +116,17 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     private func loadGame() {
         showOffline(false)
-        webView.load(URLRequest(url: Self.gameURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+        ZakiCallManager.shared.pageReady = false
+        let url = ZakiCallManager.shared.pendingLaunchURL ?? Self.gameURL
+        ZakiCallManager.shared.pendingLaunchURL = nil
+        webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+    }
+
+    @objc private func loadIncomingCallURL(_ note: Notification) {
+        guard let url = note.object as? URL else { return }
+        showOffline(false)
+        ZakiCallManager.shared.pageReady = false
+        webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
     }
 
     private func showOffline(_ show: Bool) {
@@ -142,6 +158,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
                     IOSBilling.shared.purchase(sku: sku)
                 }
             }
+            return
+        }
+        if message.name == "zakiNative" {
+            let body = message.body as? [String: Any] ?? [:]
+            Task { @MainActor in ZakiCallManager.shared.handleJSMessage(body) }
         }
     }
 
@@ -173,6 +194,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         showOffline(false)
+        ZakiCallManager.shared.markPageReady()
         Task { await IOSBilling.shared.deliverUnfinished() }
     }
 

@@ -52,7 +52,12 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Zaki utilise le micro uniquement dans une Party vocale, pour parler avec tes amis. Aucun enregistrement n'est conservé.</string>
+	<string>Zaki utilise le micro pour les Party vocales et les appels entre amis. Aucun enregistrement n'est conservé.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>voip</string>
+		<string>audio</string>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

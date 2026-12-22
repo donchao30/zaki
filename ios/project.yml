@@ -54,6 +54,8 @@ targets:
       - sdk: AVFoundation.framework
       - sdk: Network.framework
       - sdk: CryptoKit.framework
+      - sdk: CallKit.framework
+      - sdk: PushKit.framework
       - package: GoogleSignIn
         product: GoogleSignIn
     scheme:

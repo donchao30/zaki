@@ -23,6 +23,7 @@ on:
       - 'ui.js'
       - 'index.html'
       - 'i18n.js'
+      - 'party.js'
   push:
     branches: [main]
     paths:
