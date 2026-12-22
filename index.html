@@ -275,13 +275,13 @@ body.insalon #lname,body.insalon #bOnline,body.insalon #lbSub{visibility:hidden}
 #bMenu i{display:block;width:20px;height:3px;border-radius:2px;background:#fff}
 #pmenu{z-index:15}#pmenu .col{display:flex;flex-direction:column;gap:10px;margin-top:10px;align-items:center}#pmenu .play{min-width:240px}
 #mm{position:fixed;inset:0;z-index:19;background:radial-gradient(circle at 50% 40%,#9b5cff,#3b1a7a 75%);display:flex;align-items:center;justify-content:center}
-#mm .mmcard{display:flex;flex-direction:column;align-items:center;gap:2.2vh;color:#fff;font-family:'Lilita One',sans-serif;text-align:center}
-#mm .mmh{font-size:9vh;color:#ffd23f;-webkit-text-stroke:.5vh #3b1a7a;paint-order:stroke fill}
-#mm .mmn{font-size:19vh;line-height:1;text-shadow:0 .8vh 0 rgba(0,0,0,.25)}
-#mm .mmdots{display:flex;gap:1.6vh}#mm .mmdots i{width:6.5vh;height:6.5vh;border-radius:50%;background:rgba(255,255,255,.2);border:.5vh solid rgba(255,255,255,.6)}
+#mm .mmcard{display:flex;flex-direction:column;align-items:center;gap:1.8vh;color:#fff;font-family:'Lilita One',sans-serif;text-align:center;max-width:94vw}
+#mm .mmh{font-size:8.5vh;color:#ffd23f;-webkit-text-stroke:.5vh #3b1a7a;paint-order:stroke fill}
+#mm .mmn{font-size:16.5vh;line-height:1;text-shadow:0 .8vh 0 rgba(0,0,0,.25)}
+#mm .mmdots{display:grid;grid-template-columns:repeat(8,auto);gap:1.4vh 1.6vh;justify-content:center}#mm .mmdots i{width:5.4vh;height:5.4vh;border-radius:50%;background:rgba(255,255,255,.2);border:.45vh solid rgba(255,255,255,.6)}
 #mm .mmdots i.on{background:#ffd23f;border-color:#fff;animation:mmp .6s ease-out}@keyframes mmp{0%{transform:scale(.3)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
-#mm .mmt{font-size:6.5vh}#mm .mms{font-size:4.2vh;opacity:.85}
-#mm .minibtn{height:11vh;padding:0 5vh;font-size:5.5vh;border-width:.7vh;box-shadow:0 .8vh 0 #1a5bb0;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff}
+#mm .mmt{font-size:6vh}#mm .mms{font-size:4vh;opacity:.85}
+#mm .minibtn{height:10.5vh;padding:0 5vh;font-size:5.2vh;border-width:.7vh;box-shadow:0 .8vh 0 #1a5bb0;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff}
 .onlist{display:flex;gap:1cqh;justify-content:center;align-items:center;flex-wrap:nowrap;pointer-events:none}
 .onlist span{display:flex;align-items:center;gap:.6cqh;height:6.4cqh;padding:0 1.6cqh 0 .4cqh;border-radius:999px;background:#fff;color:#4a1d8f;font:3cqh 'Lilita One',sans-serif;border:.4cqh solid #ffd23f;box-shadow:0 .4cqh 0 rgba(59,26,122,.4)}
 .onlist img{height:5.6cqh;width:5.6cqh;object-fit:contain}
@@ -1116,7 +1116,7 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
 <div class="screen dim hide" id="panel"><div class="card pcard"><h2 id="pnT"></h2><div id="pnB"></div><button class="play" id="pnX">Fermer</button></div></div>
 <div class="screen dim hide" id="chest"><div class="chestbox"><div class="cbx" id="cbx">🎁</div><div class="cres" id="cres"></div><button class="play hide" id="cOk">Super !</button></div></div>
 <div class="screen dim hide" id="pmenu"><div class="card"><h2>Menu</h2><p class="small">La partie continue pendant ce temps.</p><div class="col"><button class="play" id="pmGo">Continuer</button><button class="play ghost" id="pmQuit">Quitter la partie</button></div></div></div>
-<div id="mm" class="hide"><div class="mmcard"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmreg" id="mmReg">🌍 International</div><div class="mmn" id="mmN">1 / 8</div><div class="mmdots" id="mmDots"></div><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div><button class="minibtn ghost" id="mmCancel">Annuler</button></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
+<div id="mm" class="hide"><div class="mmcard"><div class="mmh">RECHERCHE DE JOUEURS</div><div class="mmreg" id="mmReg">🌍 International</div><div class="mmn" id="mmN">1 / 16</div><div class="mmdots" id="mmDots"></div><div class="mmt" id="mmT">Recherche…</div><div class="mms">Les places libres sont complétées par des bots</div><button class="minibtn ghost" id="mmCancel">Annuler</button></div></div><div id="roul" class="hide"><div class="rtitle" id="roulT">MANCHE 2</div><div class="rwin"><div class="rstrip" id="roulS"></div><div class="rmark"></div></div><div class="rname" id="roulN"></div></div>
 <div id="fade"></div>
 
 <div class="screen hide" id="loading" style="background:#8fdcff url(loading.jpg) center/cover no-repeat;align-items:end"><div class="card" style="max-width:420px;padding:10px 16px;margin-bottom:6px"><p id="loadTxt" style="margin:0;font-weight:900">Chargement des persos…</p><div class="bar" style="margin-top:8px"><i id="loadBar"></i></div></div></div>

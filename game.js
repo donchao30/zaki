@@ -3971,21 +3971,24 @@ $('resNext').addEventListener('click', () => { if (nextAction) nextAction(); });
 /* ---------- Partie ---------- */
 const RACE_PLAYERS = 24;
 let me = null, nextAction = null;
-async function startGame(isTour, key) {
+async function startGame(isTour, key, fromMM) {
   show('panel', false);
-  if (!timeLeftOk()) { openPage('lobby'); return; }
+  if (!timeLeftOk()) { if (fromMM) { show('mm', false); show('mmCancel', true); } openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0; runXp = []; xpAtStart = xp;
   const two = NET.role === 'host' && NET.peers.length > 0;
   const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
-  const others = CHARS.map((_, i) => i).filter(i => !base.includes(i)).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - base.length);
+  const cached = mmPreloadPool.filter(i => !base.includes(i));
+  const rest = CHARS.map((_, i) => i).filter(i => !base.includes(i) && !cached.includes(i)).sort(() => Math.random() - 0.5);
+  const others = cached.concat(rest).slice(0, RACE_PLAYERS - base.length);
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
   if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
-  await prepRunners(ids, 0);
+  await prepRunners(ids, 0, !!fromMM);
   if (two) NET.peers.forEach((p, k) => { const r = runners[k + 1]; if (!r) return; r.canPunch = !!p.pu; r.sp = p.sp || 'poing'; r.bot = false; r.remote = true; r.peer = p; p.rst = null; p.seen = { p: 0 }; r.name = 'Joueur ' + (k + 2) + ' (' + CHARS[ids[k + 1]][0] + ')'; });
   runners.forEach((r, i) => { r.name = nms[i]; }); nameTags();
+  if (fromMM) { show('mm', false); show('mmCancel', true); }
   const k0 = isTour ? MAP_ORDER[(Math.random() * MAP_ORDER.length) | 0] : key; played = [k0];
   if (isTour) {
     if (two) netSend({ t: 'roul', key: k0, ri: 0 });
@@ -4009,10 +4012,15 @@ function nameTags() {
     sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
   });
 }
-async function prepRunners(ids, meIdx) {
-  UI.open(null); setShow([]); show('loading', true);
-  let done = 0; $('loadBar').style.width = '0%'; $('loadTxt').textContent = 'Chargement des persos… 0/' + ids.length;
-  await Promise.all(ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + ids.length; })));
+async function prepRunners(ids, meIdx, silent) {
+  UI.open(null); setShow([]);
+  if (!silent) {
+    show('loading', true);
+    let done = 0; $('loadBar').style.width = '0%'; $('loadTxt').textContent = 'Chargement des persos… 0/' + ids.length;
+    await Promise.all(ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + ids.length; })));
+  } else {
+    await Promise.all(ids.map(i => loadChar(i)));
+  }
   for (const r of runners) { scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
   ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
@@ -4498,25 +4506,45 @@ function netList(l) {
   }
   if (salonLive()) showParty();
 }
-/* ---- Jouer : recherche de vrais joueurs en ligne (file publique), complétée par des bots ---- */
-const MM_WAIT = 9000;
+/* ---- Jouer : recherche de vrais joueurs en ligne (file publique jusqu'à 16), complétée par des bots ---- */
+const MM_WAIT = 9000, MM_MAX = 16;
+let mmPreloadPool = [];
+function mmPreloadChars() {
+  const pool = [myChar].concat(CHARS.map((_, i) => i).filter(i => i !== myChar).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - 1));
+  mmPreloadPool = pool;
+  let idx = 0;
+  const stepLoad = () => {
+    if (idx >= pool.length) return;
+    const batch = pool.slice(idx, idx + 4); idx += 4;
+    Promise.all(batch.map(i => loadChar(i).catch(() => {}))).then(() => { if (NET.mm || NET.mmGame) setTimeout(stepLoad, 40); });
+  };
+  stepLoad();
+}
+function mmRenderCount(n) {
+  const clamped = Math.min(MM_MAX, Math.max(1, n | 0));
+  $('mmN').textContent = clamped + ' / ' + MM_MAX;
+  const d = $('mmDots'); d.textContent = '';
+  for (let i = 0; i < MM_MAX; i++) { const s = document.createElement('i'); if (i < clamped) s.className = 'on'; d.appendChild(s); }
+}
 const mmTopic = () => (window.__zakiI18n ? window.__zakiI18n.getMmTopic() : 'zakigame7/mm/q');
 function mmUI(txt) {
   const M = NET.mm; if (!M) return;
   const n = 1 + Object.keys(M.peers).length, left = Math.max(0, Math.ceil((M.t0 + MM_WAIT - Date.now()) / 1000));
   const rm = window.__zakiI18n ? window.__zakiI18n.getRegionMeta() : { badge: '🌍 International' };
   if ($('mmReg')) $('mmReg').textContent = rm.badge;
-  $('mmN').textContent = Math.min(8, n) + ' / 8'; $('mmT').textContent = txt || (left > 0 ? TR('mm_start_in', { s: left }) : TR('mm_launching'));
-  const d = $('mmDots'); d.textContent = '';
-  for (let i = 0; i < 8; i++) { const s = document.createElement('i'); if (i < n) s.className = 'on'; d.appendChild(s); }
+  mmRenderCount(n);
+  $('mmT').textContent = txt || (left > 0 ? TR('mm_start_in', { s: left }) : TR('mm_launching'));
 }
 function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterval(M.iv); const topic = M.topic || mmTopic(); try { if (M.c) { M.c.publish(topic, JSON.stringify({ t: 'bye', id: NET.id })); M.c.end(); } } catch (e) { } }
-function mmSolo() { mmStop(); show('mm', false); UI.open(null); startGame(true); }
+function mmSolo() { mmStop(); mmUI0(TR('mm_launching')); show('mmCancel', false); UI.open(null); startGame(true, undefined, true); }
 function mmStart() {
-  mmStop(); netLeave();
+  if (NET.mm) return;
+  netLeave();
   const topic = mmTopic();
   const M = NET.mm = { peers: {}, t0: Date.now(), c: null, iv: 0, topic };
+  show('mmCancel', true);
   show('mm', true); mmUI(TR('mm_searching_long'));
+  mmPreloadChars();
   if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
   const tick = () => {
     if (NET.mm !== M) return; const now = Date.now();
@@ -4525,9 +4553,9 @@ function mmStart() {
     const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
-    if (g[0].id === NET.id && (now - M.t0 >= MM_WAIT || g.length >= 8)) {
+    if (g[0].id === NET.id && (now - M.t0 >= MM_WAIT || g.length >= MM_MAX)) {
       if (g.length < 2) { if (now - M.t0 > MM_WAIT + 4000) mmSolo(); return; } // seul : on laisse encore une chance à un joueur d'arriver
-      const code = newCode(), ids = g.slice(1, 8).map(x => x.id);
+      const code = newCode(), ids = g.slice(1, MM_MAX).map(x => x.id);
       // le message « go » est renvoyé plusieurs fois : sur un relais public, un message unique peut se perdre
       const c = M.c, go = JSON.stringify({ t: 'go', id: NET.id, code, ids }); M.c = null;
       [0, 500, 1100, 1800, 2600].forEach(d => setTimeout(() => { try { c.publish(topic, go, { qos: 1 }); } catch (e) { } }, d));
@@ -4552,8 +4580,8 @@ function mmHost(code, ids, bi) {
   const expect = ids.length;
   mmStop(); mmUI0(TR('mm_found_host'));
   NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true; NET.mmIds = ids.slice();
-  let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; show('mm', false); UI.open(null); startGame(true); };
-  NET.onPeer = () => { if (NET.peers.length >= expect) setTimeout(launch, 600); };
+  let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; mmUI0(TR('mm_launching')); show('mmCancel', false); UI.open(null); startGame(true, undefined, true); };
+  NET.onPeer = () => { mmRenderCount(1 + NET.peers.length); if (NET.peers.length >= expect) setTimeout(launch, 600); };
   netConnect(() => setTimeout(launch, 5000), { bi, fail: () => { NET.role = 'solo'; launch(); } });
 }
 function mmJoin(code, bi) {
@@ -4602,7 +4630,7 @@ function onNet(o) {
   if (o.t === 'full') { if (NET.mmGame && !NET.inGame) { netLeave(); mmSolo(); return; } netStatus('Salon plein (24 joueurs max)'); return; }
   if (o.t === 'welcome') { NET.hostCi = o.ci; NET.hostTrail = o.tr || 'none'; if (!NET.joined) { NET.joined = true; NET.ready = false; netStatus('Connecté ! Attends le lancement…'); showParty(); } }
   else if (o.t === 'start') guestStart(o);
-  else if (o.t === 'roul') { roundIdx = o.ri; fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
+  else if (o.t === 'roul') { roundIdx = o.ri; show('mm', false); show('mmCancel', true); fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
   else if (o.t === 'round') guestRound(o);
   else if (o.t === 'count') { if (MAP && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; } }
   else if (o.t === 's') { if (state !== 'result' && (o.rk == null || o.rk === NET.rk)) { NET.snap = o; NET.snapNew = true; } }
@@ -4621,11 +4649,12 @@ async function guestStart(o) {
   const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
   if (o.g && o.g === NET.gid) { netAck(); return; } // même partie renvoyée par l'hôte : déjà prise en compte
   NET.gid = o.g || ''; NET.elim = false; NET.rk = -1; NET.resRk = -1; NET.pendingRound = null; NET.snap = null; netAck();
-  NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null; show('mm', false);
-  show('online', false); show('lobby', false); show('result', false); show('intro', false); show('loading', true);
-  let done = 0; $('loadBar').style.width = '0%';
-  await Promise.all(o.ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / o.ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + o.ids.length; })));
-  await prepRunners(o.ids, idx);
+  const fromMM = !!NET.mmGame && !$('mm').classList.contains('hide');
+  NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null;
+  if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else show('mm', false);
+  show('online', false); show('lobby', false); show('result', false); show('intro', false);
+  await prepRunners(o.ids, idx, fromMM);
+  if (fromMM) { show('mm', false); show('mmCancel', true); }
   runners[0].name = 'Hôte (' + CHARS[o.ids[0]][0] + ')';
   if (o.sl) o.sl.forEach((id, k) => { if (k + 1 !== idx) runners[k + 1].name = 'Joueur ' + (k + 2) + ' (' + CHARS[o.ids[k + 1]][0] + ')'; });
   if (o.nms) runners.forEach((r, i) => { if (o.nms[i]) r.name = String(o.nms[i]).slice(0, 18); });
