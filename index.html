@@ -297,7 +297,7 @@ body.mm-warmup #playui .hud,body.mm-warmup #spec{display:none!important}
 #mm .minibtn{pointer-events:auto;height:clamp(30px,7.8vh,38px);padding:0 14px;font-size:clamp(12px,3.1vh,15px);border-width:2.5px;border-radius:12px;box-shadow:0 3px 0 #1a5bb0;background:linear-gradient(#6fc8ff,#2f8de8);color:#fff;flex:none;white-space:nowrap}
 #mm .mmcar{position:relative;margin-top:4px;width:min(660px,74vw);display:flex;flex-direction:column;align-items:center;pointer-events:none}
 #mm .mm-mlbl{display:inline-flex;align-items:center;gap:5px;padding:2px 12px;border-radius:999px;background:rgba(36,14,90,.86);border:2px solid #ffd23f;color:#ffd23f;font:clamp(10px,2.6vh,13px)/1.15 'Lilita One',sans-serif;letter-spacing:.4px;text-shadow:0 1.5px 0 rgba(0,0,0,.45);box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:3}
-#mm.locked .mm-mlbl{background:linear-gradient(180deg,#ffe36a,#ffae19);color:#3b1a7a;border-color:#fff;text-shadow:none;transform:scale(1.08);transition:transform .25s ease}
+#mm.locked .mm-mlbl{display:none}
 #mm .mmstage{position:relative;width:100%;height:clamp(102px,25vh,118px);perspective:920px;overflow:hidden;margin-top:2px;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 12%,#000 88%,transparent 100%)}
 #mm .mmring{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
 #mm .mmc{position:absolute;left:-66px;top:-38px;width:132px;height:76px;border-radius:13px;overflow:hidden;border:2.5px solid #fff;background:#2a1260;box-shadow:0 5px 14px rgba(15,5,45,.55);backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -305,7 +305,7 @@ body.mm-warmup #playui .hud,body.mm-warmup #spec{display:none!important}
 #mm .mmc b{position:absolute;left:0;right:0;bottom:0;padding:4px 5px 4px;background:linear-gradient(transparent,rgba(18,5,48,.94) 42%);color:#fff;font:clamp(10px,2.5vh,12px)/1.12 'Lilita One',sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1.5px 2px #000}
 #mm .mmc.win{border-color:#ffd23f;box-shadow:0 0 0 3px #ffd23f,0 0 22px #ffd23f}
 #mm .mmret{position:absolute;left:50%;top:50%;width:140px;height:84px;transform:translate(-50%,-50%);border-radius:16px;border:3.5px solid #ffd23f;box-shadow:0 0 16px rgba(255,210,63,.8),inset 0 0 10px rgba(255,210,63,.35);pointer-events:none;z-index:2}
-#mm .mmlock{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.45);opacity:0;width:min(300px,46vw);aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:4px solid #ffd23f;box-shadow:0 8px 0 #3b1a7a,0 0 36px rgba(255,210,63,.85);z-index:4;pointer-events:none;transition:transform .42s cubic-bezier(.2,1.4,.4,1),opacity .25s ease}
+#mm .mmlock{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.45);opacity:0;width:min(300px,46vw);aspect-ratio:16/9;border-radius:20px;overflow:hidden;border:4px solid #ffd23f;box-shadow:0 8px 0 #3b1a7a,0 0 36px rgba(255,210,63,.85);z-index:4;pointer-events:none;transition:transform .2s cubic-bezier(.2,1.35,.4,1),opacity .14s ease}
 #mm .mmlock.on{transform:translate(-50%,-50%) scale(1);opacity:1}
 #mm .mmlock img{width:100%;height:100%;object-fit:cover;display:block}
 #mm .mmlock .mmlock-tag{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:3px 12px;border-radius:999px;background:linear-gradient(180deg,#ffe36a,#ffaa14);color:#3b1a7a;border:2px solid #fff;font:clamp(11px,3vh,15px)/1 'Lilita One',sans-serif;white-space:nowrap;box-shadow:0 3px 0 rgba(80,30,0,.45)}
@@ -1022,7 +1022,74 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .p-ctrl.blue{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 3px 0 #003e99}
 .p-ctrl.mus{background:linear-gradient(#c65cff,#6f22e8);box-shadow:0 3px 0 #3a0e8c}
 .p-ctrl.off{background:linear-gradient(#ff9f1c,#e85d04);box-shadow:0 3px 0 #8f3500}
-.p-ctrl.leave{background:linear-gradient(#ff4d6d,#d90429);box-shadow:0 3px 0 #7a0018}
+.p-ctrl.leave{background:linear-gradient(#ff4d6d,#d90429);box-shadow:0 3px 0 #7a0018;grid-column:1 / -1;height:26px}
+.p-ctrl.spk-on{background:linear-gradient(#00e6c3,#009982);box-shadow:0 3px 0 #00574a}
+.p-ctrl.spk-ear{background:linear-gradient(#ffd23f,#ff8800);box-shadow:0 3px 0 #994d00;text-shadow:0 1.5px 0 #7a3600}
+.p-ctrls{gap:4px;margin-top:5px}
+.p-ctrl{height:28px;font-size:11.5px}
+.p-playbtn{height:32px;margin-top:5px;font-size:14px}
+
+/* Direct Call row & Recent contacts */
+.pf-callrow{display:flex;gap:6px;flex:0 0 auto;min-width:0;width:100%;box-sizing:border-box}
+.pf-callbtn{height:34px;padding:0 12px;border-radius:11px;border:2.5px solid #fff;background:linear-gradient(#26e383,#00a651);color:#fff;font:italic 14px/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 3px 0 #006633;flex:0 0 auto;white-space:nowrap;text-shadow:0 1.5px 0 #005228}
+.pf-callbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #006633}
+.pf-recents{display:flex;align-items:center;gap:5px;flex:0 0 auto;overflow-x:auto;scrollbar-width:none;padding:1px 0}
+.pf-recents.hide{display:none}
+.pf-recents::-webkit-scrollbar{display:none}
+.pf-rec-lbl{font:900 10px/1 Nunito,sans-serif;color:#9cd8ff;text-transform:uppercase;letter-spacing:.05em;flex:0 0 auto}
+.pf-rec-chip{flex:0 0 auto;height:22px;padding:0 8px;border-radius:999px;border:2px solid #7ef2ff;background:linear-gradient(#1f44c7,#162678);color:#fff;font:800 11px/1 Nunito,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.pf-rec-chip:active{transform:translateY(1px)}
+.pf-btn.call{background:linear-gradient(#26e383,#00a651);box-shadow:0 2.5px 0 #006633;padding:0 8px;min-width:30px}
+
+/* Outgoing Call Banner inside #partyCard */
+#partyOutCallBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;background:linear-gradient(90deg,#00a651 0%,#0070f3 60%,#4f2be8 100%);border-bottom:2.5px solid rgba(255,255,255,.5);flex:0 0 auto}
+#partyOutCallBar.hide{display:none}
+.poc-left{display:flex;align-items:center;gap:8px;min-width:0}
+.poc-ico{width:26px;height:26px;border-radius:50%;background:#ffd23f;color:#2b105c;display:grid;place-items:center;font-size:14px;flex:0 0 auto;animation:zcRingPulse 1.1s infinite ease-in-out}
+#partyOutCallTxt{font:italic 14px/1.1 'Lilita One',sans-serif;color:#fff;text-shadow:0 1.5px 0 rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#partyOutCallCancel{height:28px;padding:0 12px;border-radius:999px;border:2px solid #fff;background:linear-gradient(#ff5c77,#d90429);color:#fff;font:italic 13px/1 'Lilita One',sans-serif;cursor:pointer;box-shadow:0 2.5px 0 #7a0018;flex:0 0 auto;white-space:nowrap}
+#partyOutCallCancel:active{transform:translateY(2px)}
+
+/* Fullscreen 3D Zaki Incoming Call Overlay (WhatsApp-style, landscape-first) */
+#zakiCallOverlay{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(circle at 50% 24%,rgba(43,72,214,.97) 0%,rgba(20,20,96,.98) 54%,rgba(9,8,44,.99) 100%);color:#fff;box-sizing:border-box;overflow:hidden;pointer-events:auto}
+#zakiCallOverlay.hide{display:none}
+#zakiCallCard{position:relative;width:min(640px,94vw);max-height:100%;box-sizing:border-box;padding:18px 26px 20px;border-radius:28px;border:4px solid #ffd23f;background:linear-gradient(155deg,#2134a6 0%,#15145a 54%,#2d1370 100%);box-shadow:0 10px 0 #090830,0 24px 60px rgba(0,0,0,.7),0 0 42px rgba(255,210,63,.3);display:flex;flex-direction:column;align-items:center;gap:14px;overflow:hidden}
+#zakiCallBadge{padding:4px 14px;border-radius:999px;background:rgba(255,210,63,.2);border:2px solid #ffd23f;color:#ffe680;font:900 11.5px/1 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.zc-center{display:flex;align-items:center;justify-content:center;gap:22px;width:100%;min-height:92px}
+.zc-av-wrap{position:relative;width:86px;height:86px;display:grid;place-items:center;flex:0 0 auto}
+.zc-wave{position:absolute;inset:-8px;border-radius:50%;border:3px solid rgba(255,210,63,.75);animation:zcWave 1.8s infinite ease-out;pointer-events:none}
+.zc-wave.w2{animation-delay:.6s;border-color:rgba(43,212,255,.75)}
+.zc-wave.w3{animation-delay:1.2s;border-color:rgba(38,255,138,.65)}
+@keyframes zcWave{0%{transform:scale(.82);opacity:.95}100%{transform:scale(1.52);opacity:0}}
+@keyframes zcRingPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+#zakiCallAvatar{position:relative;z-index:2;width:78px;height:78px;border-radius:50%;border:4px solid #ffd23f;background:linear-gradient(135deg,#00d2ff,#4f2be8);box-shadow:0 6px 0 #100b42,0 0 24px rgba(255,210,63,.5);display:grid;place-items:center;font:italic 34px/1 'Lilita One',sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.4);overflow:hidden}
+#zakiCallAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+.zc-meta{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;max-width:360px}
+#zakiCallName{font:italic 32px/1.05 'Lilita One',sans-serif;color:#fff;text-shadow:0 4px 0 #100b42,0 0 18px rgba(43,212,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.zc-subrow{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+#zakiCallSub{font:800 14px/1.1 Nunito,sans-serif;color:#9eefff;white-space:nowrap}
+#zakiCallRoom{font:italic 13px/1 'Lilita One',sans-serif;color:#ffd23f;background:rgba(10,12,48,.7);border:2px solid rgba(255,210,63,.65);padding:3px 9px;border-radius:999px;letter-spacing:.08em;white-space:nowrap}
+.zc-eq{display:inline-flex;align-items:flex-end;gap:3px;height:16px;margin-top:2px}
+.zc-eq i{display:block;width:3.5px;border-radius:2px;background:#ffd23f;animation:eqBar .55s infinite ease-in-out alternate}
+.zc-eq i:nth-child(1){height:7px}.zc-eq i:nth-child(2){height:16px;animation-delay:.12s}.zc-eq i:nth-child(3){height:11px;animation-delay:.24s}.zc-eq i:nth-child(4){height:15px;animation-delay:.36s}
+.zc-actions{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;flex-wrap:nowrap}
+.zc-btn{height:52px;padding:0 22px;border-radius:18px;border:3.5px solid #fff;font:italic 19px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.4);transition:transform .08s}
+.zc-btn:active{transform:translateY(3px)}
+.zc-btn.decline{background:linear-gradient(180deg,#ff5c77 0%,#d90429 100%);box-shadow:0 6px 0 #7a0018,0 10px 22px rgba(217,4,41,.4);min-width:148px}
+@keyframes zcAcceptGlow{0%,100%{box-shadow:0 6px 0 #005e2c,0 10px 24px rgba(0,166,81,.48)}50%{box-shadow:0 6px 0 #005e2c,0 10px 34px rgba(61,255,154,.85),0 0 0 4px rgba(61,255,154,.38)}}
+.zc-btn.accept{background:linear-gradient(180deg,#3dff9a 0%,#00a651 100%);box-shadow:0 6px 0 #005e2c,0 10px 24px rgba(0,166,81,.48);min-width:164px;animation:zcAcceptGlow 1.35s infinite ease-in-out}
+.zc-btn.spk{height:48px;padding:0 16px;font-size:15px;min-width:144px;border-width:3px}
+.zc-btn.spk.spk-on{background:linear-gradient(180deg,#00e6c3 0%,#009982 100%);box-shadow:0 5px 0 #00574a}
+.zc-btn.spk.spk-ear{background:linear-gradient(180deg,#ffd23f 0%,#ff8800 100%);box-shadow:0 5px 0 #994d00;text-shadow:0 1.5px 0 #7a3600}
+@media (max-height:420px){
+  #zakiCallCard{padding:14px 22px 16px;gap:10px}
+  .zc-center{min-height:80px;gap:18px}
+  .zc-av-wrap{width:76px;height:76px}
+  #zakiCallAvatar{width:68px;height:68px;font-size:30px}
+  #zakiCallName{font-size:28px}
+  .zc-btn{height:48px;font-size:18px}
+  .zc-btn.spk{height:44px;font-size:14.5px}
+}
 
 /* Right: Live Text Chat */
 .p-chat{display:flex;flex-direction:column;min-height:0;padding:10px 12px 10px 10px;background:rgba(16,18,66,.28)}
@@ -1213,6 +1280,14 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
       </div>
     </div>
 
+    <div id="partyOutCallBar" class="hide" role="status" aria-live="polite">
+      <div class="poc-left">
+        <span class="poc-ico" aria-hidden="true">📞</span>
+        <span id="partyOutCallTxt">Appel en cours…</span>
+      </div>
+      <button type="button" id="partyOutCallCancel">Annuler</button>
+    </div>
+
     <div id="partyE2eePop" class="hide" role="dialog" aria-label="Chiffrement de bout en bout">
       <div class="pe2-head">
         <span class="pe2-ico">🔒</span>
@@ -1271,6 +1346,11 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
           <input type="text" class="pf-inp" id="partyFriendInput" maxlength="8" placeholder="Ajouter un code ami…" autocomplete="off" spellcheck="false" aria-label="Code ami à ajouter">
           <button type="button" class="pf-addbtn" id="partyAddFriendBtn">AJOUTER</button>
         </div>
+        <div class="pf-callrow">
+          <input type="text" class="pf-inp" id="partyCallInput" maxlength="8" placeholder="ID ami à appeler…" autocomplete="off" spellcheck="false" aria-label="ID ami à appeler">
+          <button type="button" class="pf-callbtn" id="partyCallBtn">📞 Appeler</button>
+        </div>
+        <div class="pf-recents hide" id="partyCallRecents"></div>
         <div class="pf-list" id="partyFriendsLobbyList"></div>
       </div>
     </div>
@@ -1290,11 +1370,16 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
             <input type="text" class="pf-inp" id="partyFriendInputActive" maxlength="8" placeholder="Code ami…" autocomplete="off" spellcheck="false" aria-label="Code ami à ajouter">
             <button type="button" class="pf-addbtn" id="partyAddFriendBtnActive">AJOUTER</button>
           </div>
+          <div class="pf-callrow">
+            <input type="text" class="pf-inp" id="partyCallInputActive" maxlength="8" placeholder="ID ami à appeler…" autocomplete="off" spellcheck="false" aria-label="ID ami à appeler">
+            <button type="button" class="pf-callbtn" id="partyCallBtnActive">📞 Appeler</button>
+          </div>
           <div class="pf-list" id="partyFriendsActiveList"></div>
         </div>
         <button type="button" class="p-playbtn" id="partyPlayBtn">🎮 <span>Jouer ensemble</span></button>
         <div class="p-ctrls">
           <button type="button" class="p-ctrl on" id="partyMicBtn">🎙️ <span>Micro ON</span></button>
+          <button type="button" class="p-ctrl spk-on" id="partySpkBtn" aria-pressed="true">🔊 <span>Haut-parleur</span></button>
           <button type="button" class="p-ctrl blue" id="partySndBtn">🔊 <span>Son ON</span></button>
           <button type="button" class="p-ctrl mus" id="partyMusicBtn"><svg class="pmus-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="18" cy="16" r="3" fill="#fff"/></svg><span>Musique ON</span></button>
           <button type="button" class="p-ctrl leave" id="partyLeaveBtn" aria-label="Quitter la Party">🚪 Quitter</button>
@@ -1323,6 +1408,33 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
   <div class="pinv-acts">
     <button type="button" class="pinv-btn join" id="partyInvJoin">Rejoindre</button>
     <button type="button" class="pinv-btn ign" id="partyInvIgnore">Ignorer</button>
+  </div>
+</div>
+
+<div id="zakiCallOverlay" class="hide" role="dialog" aria-modal="true" aria-label="Appel vocal Zaki">
+  <div id="zakiCallCard">
+    <div id="zakiCallBadge">🔒 APPEL VOCAL ZAKI</div>
+    <div class="zc-center">
+      <div class="zc-av-wrap">
+        <span class="zc-wave"></span>
+        <span class="zc-wave w2"></span>
+        <span class="zc-wave w3"></span>
+        <div id="zakiCallAvatar">Z</div>
+      </div>
+      <div class="zc-meta">
+        <div id="zakiCallName">Ami Zaki</div>
+        <div class="zc-subrow">
+          <span id="zakiCallSub">Appel vocal Zaki</span>
+          <span id="zakiCallRoom">#----</span>
+        </div>
+        <div class="zc-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div class="zc-actions">
+      <button type="button" class="zc-btn decline" id="zakiCallDecline">✕ <span>Refuser</span></button>
+      <button type="button" class="zc-btn spk spk-on" id="zakiCallSpkBtn" aria-pressed="true">🔊 <span>Haut-parleur</span></button>
+      <button type="button" class="zc-btn accept" id="zakiCallAccept">📞 <span>Décrocher</span></button>
+    </div>
   </div>
 </div>
 

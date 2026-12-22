@@ -33,6 +33,10 @@
   const PRESENCE_HB_MS = 8000;
   const PRESENCE_TTL_MS = 22000;
   const INVITE_TTL_MS = 15000;
+  const LS_SPEAKER = 'zaki_party_speaker_v1';
+  const LS_CALL_RECENTS = 'zaki_call_recents_v1';
+  const LS_PUSH_TOKEN = 'zaki_push_token_v1';
+  const CALL_TIMEOUT_MS = 30000;
 
   const $ = id => document.getElementById(id);
   const T = (k, v) => (window.__zakiI18n ? window.__zakiI18n.t(k, v) : k);
@@ -96,6 +100,8 @@
     micState: 'idle', // idle | requesting | ready | denied
     muted: false,
     deafened: false,
+    speakerphone: (() => { try { return localStorage.getItem(LS_SPEAKER) !== '0'; } catch (e) { return true; } })(),
+    relayMasterGain: null,
     speaking: false,
     unread: 0,
     activeTab: 'voice', // 'voice' | 'friends'
@@ -319,6 +325,8 @@
           publishPresence(false);
           for (const f of FR.friends) pingFriend(f.code);
           flushPendingInvites();
+          subscribeMyCallTopic();
+          flushPendingCallPubs();
         });
         if (!settled) {
           settled = true;
@@ -333,6 +341,8 @@
           onPresenceMsg(tpc.slice('zaki/presence/'.length), o);
         } else if (tpc === 'zaki/invite/' + FR.myCode) {
           onInviteMsg(o);
+        } else if (CALL.myTopic && tpc === CALL.myTopic) {
+          onCallMsg(o);
         }
       });
 
@@ -1571,7 +1581,7 @@
       for (let i = 0; i < u8.length; i++) ch[i] = decodeMuLawByte(u8[i]);
       const src = ctx.createBufferSource();
       src.buffer = ab;
-      src.connect(ctx.destination);
+      src.connect(ensureRelayMasterGain(ctx) || ctx.destination);
       const now = ctx.currentTime;
       let startAt = meta && meta.nextPlayAt ? meta.nextPlayAt : now + 0.06;
       if (startAt < now + 0.015 || startAt > now + 0.55) startAt = now + 0.06;
@@ -1901,7 +1911,7 @@
     const au = P.audios.get(peerId);
     if (!au) return;
     const m = P.members.get(peerId);
-    au.volume = 1;
+    applySpeakerphoneToAudio(au);
     au.muted = P.deafened || !!(m && m.localMuted);
   }
 
@@ -2605,6 +2615,16 @@
       acts.appendChild(iBtn);
     }
 
+    if (!(live.status === 'party' && live.partyCode && live.partyCode === P.code)) {
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.className = 'pf-btn call';
+      cBtn.textContent = '📞';
+      cBtn.setAttribute('aria-label', T('p_call_btn') + ' ' + live.name);
+      cBtn.addEventListener('click', () => startOutgoingCall(live.code, live.name));
+      acts.appendChild(cBtn);
+    }
+
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'pf-del';
@@ -2836,6 +2856,12 @@
       sndBtn.className = 'p-ctrl ' + (P.deafened ? 'off' : 'blue');
       sndBtn.innerHTML = P.deafened ? '🔇 <span>' + T('p_snd_off') + '</span>' : '🔊 <span>' + T('p_snd_on') + '</span>';
     }
+    const spkBtn = $('partySpkBtn');
+    if (spkBtn) {
+      spkBtn.className = 'p-ctrl ' + (P.speakerphone ? 'spk-on' : 'spk-ear');
+      spkBtn.innerHTML = P.speakerphone ? '🔊 <span>' + T('p_spk_on') + '</span>' : '📞 <span>' + T('p_spk_ear') + '</span>';
+      spkBtn.setAttribute('aria-pressed', P.speakerphone ? 'true' : 'false');
+    }
     if (musBtn) {
       const musOff = isGameMusicMuted();
       musBtn.className = 'p-ctrl ' + (musOff ? 'off' : 'mus');
@@ -3015,6 +3041,20 @@
     bind('partySndBtn', toggleDeafen);
     bind('partyPlayBtn', playTogether);
     bind('partyMusicBtn', toggleGameMusic);
+    bind('partySpkBtn', toggleSpeakerphone);
+    bind('zakiCallSpkBtn', toggleSpeakerphone);
+    bind('zakiCallAccept', () => {
+      if (CALL.incoming) acceptIncomingCall(CALL.incoming.roomCode, CALL.incoming.callerName, CALL.incoming.callId);
+    });
+    bind('zakiCallDecline', () => {
+      declineIncomingCall(CALL.incoming ? CALL.incoming.callId : '');
+    });
+    bind('partyOutCallCancel', () => cancelOutgoingCall(false));
+    wireCallInput('partyCallInput', 'partyCallBtn');
+    wireCallInput('partyCallInputActive', 'partyCallBtnActive');
+    renderCallRecents();
+    renderControls();
+    checkIncomingCallDeepLink();
     bind('partyLeaveBtn', () => leaveParty(false));
     bind('partyMicRetry', () => {
       if (P.audioBlocked) unlockPartyAudio();
@@ -3143,6 +3183,9 @@
   // Expose debug / test API
   if (window.__zakiI18n) {
     window.__zakiI18n.onChange(() => {
+      renderOutCallBar();
+      renderCallOverlay();
+      renderCallRecents();
       try {
         const chips = $('partyQuickChips');
         if (chips) {
@@ -3154,6 +3197,569 @@
       } catch (e) {}
     });
   }
+  /* ---------------- Speakerphone / Earpiece Routing ---------------- */
+  function ensureRelayMasterGain(ctx) {
+    if (!ctx) return null;
+    if (!P.relayMasterGain || P.relayMasterGain.context !== ctx) {
+      try {
+        P.relayMasterGain = ctx.createGain();
+        P.relayMasterGain.gain.value = P.speakerphone ? 1.0 : 0.42;
+        P.relayMasterGain.connect(ctx.destination);
+      } catch (e) {
+        P.relayMasterGain = null;
+      }
+    }
+    return P.relayMasterGain;
+  }
+
+  function routeAudioSink(au, isSpeaker) {
+    if (!au || typeof au.setSinkId !== 'function') return;
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') {
+      try { au.setSinkId('default').catch(() => {}); } catch (e) {}
+      return;
+    }
+    navigator.mediaDevices.enumerateDevices().then(devs => {
+      const outs = devs.filter(d => d.kind === 'audiooutput' && d.deviceId);
+      if (!outs.length) return;
+      let chosen = null;
+      if (isSpeaker) {
+        chosen = outs.find(d => /speaker|haut|altavoz|lautsprecher/i.test(d.label || '')) || outs.find(d => d.deviceId === 'default') || outs[0];
+      } else {
+        chosen = outs.find(d => /ear|receiver|communications|headset|ecouteur|écouteur/i.test(d.label || '')) || outs.find(d => d.deviceId === 'communications') || outs.find(d => d.deviceId === 'default') || outs[0];
+      }
+      if (chosen && chosen.deviceId) {
+        au.setSinkId(chosen.deviceId).catch(() => {});
+      }
+    }).catch(() => {});
+  }
+
+  function applySpeakerphoneToAudio(au) {
+    if (!au) return;
+    try { au.volume = P.speakerphone ? 1.0 : 0.42; } catch (e) {}
+    routeAudioSink(au, P.speakerphone);
+  }
+
+  function notifyNativeSpeakerphone(enabled) {
+    const val = !!enabled;
+    try {
+      if (window.ZakiNative && typeof window.ZakiNative.setSpeakerphone === 'function') {
+        window.ZakiNative.setSpeakerphone(val);
+      }
+    } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zakiNative) {
+        window.webkit.messageHandlers.zakiNative.postMessage({ action: 'setSpeakerphone', enabled: val });
+      }
+    } catch (e) {}
+  }
+
+  function setSpeakerphone(enabled, opts) {
+    const o = opts || {};
+    const val = !!enabled;
+    P.speakerphone = val;
+    try { localStorage.setItem(LS_SPEAKER, val ? '1' : '0'); } catch (e) {}
+    if (!o.fromNative) notifyNativeSpeakerphone(val);
+    for (const au of P.audios.values()) applySpeakerphoneToAudio(au);
+    for (const au of P.audioPool) applySpeakerphoneToAudio(au);
+    if (P.relayMasterGain) {
+      try { P.relayMasterGain.gain.value = val ? 1.0 : 0.42; } catch (e) {}
+    }
+    renderControls();
+    renderCallOverlay();
+    if (o.toast) notify(T(val ? 'p_spk_toast_on' : 'p_spk_toast_ear'));
+    return val;
+  }
+
+  function toggleSpeakerphone() {
+    return setSpeakerphone(!P.speakerphone, { toast: true });
+  }
+
+  /* ---------------- WhatsApp-style Calls + Native Lock-Screen Bridge ---------------- */
+  function loadCallRecents() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_CALL_RECENTS) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(r => r && r.code).slice(0, 4);
+    } catch (e) { return []; }
+  }
+
+  function saveCallRecents() {
+    try { localStorage.setItem(LS_CALL_RECENTS, JSON.stringify(CALL.recents.slice(0, 4))); } catch (e) {}
+  }
+
+  function recordRecentCall(code, name) {
+    const c = normCode(code);
+    if (!c) return;
+    const label = (name && String(name).trim()) || c;
+    CALL.recents = [{ code: c, name: label, ts: Date.now() }]
+      .concat(CALL.recents.filter(r => r.code !== c))
+      .slice(0, 4);
+    saveCallRecents();
+    renderCallRecents();
+  }
+
+  function loadPushToken() {
+    try { return JSON.parse(localStorage.getItem(LS_PUSH_TOKEN) || 'null'); } catch (e) { return null; }
+  }
+
+  const CALL = {
+    myTopic: '',
+    outgoing: null,
+    incoming: null,
+    pendingPubs: [],
+    recents: loadCallRecents(),
+    pushToken: loadPushToken(),
+    ringCtx: null,
+    ringTimer: 0
+  };
+
+  async function sha256Hex(str) {
+    const txt = String(str || '');
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (e) {}
+    }
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (let i = 0; i < txt.length; i++) {
+      h1 = Math.imul(h1 ^ txt.charCodeAt(i), 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ txt.charCodeAt(i), 0x85ebca6b) >>> 0;
+    }
+    return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(4);
+  }
+
+  async function computeCallTopic(id) {
+    const clean = normCode(id);
+    if (!clean) return '';
+    const hex = await sha256Hex(clean);
+    return 'zakigame7/call/' + hex;
+  }
+
+  async function subscribeMyCallTopic() {
+    if (!FR.myCode) return;
+    if (!CALL.myTopic) CALL.myTopic = await computeCallTopic(FR.myCode);
+    if (CALL.myTopic && FR.client && FR.connected) {
+      try { FR.client.subscribe(CALL.myTopic, { qos: 1 }); } catch (e) {}
+    }
+  }
+
+  function flushPendingCallPubs() {
+    if (!FR.client || !FR.connected || !CALL.pendingPubs.length) return;
+    const queue = CALL.pendingPubs.splice(0);
+    for (const item of queue) {
+      try { FR.client.publish(item.topic, JSON.stringify(item.payload), { qos: 1 }); } catch (e) {}
+    }
+  }
+
+  async function publishCallSignal(targetId, payload) {
+    const topic = await computeCallTopic(targetId);
+    if (!topic) return;
+    if (FR.client && FR.connected) {
+      try { FR.client.publish(topic, JSON.stringify(payload), { qos: 1 }); } catch (e) {}
+    } else {
+      CALL.pendingPubs.push({ topic, payload });
+      ensurePresenceConnected();
+    }
+  }
+
+  function playRingBurst() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!CALL.ringCtx || CALL.ringCtx.state === 'closed') CALL.ringCtx = new AC();
+      const ctx = CALL.ringCtx;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const notes = [
+        { f: 523.25, t: 0.0, d: 0.22 },
+        { f: 659.25, t: 0.24, d: 0.28 },
+        { f: 783.99, t: 0.56, d: 0.34 }
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        g.gain.setValueAtTime(0.0001, now + n.t);
+        g.gain.exponentialRampToValueAtTime(P.speakerphone ? 0.14 : 0.06, now + n.t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.02);
+      }
+    } catch (e) {}
+  }
+
+  function startRingtone() {
+    stopRingtone();
+    playRingBurst();
+    CALL.ringTimer = setInterval(playRingBurst, 2200);
+  }
+
+  function stopRingtone() {
+    if (CALL.ringTimer) {
+      clearInterval(CALL.ringTimer);
+      CALL.ringTimer = 0;
+    }
+    if (CALL.ringCtx) {
+      try { CALL.ringCtx.close(); } catch (e) {}
+      CALL.ringCtx = null;
+    }
+  }
+
+  function renderOutCallBar() {
+    const bar = $('partyOutCallBar');
+    const txt = $('partyOutCallTxt');
+    if (!bar) return;
+    if (!CALL.outgoing) {
+      bar.classList.add('hide');
+      return;
+    }
+    bar.classList.remove('hide');
+    if (txt) txt.textContent = T('p_call_calling', { name: CALL.outgoing.targetName || CALL.outgoing.targetId });
+  }
+
+  function renderCallRecents() {
+    const box = $('partyCallRecents');
+    if (!box) return;
+    if (!CALL.recents.length) {
+      box.classList.add('hide');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hide');
+    box.innerHTML = '';
+    const lbl = document.createElement('span');
+    lbl.className = 'pf-rec-lbl';
+    lbl.textContent = T('p_call_recents');
+    box.appendChild(lbl);
+    for (const r of CALL.recents) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'pf-rec-chip';
+      chip.textContent = '📞 ' + (r.name && r.name !== r.code ? r.name : r.code);
+      chip.addEventListener('click', () => startOutgoingCall(r.code, r.name));
+      box.appendChild(chip);
+    }
+  }
+
+  function renderCallOverlay() {
+    const ov = $('zakiCallOverlay');
+    if (!ov) return;
+    const spkBtn = $('zakiCallSpkBtn');
+    if (spkBtn) {
+      spkBtn.className = 'zc-btn spk ' + (P.speakerphone ? 'spk-on' : 'spk-ear');
+      spkBtn.innerHTML = P.speakerphone ? '🔊 <span>' + T('p_spk_on') + '</span>' : '📞 <span>' + T('p_spk_ear') + '</span>';
+      spkBtn.setAttribute('aria-pressed', P.speakerphone ? 'true' : 'false');
+    }
+    if (!CALL.incoming) {
+      ov.classList.add('hide');
+      return;
+    }
+    const inc = CALL.incoming;
+    const av = $('zakiCallAvatar');
+    const nm = $('zakiCallName');
+    const rm = $('zakiCallRoom');
+    const sub = $('zakiCallSub');
+    const badge = $('zakiCallBadge');
+    if (badge) badge.textContent = T('p_call_incoming_badge');
+    if (sub) sub.textContent = T('p_call_incoming_sub');
+    if (nm) nm.textContent = inc.callerName || T('p_call_unknown');
+    if (rm) rm.textContent = '#' + (inc.roomCode || '----');
+    if (av) {
+      av.innerHTML = '';
+      av.style.background = hashColor(inc.callerName || inc.roomCode || 'Z');
+      const imgSrc = inc.callerAvatar || (inc.callerSkin ? 'thumbs/' + String(inc.callerSkin).replace(/[^a-z0-9_-]/gi, '') + '.png' : '');
+      if (imgSrc) {
+        const img = document.createElement('img');
+        img.src = imgSrc;
+        img.alt = '';
+        img.onerror = () => { av.innerHTML = ''; av.textContent = (inc.callerName || 'Z')[0].toUpperCase(); };
+        av.appendChild(img);
+      } else {
+        av.textContent = (inc.callerName || 'Z')[0].toUpperCase();
+      }
+    }
+    ov.classList.remove('hide');
+  }
+
+  function startOutgoingCall(rawTarget, displayName) {
+    const targetId = normCode(rawTarget);
+    if (!targetId) return false;
+    if (targetId === FR.myCode) {
+      notify(T('p_call_self'));
+      return false;
+    }
+    const friend = FR.friends.find(f => f.code === targetId);
+    const targetName = (displayName && String(displayName).trim()) || (friend && friend.name) || targetId;
+    recordRecentCall(targetId, targetName);
+
+    unlockPartyAudio();
+    if (!P.code) connectParty(newCode(), true);
+    if (CALL.outgoing) cancelOutgoingCall(true);
+
+    const callId = 'call_' + Date.now().toString(36) + '_' + randChars(4);
+    const me = myProfile();
+    const roomCode = P.code;
+    const payload = {
+      t: 'call_ring',
+      callId,
+      roomCode,
+      callerId: FR.myCode,
+      callerName: me.name,
+      callerAvatar: me.avatar || '',
+      ts: Date.now()
+    };
+
+    const timer = setTimeout(() => {
+      if (CALL.outgoing && CALL.outgoing.callId === callId) {
+        cancelOutgoingCall(true);
+        notify(T('p_call_no_answer'));
+      }
+    }, CALL_TIMEOUT_MS);
+
+    CALL.outgoing = { callId, targetId, targetName, roomCode, timer };
+    renderOutCallBar();
+    publishCallSignal(targetId, payload);
+
+    // Optional native bridge & Firestore signal for locked-screen FCM/PushKit wake-up
+    const nativePayload = { callId, targetId, roomCode, callerName: me.name, callerId: FR.myCode };
+    try {
+      if (window.ZakiNative && typeof window.ZakiNative.startOutgoingCall === 'function') {
+        window.ZakiNative.startOutgoingCall(JSON.stringify(nativePayload));
+      }
+    } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zakiNative) {
+        window.webkit.messageHandlers.zakiNative.postMessage(Object.assign({ action: 'startOutgoingCall' }, nativePayload));
+      }
+    } catch (e) {}
+    try {
+      if (window.firebase && typeof window.firebase.firestore === 'function' && window.firebase.apps && window.firebase.apps.length) {
+        sha256Hex(targetId).then(targetHash => {
+          window.firebase.firestore().collection('callSignals').doc(callId).set({
+            callId,
+            targetHash,
+            roomCode,
+            callerId: FR.myCode,
+            callerName: me.name,
+            createdAt: Date.now()
+          }).catch(() => {});
+        }).catch(() => {});
+      }
+    } catch (e) {}
+
+    return true;
+  }
+
+  function cancelOutgoingCall(silent) {
+    const out = CALL.outgoing;
+    if (!out) return;
+    clearTimeout(out.timer);
+    CALL.outgoing = null;
+    renderOutCallBar();
+    publishCallSignal(out.targetId, { t: 'call_cancel', callId: out.callId, from: FR.myCode });
+    if (!silent) notify(T('p_call_cancelled'));
+  }
+
+  function receiveIncomingCall(data) {
+    const d = data || {};
+    const roomCode = normCode(d.roomCode || d.room || '');
+    if (!roomCode) return { ok: false, reason: 'missing_roomCode' };
+    const callId = String(d.callId || ('in_' + Date.now().toString(36)));
+    const callerName = String(d.callerName || T('p_call_unknown')).trim() || T('p_call_unknown');
+    const callerId = normCode(d.callerId || '');
+    const callerAvatar = d.callerAvatar || '';
+    const callerSkin = d.callerSkin || '';
+
+    if (d.autoAccept) {
+      CALL.incoming = { callId, roomCode, callerId, callerName, callerAvatar, callerSkin, timer: 0 };
+      acceptIncomingCall(roomCode, callerName, callId);
+      return { ok: true, callId, roomCode, autoAccept: true };
+    }
+
+    if (CALL.incoming && CALL.incoming.timer) clearTimeout(CALL.incoming.timer);
+    const timer = setTimeout(() => {
+      if (CALL.incoming && CALL.incoming.callId === callId) {
+        stopRingtone();
+        CALL.incoming = null;
+        renderCallOverlay();
+      }
+    }, CALL_TIMEOUT_MS);
+
+    CALL.incoming = { callId, roomCode, callerId, callerName, callerAvatar, callerSkin, timer };
+    renderCallOverlay();
+    startRingtone();
+    return { ok: true, callId, roomCode, autoAccept: false };
+  }
+
+  function acceptIncomingCall(roomCode, callerName, callId) {
+    const inc = CALL.incoming;
+    const code = normCode(roomCode || (inc && inc.roomCode) || '');
+    const cid = callId || (inc && inc.callId) || '';
+    const callerId = inc ? inc.callerId : '';
+    if (inc && inc.timer) clearTimeout(inc.timer);
+    CALL.incoming = null;
+    stopRingtone();
+    renderCallOverlay();
+
+    if (callerId) {
+      publishCallSignal(callerId, { t: 'call_accept', callId: cid, roomCode: code, from: FR.myCode, name: myProfile().name });
+    }
+    try {
+      if (window.ZakiNative && typeof window.ZakiNative.onCallAccepted === 'function') {
+        window.ZakiNative.onCallAccepted(cid, code);
+      }
+    } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zakiNative) {
+        window.webkit.messageHandlers.zakiNative.postMessage({ action: 'callAccepted', callId: cid, roomCode: code });
+      }
+    } catch (e) {}
+
+    if (code) {
+      unlockPartyAudio();
+      P.muted = false;
+      notifyNativeSpeakerphone(P.speakerphone);
+      connectParty(code, false);
+      openParty();
+    }
+    return { ok: !!code, roomCode: code, callerName: callerName || (inc && inc.callerName) || '' };
+  }
+
+  function declineIncomingCall(callId) {
+    const inc = CALL.incoming;
+    const cid = callId || (inc && inc.callId) || '';
+    const callerId = inc ? inc.callerId : '';
+    if (inc && inc.timer) clearTimeout(inc.timer);
+    CALL.incoming = null;
+    stopRingtone();
+    renderCallOverlay();
+
+    if (callerId) {
+      publishCallSignal(callerId, { t: 'call_decline', callId: cid, from: FR.myCode, name: myProfile().name });
+    }
+    try {
+      if (window.ZakiNative && typeof window.ZakiNative.onCallDeclined === 'function') {
+        window.ZakiNative.onCallDeclined(cid);
+      }
+    } catch (e) {}
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.zakiNative) {
+        window.webkit.messageHandlers.zakiNative.postMessage({ action: 'callDeclined', callId: cid });
+      }
+    } catch (e) {}
+    return { ok: true, callId: cid };
+  }
+
+  function onCallMsg(o) {
+    if (!o || !o.t) return;
+    if (o.t === 'call_ring' && o.roomCode) {
+      if (o.callerId && normCode(o.callerId) === FR.myCode) return;
+      if (P.code && normCode(o.roomCode) === P.code) return;
+      receiveIncomingCall({
+        callId: o.callId,
+        roomCode: o.roomCode,
+        callerId: o.callerId,
+        callerName: o.callerName,
+        callerAvatar: o.callerAvatar,
+        callerSkin: o.callerSkin,
+        autoAccept: false
+      });
+    } else if (o.t === 'call_cancel') {
+      if (CALL.incoming && (!o.callId || CALL.incoming.callId === o.callId)) {
+        if (CALL.incoming.timer) clearTimeout(CALL.incoming.timer);
+        CALL.incoming = null;
+        stopRingtone();
+        renderCallOverlay();
+      }
+    } else if (o.t === 'call_accept') {
+      if (CALL.outgoing && (!o.callId || CALL.outgoing.callId === o.callId)) {
+        clearTimeout(CALL.outgoing.timer);
+        const nm = o.name || CALL.outgoing.targetName || CALL.outgoing.targetId;
+        CALL.outgoing = null;
+        renderOutCallBar();
+        notify(T('p_call_answered', { name: nm }));
+      }
+    } else if (o.t === 'call_decline') {
+      if (CALL.outgoing && (!o.callId || CALL.outgoing.callId === o.callId)) {
+        clearTimeout(CALL.outgoing.timer);
+        const nm = o.name || CALL.outgoing.targetName || CALL.outgoing.targetId;
+        CALL.outgoing = null;
+        renderOutCallBar();
+        notify(T('p_call_declined', { name: nm }));
+      }
+    }
+  }
+
+  function registerPushToken(platform, token) {
+    const plat = String(platform || '').toLowerCase();
+    const tok = String(token || '').trim();
+    if (!tok) return { ok: false, reason: 'missing_token' };
+    const rec = { platform: plat || 'unknown', token: tok, callId: FR.myCode, updatedAt: Date.now() };
+    CALL.pushToken = rec;
+    try { localStorage.setItem(LS_PUSH_TOKEN, JSON.stringify(rec)); } catch (e) {}
+    try {
+      if (window.firebase && typeof window.firebase.firestore === 'function' && window.firebase.apps && window.firebase.apps.length) {
+        sha256Hex(FR.myCode).then(docId => {
+          window.firebase.firestore().collection('pushTokens').doc(docId).set(rec, { merge: true }).catch(() => {});
+        }).catch(() => {});
+      }
+    } catch (e) {}
+    return { ok: true, platform: rec.platform, callId: FR.myCode };
+  }
+
+  function wireCallInput(inputId, btnId) {
+    const inp = $(inputId);
+    const btn = $(btnId);
+    const submit = () => {
+      if (!inp) return;
+      const v = normCode(inp.value);
+      if (!v) return;
+      if (startOutgoingCall(v)) inp.value = '';
+    };
+    if (btn) btn.addEventListener('click', submit);
+    if (inp) {
+      inp.addEventListener('input', () => { inp.value = normCode(inp.value); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    }
+  }
+
+  function checkIncomingCallDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      const roomCode = normCode(params.get('incomingCall') || '');
+      if (!roomCode) return;
+      const callerName = params.get('caller') || T('p_call_unknown');
+      const callerSkin = params.get('skin') || '';
+      const callId = params.get('callId') || ('dl_' + Date.now().toString(36));
+      const autoAccept = params.get('autoAccept') === '1' || params.get('autoAccept') === 'true';
+      params.delete('incomingCall');
+      params.delete('caller');
+      params.delete('skin');
+      params.delete('callId');
+      params.delete('autoAccept');
+      const qs = params.toString();
+      const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || '');
+      try { window.history.replaceState(null, '', cleanUrl); } catch (e) {}
+      receiveIncomingCall({ callId, roomCode, callerName, callerSkin, autoAccept });
+    } catch (e) {}
+  }
+
+  window.ZakiNativeCall = {
+    registerPushToken,
+    receiveIncomingCall,
+    acceptCall: acceptIncomingCall,
+    declineCall: declineIncomingCall,
+    setSpeakerphoneState: enabled => {
+      const val = setSpeakerphone(!!enabled, { fromNative: true });
+      return { ok: true, speakerphone: val };
+    },
+    getPlayerCallId: () => FR.myCode
+  };
+
   window.__zakiParty = {
     open: openParty,
     close: closeParty,
@@ -3164,6 +3770,12 @@
     playTogether,
     toggleMute,
     toggleDeafen,
+    setSpeakerphone,
+    toggleSpeakerphone,
+    startOutgoingCall,
+    cancelOutgoingCall,
+    get speakerphone() { return P.speakerphone; },
+    get callState() { return { incoming: CALL.incoming ? { callId: CALL.incoming.callId, roomCode: CALL.incoming.roomCode, callerName: CALL.incoming.callerName } : null, outgoing: CALL.outgoing ? { callId: CALL.outgoing.callId, targetId: CALL.outgoing.targetId, targetName: CALL.outgoing.targetName, roomCode: CALL.outgoing.roomCode } : null, pushToken: CALL.pushToken, recents: CALL.recents }; },
     setActiveTab,
     addFriend,
     removeFriend,

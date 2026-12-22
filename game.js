@@ -4010,7 +4010,8 @@ async function startGame(isTour, key, fromMM) {
   played = [k0];
   if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, k0: fromMM && isTour ? k0 : undefined, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
   if (fromMM && isTour) {
-    await Promise.all([Promise.all(ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(k0)]);
+    ids.forEach(i => loadChar(i).catch(() => {}));
+    await mmLockMap(k0);
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(ids, 0, true);
@@ -4032,20 +4033,30 @@ async function startGame(isTour, key, fromMM) {
 }
 // noms des bots (style pseudo de joueur robot)
 const BOT_NAMES = ['BotTurbo', 'RoboZap', 'Bot_Flash', 'BipBoop', 'BotNinja', 'Robo3000', 'BotPixel', 'ZapBot', 'Botinou', 'MegaBot', 'BotRapido', 'RoboKid', 'BotSprint', 'TurboBip', 'BotChamp', 'RoboLuna', 'BotFusée', 'NanoBot', 'BotÉclair', 'RoboMax', 'BotZigzag', 'BipBip', 'BotBoum', 'RoboStar', 'BotX', 'Robotix', 'BotNova', 'Bzzt42'];
-// étiquette du pseudo au-dessus de chaque joueur pendant la course
+// étiquette du pseudo au-dessus de chaque joueur pendant la course et l'échauffement
+function disposeNameTag(r) {
+  if (!r || !r.tag) return;
+  if (r.mesh) r.mesh.remove(r.tag);
+  if (r.tag.material) {
+    if (r.tag.material.map) r.tag.material.map.dispose();
+    r.tag.material.dispose();
+  }
+  r.tag = null;
+}
+function makeNameTag(r, isMe) {
+  disposeNameTag(r);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
+  const w = Math.min(248, x.measureText(txt).width + 28);
+  x.fillStyle = isMe ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.65)';
+  const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
+  x.fillStyle = isMe ? '#ffd23f' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 33);
+  const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
+}
 function nameTags() {
-  runners.forEach(r => {
-    if (r.tag) { r.mesh.remove(r.tag); r.tag.material.map.dispose(); r.tag.material.dispose(); }
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
-    const w = Math.min(248, x.measureText(txt).width + 28);
-    x.fillStyle = r === me ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.55)';
-    const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
-    x.fillStyle = r === me ? '#ffd23f' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 33);
-    const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-    sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
-  });
+  runners.forEach(r => makeNameTag(r, r === me));
 }
 async function prepRunners(ids, meIdx, silent) {
   UI.open(null); setShow([]);
@@ -4054,11 +4065,29 @@ async function prepRunners(ids, meIdx, silent) {
     let done = 0; $('loadBar').style.width = '0%'; $('loadTxt').textContent = 'Chargement des persos… 0/' + ids.length;
     await Promise.all(ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + ids.length; })));
   } else {
-    await Promise.all(ids.map(i => loadChar(i)));
+    ids.forEach(i => loadChar(i).catch(() => {}));
   }
-  for (const r of runners) { scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  for (const r of runners) { disposeNameTag(r); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
-  ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
+  ids.forEach((ci, i) => {
+    const r = mkRunner(ci, i !== meIdx);
+    const isDup = ids.indexOf(ci) !== i;
+    if (isDup) {
+      r.look = bean(CHARS[ci][2]); r.inner.add(r.look);
+    } else if (looks[ci]) {
+      attachLook(r);
+    } else {
+      r.look = bean(CHARS[ci][2]); r.inner.add(r.look);
+      loadChar(ci).then(() => {
+        if (runners.includes(r) && looks[ci] && r.look !== looks[ci] && !looks[ci].parent) {
+          if (r.look && r.look.parent) r.look.parent.remove(r.look);
+          attachLook(r); r.look.scale.setScalar(1);
+        }
+      }).catch(() => {});
+    }
+    r.look.scale.setScalar(1);
+    runners.push(r);
+  });
   // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
   const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
   runners.forEach((r, i) => { r.canPunch = false; r.sp = SPECIALS[(Math.random() * SPECIALS.length) | 0].id; if (NET.role === 'guest' && NET.sps && NET.sps[i]) r.sp = NET.sps[i]; });
@@ -4522,6 +4551,7 @@ function hostJoin(o, P) {
     const used = [myChar].concat(NET.peers.map(p => p.ci));
     let ci = o.ci | 0; if (!CHARS[ci] || used.includes(ci)) ci = CHARS.findIndex((_, i) => !used.includes(i));
     P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, sp: SPECIALS.some(x => x.id === o.sp) ? o.sp : 'poing', tr: o.tr || 'none', rst: null, seen: { p: 0 }, heard: Date.now() }; NET.peers.push(P);
+    if (state === 'warmup') warmupSyncPeer(P.id, { ci: P.ci, name: P.name });
     toast(P.name + ' est là !'); sfx('tap');
   }
   netSend({ t: 'welcome', to: id, ci: myChar, tr: myTrail });
@@ -4575,7 +4605,14 @@ function mmSolo() { mmStop(); mmUI0(TR('mm_launching')); show('mmCancel', false)
 /* ---------- Échauffement 3D jouable + Carrousel 3D des maps Zaki pendant le matchmaking ---------- */
 const WARMUP_MAP = { name: 'Échauffement', type: 'race', time: 999 };
 let warmupRings = [];
-const MM_CAR = { active: false, locked: false, lockedKey: null, angle: 0, anim: null, keys: [], cards: [], ring: null };
+const warmupPeers = new Map();
+let warmupSendT = 0, warmupLastSig = '';
+const WARMUP_SLOTS = [
+  [-2.7, 2.5], [2.7, 2.5], [-3.9, 0.3], [3.9, 0.3], [0, 4.3],
+  [-2.4, 4.6], [2.4, 4.6], [-4.5, -1.7], [4.5, -1.7], [-5.4, 2.2],
+  [5.4, 2.2], [-1.8, -2.5], [1.8, -2.5], [-5.6, -0.4], [5.6, -0.4]
+];
+const MM_CAR = { active: false, locked: false, lockedKey: null, lockedAt: 0, angle: 0, anim: null, keys: [], cards: [], ring: null };
 
 function mmCarouselStart() {
   const ring = $('mmMapRing'), mmEl = $('mm'), lockCard = $('mmLockCard');
@@ -4608,6 +4645,7 @@ function mmCarouselStart() {
   MM_CAR.active = true;
   MM_CAR.locked = false;
   MM_CAR.lockedKey = null;
+  MM_CAR.lockedAt = 0;
   MM_CAR.angle = 0;
   MM_CAR.anim = null;
   MM_CAR.keys = keys;
@@ -4637,10 +4675,10 @@ function mmCarouselTick(dt) {
     if (u >= 1 && !A.done) {
       A.done = true;
       MM_CAR.locked = true;
+      MM_CAR.lockedAt = performance.now();
       const card = MM_CAR.cards[A.ti];
       if (card) card.classList.add('win');
       const mmEl = $('mm'); if (mmEl) mmEl.classList.add('locked');
-      const lbl = $('mmMapLbl'); if (lbl) lbl.textContent = TR('mm_map_locked');
       const lc = $('mmLockCard'), li = $('mmLockImg'), ln = $('mmLockName'), lt = $('mmLockTag');
       if (lc && li && ln && MAPS[A.key]) {
         li.src = MAPS[A.key].img;
@@ -4649,7 +4687,7 @@ function mmCarouselTick(dt) {
         lc.classList.add('on');
       }
       sfx('win'); buzz(35);
-      setTimeout(() => { if (A.resolve) A.resolve(); }, 950);
+      setTimeout(() => { if (A.resolve) A.resolve(); }, 330);
     }
   } else if (!MM_CAR.locked) {
     MM_CAR.angle -= dt * 42;
@@ -4672,6 +4710,151 @@ function mmLockMap(key) {
   });
 }
 
+function resolveWarmupChar(raw, seedStr) {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < CHARS.length) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    const s = raw.trim();
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 0 && n < CHARS.length) return n;
+    }
+    const low = s.toLowerCase();
+    const byKey = CHARS.findIndex(c => String(c[1] || '').toLowerCase() === low || String(c[0] || '').toLowerCase() === low);
+    if (byKey >= 0) return byKey;
+  }
+  let h = 0;
+  const str = String(seedStr || 'zaki');
+  for (let i = 0; i < str.length; i++) h = ((h * 31) + str.charCodeAt(i)) | 0;
+  const idx = Math.abs(h) % Math.max(1, CHARS.length);
+  return idx === myChar && CHARS.length > 1 ? (idx + 1) % CHARS.length : idx;
+}
+function loadCharClone(ci) {
+  return new Promise(res => {
+    const fb = () => res(bean(CHARS[ci][2]));
+    if (!loader || !CHARS[ci]) return fb();
+    const timer = setTimeout(fb, 12000);
+    try {
+      loader.load('models/' + CHARS[ci][1] + '.glb', g => {
+        clearTimeout(timer);
+        try { res(prepModel(g.scene, CHARS[ci][1])); } catch (e) { fb(); }
+      }, undefined, () => { clearTimeout(timer); fb(); });
+    } catch (e) { clearTimeout(timer); fb(); }
+  });
+}
+function attachWarmupLook(wp) {
+  const r = wp.r, ci = wp.ci;
+  const swapLook = (node, owned) => {
+    if (state !== 'warmup' || warmupPeers.get(wp.id) !== wp) return;
+    if (r.look && r.look.parent) r.look.parent.remove(r.look);
+    r.look = node;
+    wp.ownedLook = !!owned;
+    r.inner.add(node);
+    node.position.set(0, 0, 0);
+    node.rotation.set(0, 0, 0);
+    node.scale.setScalar(1);
+  };
+  if (looks[ci] && !looks[ci].parent) {
+    swapLook(looks[ci], false);
+    return;
+  }
+  // Placeholder immédiat pendant le chargement / clonage du modèle 3D
+  swapLook(bean(CHARS[ci][2]), true);
+  if (looks[ci] && looks[ci].parent) {
+    loadCharClone(ci).then(clone => swapLook(clone, true)).catch(() => {});
+  } else {
+    loadChar(ci).then(() => {
+      if (state !== 'warmup' || warmupPeers.get(wp.id) !== wp) return;
+      if (looks[ci] && !looks[ci].parent) swapLook(looks[ci], false);
+      else loadCharClone(ci).then(clone => swapLook(clone, true)).catch(() => {});
+    }).catch(() => {});
+  }
+}
+function warmupSyncPeer(id, info) {
+  if (state !== 'warmup' || !id || id === NET.id) return;
+  const o = info || {};
+  const cleanName = String(o.name || o.nm || 'Joueur').trim().slice(0, 16) || 'Joueur';
+  const hasExplicitCi = o.ci != null && o.ci !== '';
+  let wp = warmupPeers.get(id);
+  if (wp) {
+    if (cleanName && cleanName !== 'Joueur' && wp.name !== cleanName) {
+      wp.name = cleanName;
+      wp.r.name = cleanName;
+      makeNameTag(wp.r, false);
+    }
+    if (hasExplicitCi) {
+      const nextCi = resolveWarmupChar(o.ci, id);
+      if (nextCi !== wp.ci) {
+        wp.ci = nextCi;
+        wp.r.ci = nextCi;
+        attachWarmupLook(wp);
+      }
+    }
+    if (o.moved && typeof o.x === 'number' && typeof o.y === 'number' && typeof o.z === 'number') {
+      wp.tx = Math.max(-9.5, Math.min(9.5, o.x));
+      wp.ty = Math.max(-4, Math.min(18, o.y));
+      wp.tz = Math.max(-9.5, Math.min(9.5, o.z));
+      if (typeof o.yaw === 'number') wp.tyaw = o.yaw;
+      if (o.g != null) wp.tground = !!o.g;
+      wp.hasMoved = true;
+    }
+    return wp;
+  }
+  const usedSlots = new Set();
+  warmupPeers.forEach(p => usedSlots.add(p.slotIdx));
+  let slotIdx = 0;
+  while (usedSlots.has(slotIdx) && slotIdx < WARMUP_SLOTS.length) slotIdx++;
+  const slot = WARMUP_SLOTS[slotIdx % WARMUP_SLOTS.length];
+  const sx = slot[0] + (slotIdx >= WARMUP_SLOTS.length ? ((slotIdx % 3) - 1) * 0.7 : 0);
+  const sz = slot[1] + (slotIdx >= WARMUP_SLOTS.length ? 0.7 : 0);
+  const ci = resolveWarmupChar(hasExplicitCi ? o.ci : null, id);
+  const r = mkRunner(ci, true);
+  r.name = cleanName;
+  r.pos.set(sx, 0.2, sz);
+  r.vel.set(0, 0, 0);
+  r.yaw = Math.atan2(-sx, 1.2 - sz);
+  r.grounded = true;
+  makeNameTag(r, false);
+  wp = { id, ci, name: cleanName, r, slotIdx, spawnT: 0, tx: sx, ty: 0.2, tz: sz, tyaw: r.yaw, tground: true, hasMoved: false, ownedLook: false };
+  if (o.moved && typeof o.x === 'number' && typeof o.y === 'number' && typeof o.z === 'number') {
+    wp.tx = Math.max(-9.5, Math.min(9.5, o.x));
+    wp.ty = Math.max(-4, Math.min(18, o.y));
+    wp.tz = Math.max(-9.5, Math.min(9.5, o.z));
+    if (typeof o.yaw === 'number') wp.tyaw = o.yaw;
+    if (o.g != null) wp.tground = !!o.g;
+    wp.hasMoved = true;
+    r.pos.set(wp.tx, wp.ty, wp.tz);
+    r.yaw = wp.tyaw;
+  }
+  r.mesh.position.copy(r.pos);
+  r.mesh.rotation.y = r.yaw;
+  r.mesh.scale.setScalar(0.01);
+  warmupPeers.set(id, wp);
+  attachWarmupLook(wp);
+  burst(r.pos.x, r.pos.y + 0.65, r.pos.z, 10);
+  return wp;
+}
+function warmupRemovePeer(id) {
+  const wp = warmupPeers.get(id);
+  if (!wp) return;
+  disposeNameTag(wp.r);
+  if (wp.r.look && wp.r.look.parent) wp.r.look.parent.remove(wp.r.look);
+  scene.remove(wp.r.mesh);
+  if (wp.r.mesh.userData.shadow) scene.remove(wp.r.mesh.userData.shadow);
+  warmupPeers.delete(id);
+}
+function warmupClearPeers() {
+  for (const id of Array.from(warmupPeers.keys())) warmupRemovePeer(id);
+}
+function warmupSyncPartyMembers() {
+  if (state !== 'warmup') return;
+  const zp = window.__zakiParty && window.__zakiParty.state;
+  if (!zp || !zp.members || typeof zp.members.forEach !== 'function') return;
+  zp.members.forEach(m => {
+    if (!m || !m.id || m.id === zp.id) return;
+    const pid = 'party_' + m.id;
+    if (!warmupPeers.has(pid)) warmupSyncPeer(pid, { name: m.name, ci: m.avatar });
+  });
+}
 function startWarmup() {
   UI.open(null); setShow([]); show('bg', false);
   show('mmBg', true);
@@ -4715,7 +4898,9 @@ function startWarmup() {
   });
   cp(0);
   // Joueur 3D avec son skin équipé
-  for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  warmupClearPeers();
+  warmupSendT = 0; warmupLastSig = '';
+  for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
   me = mkRunner(myChar, false);
   me.name = pname; me.canPunch = hasPunch; me.sp = mySpecial || 'poing';
@@ -4731,6 +4916,7 @@ function startWarmup() {
   show('bPunch', hasPunch); $('bPunch').textContent = SP(mySpecial).e; $('bPunch').setAttribute('aria-label', SP(mySpecial).n);
   show('playui', true); show('joy', true); show('bJump', true); show('bEmo', true); show('spec', false);
   applyControlsLayout();
+  warmupSyncPartyMembers();
 }
 function stopWarmup() {
   document.body.classList.remove('mm-warmup');
@@ -4739,12 +4925,13 @@ function stopWarmup() {
   if (vid) { try { vid.pause(); } catch (e) {} }
   mmCarouselStop();
   joy.x = 0; joy.y = 0; jumpQ = diveQ = slamQ = punchQ = false;
+  warmupClearPeers();
   warmupRings = [];
   if (window.__sky) window.__sky.visible = true;
   if (typeof clouds !== 'undefined' && clouds) clouds.visible = true;
   if (state === 'warmup') {
     show('playui', false);
-    for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+    for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
     runners.length = 0; field = []; me = null; MAP = null;
     clearWorld();
     state = 'lobby';
@@ -4770,6 +4957,56 @@ function updateWarmup(dt) {
   me.inner.position.y = me.grounded && hs > 1 ? Math.abs(Math.sin(time * 14 + me.ph)) * 0.08 : 0;
   if (me.look) animLook(me.look, time * 13 + me.ph, me.grounded ? Math.min(1, hs / 5) * 0.9 : 0.35);
   spShow(me, dt);
+  // Diffusion de la position locale sur la plate-forme d'échauffement aux autres joueurs
+  const M = NET.mm;
+  if (M && M.c) {
+    warmupSendT -= dt;
+    const moved = (Math.hypot(me.pos.x, me.pos.z - 1.2) > 0.25 || me.pos.y > 0.45) ? 1 : 0;
+    const sig = me.pos.x.toFixed(1) + ',' + me.pos.y.toFixed(1) + ',' + me.pos.z.toFixed(1) + ',' + me.yaw.toFixed(1) + ',' + (me.grounded ? 1 : 0);
+    if (warmupSendT <= 0 && (sig !== warmupLastSig || warmupSendT <= -0.35)) {
+      warmupSendT = 0.1; warmupLastSig = sig;
+      try {
+        M.c.publish(M.topic || mmTopic(), JSON.stringify({
+          t: 'wp', id: NET.id, ci: myChar, nm: pname,
+          x: +me.pos.x.toFixed(2), y: +me.pos.y.toFixed(2), z: +me.pos.z.toFixed(2),
+          yaw: +me.yaw.toFixed(2), g: me.grounded ? 1 : 0, mv: moved
+        }));
+      } catch (e) { }
+    }
+  }
+  // Animation + interpolation des joueurs distants présents sur la plate-forme
+  const kLerp = 1 - Math.exp(-12 * dt);
+  warmupPeers.forEach(wp => {
+    const r = wp.r;
+    if (wp.spawnT < 1) {
+      wp.spawnT = Math.min(1, wp.spawnT + dt / 0.42);
+      const u = wp.spawnT;
+      const s = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
+      r.mesh.scale.setScalar(Math.max(0.01, s));
+    } else if (r.mesh.scale.x !== 1) {
+      r.mesh.scale.setScalar(1);
+    }
+    const px = r.pos.x, pz = r.pos.z;
+    r.pos.x += (wp.tx - r.pos.x) * kLerp;
+    r.pos.y += (wp.ty - r.pos.y) * kLerp;
+    r.pos.z += (wp.tz - r.pos.z) * kLerp;
+    r.yaw = lerpAngle(r.yaw, wp.tyaw, kLerp);
+    const whs = dt > 0.001 ? Math.hypot(r.pos.x - px, r.pos.z - pz) / dt : 0;
+    const popHop = wp.spawnT < 1 ? Math.sin(wp.spawnT * Math.PI) * 0.42 : 0;
+    r.mesh.position.set(r.pos.x, r.pos.y + popHop, r.pos.z);
+    r.mesh.rotation.y = r.yaw;
+    r.inner.position.y = wp.tground && whs > 0.8 ? Math.abs(Math.sin(time * 14 + r.ph)) * 0.08 : 0;
+    if (r.look) animLook(r.look, time * 13 + r.ph, wp.tground ? (whs > 0.5 ? Math.min(1, whs / 5) * 0.9 : 0.06) : 0.35);
+    const wsh = r.mesh.userData.shadow;
+    if (wsh) {
+      const wgp = groundAt(r.pos.x, r.pos.z, r.pos.y + 0.05);
+      wsh.visible = !!wgp && r.pos.y - wgp.top < 8;
+      if (wgp) {
+        wsh.position.set(r.pos.x, wgp.top + 0.03, r.pos.z);
+        wsh.scale.setScalar(Math.max(0.35, 1 - (r.pos.y - wgp.top) * 0.12) * Math.min(1, r.mesh.scale.x));
+      }
+    }
+  });
   // Caméra 3e personne dégagée : perso au centre-bas, ciel Higgsfield + carrousel maps bien visibles en haut
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
   camT.set(me.pos.x * 0.65 - fx * 9.5, Math.max(4.8, me.pos.y + 4.8), me.pos.z - fz * 9.5);
@@ -4791,10 +5028,41 @@ function mmStart() {
   show('mm', true); mmUI(TR('mm_searching_long'));
   mmPreloadChars();
   if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
+  const handleMsg = o => {
+    if (NET.mm !== M || !o || o.id === NET.id) return;
+    if (o.t === 'hey' && typeof o.ts === 'number') {
+      M.peers[o.id] = { ts: o.ts, seen: Date.now(), ci: o.ci, nm: o.nm };
+      warmupSyncPeer(o.id, { ci: o.ci, name: o.nm, x: o.x, y: o.y, z: o.z, yaw: o.yaw, g: o.g, moved: !!o.mv });
+      mmUI();
+    } else if (o.t === 'wp' && o.id) {
+      if (!M.peers[o.id]) M.peers[o.id] = { ts: Date.now(), seen: Date.now(), ci: o.ci, nm: o.nm };
+      else { M.peers[o.id].seen = Date.now(); if (o.ci != null) M.peers[o.id].ci = o.ci; if (o.nm) M.peers[o.id].nm = o.nm; }
+      warmupSyncPeer(o.id, { ci: o.ci, name: o.nm, x: o.x, y: o.y, z: o.z, yaw: o.yaw, g: o.g, moved: !!o.mv });
+      mmUI();
+    } else if (o.t === 'bye') {
+      delete M.peers[o.id];
+      warmupRemovePeer(o.id);
+      mmUI();
+    } else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) {
+      mmJoin(o.code, M.bi);
+    } else if (o.t === 'go' && Array.isArray(o.ids)) {
+      delete M.peers[o.id]; warmupRemovePeer(o.id);
+      o.ids.forEach(id => { delete M.peers[id]; warmupRemovePeer(id); });
+      mmUI();
+    }
+  };
+  M.onMsg = handleMsg;
   const tick = () => {
     if (NET.mm !== M) return; const now = Date.now();
-    for (const id in M.peers) if (now - M.peers[id].seen > 5000) delete M.peers[id];
-    if (M.c) try { M.c.publish(topic, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
+    for (const id in M.peers) if (now - M.peers[id].seen > 5000) { delete M.peers[id]; warmupRemovePeer(id); }
+    const mv = me && (Math.hypot(me.pos.x, me.pos.z - 1.2) > 0.25 || me.pos.y > 0.45) ? 1 : 0;
+    if (M.c) try {
+      M.c.publish(topic, JSON.stringify({
+        t: 'hey', id: NET.id, ts: M.t0, ci: myChar, nm: pname,
+        x: me ? +me.pos.x.toFixed(2) : 0, y: me ? +me.pos.y.toFixed(2) : 0.2, z: me ? +me.pos.z.toFixed(2) : 1.2,
+        yaw: me ? +me.yaw.toFixed(2) : 0, g: me && me.grounded ? 1 : 0, mv
+      }));
+    } catch (e) { }
     const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
@@ -4811,13 +5079,7 @@ function mmStart() {
   };
   netConnect((c, bi) => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; M.bi = bi | 0; tick(); }, {
     sub: topic, fail: () => { if (NET.mm === M) mmSolo(); },
-    msg: o => {
-      if (NET.mm !== M || !o || o.id === NET.id) return;
-      if (o.t === 'hey' && typeof o.ts === 'number') M.peers[o.id] = { ts: o.ts, seen: Date.now() };
-      else if (o.t === 'bye') delete M.peers[o.id];
-      else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) mmJoin(o.code, M.bi);
-      else if (o.t === 'go' && Array.isArray(o.ids)) { delete M.peers[o.id]; o.ids.forEach(id => delete M.peers[id]); }
-    }
+    msg: handleMsg
   });
   M.iv = setInterval(tick, 1000);
 }
@@ -4899,7 +5161,8 @@ async function guestStart(o) {
   if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else { stopWarmup(); show('mm', false); }
   show('online', false); show('lobby', false); show('result', false); show('intro', false);
   if (fromMM && o.k0 && MAPS[o.k0]) {
-    await Promise.all([Promise.all(o.ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(o.k0)]);
+    o.ids.forEach(i => loadChar(i).catch(() => {}));
+    await mmLockMap(o.k0);
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(o.ids, idx, true);
@@ -4934,7 +5197,7 @@ function dropPeer(P, gone) {
   const r = runners.find(x => x.peer === P);
   if (r && NET.inGame) { r.remote = false; r.peer = null; r.bot = true; r.skill = 0.86; r.react = 0.6; r.miss = false; r.miss2 = false; }
   P.inG = false; P.rst = null;
-  if (gone) { NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
+  if (gone) { if (state === 'warmup') warmupRemovePeer(P.id); NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
 }
 function netAck() { if (NET.role === 'guest') netSend({ t: 'ack', id: NET.id, g: NET.gid, rk: NET.rk, rs: NET.resRk, rd: NET.ready ? 1 : 0 }); }
 // toutes les secondes : l'hôte renvoie ce qui n'a pas été reçu (relais publics = messages perdus), chacun vérifie que les autres sont toujours là
@@ -5431,5 +5694,5 @@ window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, 
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; }, mmCar: () => ({ active: MM_CAR.active, locked: MM_CAR.locked, lockedKey: MM_CAR.lockedKey }), mmLockMap, get mapKey() { return mapKey; } };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; }, mmCar: () => ({ active: MM_CAR.active, locked: MM_CAR.locked, lockedKey: MM_CAR.lockedKey, lockedAt: MM_CAR.lockedAt }), mmLockMap, mmInject: o => { if (NET.mm && NET.mm.onMsg) NET.mm.onMsg(o); }, warmupPeers: () => Array.from(warmupPeers.values()).map(wp => ({ id: wp.id, name: wp.name, ci: wp.ci, hasMesh: !!wp.r.mesh.parent, hasLook: !!wp.r.look, hasTag: !!wp.r.tag, x: +wp.r.pos.x.toFixed(2), y: +wp.r.pos.y.toFixed(2), z: +wp.r.pos.z.toFixed(2), scale: +wp.r.mesh.scale.x.toFixed(2) })), get mapKey() { return mapKey; } };
 }
