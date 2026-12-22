@@ -768,6 +768,7 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 #lbGems{border:.4cqh solid #4a46b8;border-radius:3cqh;font-size:4.2cqh!important}
 .mslot img{height:66%}
 #coins{border:.4cqh solid #4a46b8;border-radius:3cqh;font-size:4.2cqh!important;padding-left:4.6cqh}#coins::before{content:'';position:absolute;left:.8cqh;top:50%;transform:translateY(-50%);width:3.8cqh;height:3.8cqh;background:url(img/shop/coins.png) center/contain no-repeat}
+.lb-topmask{position:absolute;pointer-events:none;background:linear-gradient(180deg,#0683fb 0%,#108dfb 55%,#2197fc 100%);border-radius:16px}
 #lbPlus{background:linear-gradient(#8cff6a,#18b84a)!important;border:.35cqh solid #fff!important;border-radius:1cqh!important;color:#fff;font:4cqh/1 'Lilita One',sans-serif}#lbPlus::after{content:'+'}
 #coins{background:#2e2c77!important}
 #coins,#lbGems{font-size:5.4cqh!important;padding-left:6.4cqh!important}#coins::before,#lbGems::before{width:5.4cqh!important;height:5.4cqh!important;left:1cqh!important}#lbPlus,#lbGemPlus{font-size:5.4cqh!important}
@@ -937,9 +938,9 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 #partyMicRetry.hide{display:none}
 
 #partyMemberList{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:6px;padding-right:3px;scrollbar-width:thin;scrollbar-color:#2bd4ff rgba(255,255,255,.1)}
-.pm-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:linear-gradient(135deg,rgba(47,68,176,.75),rgba(32,30,104,.85));border:2.5px solid rgba(255,255,255,.32);transition:border-color .15s,box-shadow .15s}
+.pm-row{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:13px;background:linear-gradient(135deg,rgba(47,68,176,.75),rgba(32,30,104,.85));border:2.5px solid rgba(255,255,255,.32);transition:border-color .15s,box-shadow .15s}
 .pm-row.speaking{border-color:#26ff8a;background:linear-gradient(135deg,rgba(14,118,88,.85),rgba(22,48,118,.9));box-shadow:0 0 14px rgba(38,255,138,.45)}
-.pm-av{width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font:italic 17px/1 'Lilita One',sans-serif;color:#1b1b2f;overflow:hidden;flex:0 0 auto;position:relative}
+.pm-av{width:32px;height:32px;border-radius:50%;border:2.5px solid #fff;display:grid;place-items:center;font:italic 17px/1 'Lilita One',sans-serif;color:#1b1b2f;overflow:hidden;flex:0 0 auto;position:relative}
 .pm-av img{width:100%;height:100%;object-fit:cover;display:block}
 .pm-av.speaking{border-color:#26ff8a;box-shadow:0 0 0 3px rgba(38,255,138,.45)}
 .pm-info{flex:1 1 auto;min-width:0}
@@ -959,8 +960,11 @@ ol.list{font-size:17px}ol.list .me{color:#ffd23f}
 .pm-mute{width:30px;height:30px;border-radius:10px;border:2px solid #fff;background:linear-gradient(#2bd4ff,#0070f3);color:#fff;font-size:14px;cursor:pointer;display:grid;place-items:center;box-shadow:0 2.5px 0 #003e99}
 .pm-mute.off{background:linear-gradient(#ff5c77,#d90429);box-shadow:0 2.5px 0 #7a0018}
 
+.p-playbtn{margin-top:6px;flex:0 0 auto;width:100%;height:36px;border-radius:13px;border:3px solid #fff;background:linear-gradient(180deg,#ffe44d 0%,#ff9800 100%);box-shadow:0 4px 0 #b34700,0 5px 12px rgba(0,0,0,.35);font:italic 15px/1 'Lilita One',sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #8a3600,-1px -1px 0 #8a3600,1px -1px 0 #8a3600,-1px 1px 0 #8a3600,1px 1px 0 #8a3600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .08s,box-shadow .08s}
+.p-playbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #b34700,0 3px 8px rgba(0,0,0,.3)}
+.p-playbtn.inroom{background:linear-gradient(180deg,#44ff9a 0%,#00b85c 100%);box-shadow:0 4px 0 #006b35,0 5px 12px rgba(0,0,0,.35);text-shadow:0 2px 0 #00572b,-1px -1px 0 #00572b,1px -1px 0 #00572b,-1px 1px 0 #00572b,1px 1px 0 #00572b}
 .p-ctrls{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;flex:0 0 auto}
-.p-ctrl{height:32px;border-radius:11px;border:2.5px solid #fff;font:italic 11.5px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;white-space:nowrap;min-width:0}
+.p-ctrl{height:30px;border-radius:11px;border:2.5px solid #fff;font:italic 11.5px/1 'Lilita One',sans-serif;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;white-space:nowrap;min-width:0}
 .p-ctrl:active{transform:translateY(2px)}
 .p-ctrl.on{background:linear-gradient(#26e383,#00a651);box-shadow:0 3px 0 #006633}
 .p-ctrl.blue{background:linear-gradient(#2bd4ff,#0070f3);box-shadow:0 3px 0 #003e99}
@@ -1235,6 +1239,7 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
           </div>
           <div class="pf-list" id="partyFriendsActiveList"></div>
         </div>
+        <button type="button" class="p-playbtn" id="partyPlayBtn">🎮 <span>Jouer ensemble</span></button>
         <div class="p-ctrls">
           <button type="button" class="p-ctrl on" id="partyMicBtn">🎙️ <span>Micro ON</span></button>
           <button type="button" class="p-ctrl blue" id="partySndBtn">🔊 <span>Son ON</span></button>

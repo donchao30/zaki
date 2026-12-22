@@ -2594,7 +2594,7 @@ function renderSalon() {
 function showParty() {
   const live = salonLive();
   document.body.classList.toggle('insalon', live);
-  if (!live) { if (UI.cur === 'salon') openPage('online'); return; }
+  if (!live) { if (UI.cur === 'salon') openPage('lobby'); return; }
   if (UI.cur !== 'salon') { openPage('salon'); return; }
   renderSalon();
 }
@@ -3034,7 +3034,7 @@ function openPage(id) {
     window.__zakiTour.stop(false);
   }
   else if (id === 'online') { if (salonLive()) { openPage('salon'); return; } setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); const rm = window.__zakiI18n ? window.__zakiI18n.getRegionMeta() : { badge: '🌍 International' }; if (v) v.innerHTML = '<span>' + TR('gr_version') + ' : ' + BUILD_VER + '</span><b>' + TR('gr_server') + ' : ' + rm.badge + '</b>'; }
-  else if (id === 'salon') { if (!salonLive()) { openPage('online'); return; } showPortal(false); setShow([]); renderSalon(); }
+  else if (id === 'salon') { if (!salonLive()) { openPage('lobby'); return; } showPortal(false); setShow([]); renderSalon(); }
   else if (id === 'chars') { chPick = myChar; tab = 'chars'; setTab('chars'); setShow([[chPick, 0]]); }
   else if (id === 'maps') { buildMaps(); setShow([]); }
   else if (id !== 'victory') { showPortal(false); setShow([]); }
@@ -3229,7 +3229,7 @@ const go = (id, page) => $(id).addEventListener('click', () => { sfx('tap'); ope
   z.addEventListener('click', e => { if (dragged) { e.stopImmediatePropagation(); e.preventDefault(); dragged = false; } }, true); // un glissement n'ouvre pas le Casier : seul un tap l'ouvre
 }
 go('bChars', 'chars'); go('lbPed', 'chars'); go('bMaps', 'maps'); go('lbShop', 'shop'); go('lbPass', 'pass'); go('lbGear', 'settings');
-$('bOnline').addEventListener('click', () => { if (!parent.online) { toast('Jeu en ligne bloqué par le contrôle parental'); sfx('tap'); return; } openPage('online'); });
+if ($('bOnline')) $('bOnline').addEventListener('click', () => { if (!parent.online) { toast('Jeu en ligne bloqué par le contrôle parental'); sfx('tap'); return; } openPage('online'); });
 ['charsBack', 'mapsBack', 'shopBack', 'passBack', 'setClose'].forEach(id => go(id, 'lobby'));
 $('charsOk').addEventListener('click', () => {
   if (tab === 'chars' && skPick >= 0) { toast('Ce skin est verrouillé'); sfx('tap'); return; }
@@ -3466,9 +3466,10 @@ function renderProfile() {
 
   const acts = el('div', 'pfacts');
   const cl = el('button', 'pfclub pfroom'); cl.type = 'button'; cl.id = 'pfClub';
+  const pCode = (window.__zakiParty && window.__zakiParty.state && window.__zakiParty.state.code) || '';
   const inRoom = NET.role !== 'solo' && NET.code;
-  cl.innerHTML = PF_ICONS.room + '<span class="pfact-txt"><small>Salon</small><b>' + (inRoom ? 'Salon ' + NET.code : 'Pas de salon') + '</b></span><i class="pfchev">›</i>';
-  cl.addEventListener('click', () => { sfx('tap'); openPage('online'); });
+  cl.innerHTML = PF_ICONS.room + '<span class="pfact-txt"><small>' + TR('pf_party') + '</small><b>' + (pCode ? 'Party ' + pCode : (inRoom ? 'Salon ' + NET.code : TR('pf_no_party'))) + '</b></span><i class="pfchev">›</i>';
+  cl.addEventListener('click', () => { sfx('tap'); if (inRoom) openPage('salon'); else if (window.__zakiParty && window.__zakiParty.open) { openPage('lobby'); window.__zakiParty.open(); } });
   acts.appendChild(cl);
 
   if (cloudOn()) {
@@ -4419,7 +4420,7 @@ function netConnect(onReady, opt) {
   };
   tryOne();
 }
-function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); if (NET.role === 'host') netSend({ t: 'close' }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null, busy: false, gid: '', elim: false, rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, mmIds: null, onPeer: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('online'); }
+function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); if (NET.role === 'host') netSend({ t: 'close' }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null, busy: false, gid: '', elim: false, rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, mmIds: null, onPeer: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('lobby'); }
 function newCode() { const L = 'ABCDEFGHJKMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[(Math.random() * L.length) | 0]; return c; }
 $('onClose').addEventListener('click', () => { sfx('tap'); if (NET.role !== 'solo') netLeave(); openPage('lobby'); });
 $('onCreate').addEventListener('click', () => {
@@ -5089,7 +5090,39 @@ if (window.__zakiI18n) {
     if (NET.mm) mmUI();
   });
 }
-window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, cloud: CLOUD, cloudSyncIn, setRegion: c => window.__zakiI18n && window.__zakiI18n.setRegion(c), getRegion: () => window.__zakiI18n ? window.__zakiI18n.getRegion() : 'intl', setLang: c => window.__zakiI18n && window.__zakiI18n.setLang(c), getLang: () => window.__zakiI18n ? window.__zakiI18n.getLang() : 'fr', getMmTopic: () => mmTopic(), toast, step, hitBuzz, buzz, get me() { return me; }, get sweepers() { return sweepers; }, get balls() { return balls; }, get blocks() { return blocks; }, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
+function playTogetherHost(rawCode) {
+  if (!parent.online) { toast(TR('p_parent_blocked')); sfx('tap'); return false; }
+  const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || newCode();
+  if (NET.role === 'host' && NET.code === code && salonLive()) { openPage('salon'); return true; }
+  mmStop(); netLeave();
+  NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/';
+  if ($('onCode')) $('onCode').textContent = code;
+  netStatus('Connexion…');
+  netConnect(() => { hostLobby(); showParty(); });
+  openPage('salon');
+  return true;
+}
+function playTogetherJoin(rawCode) {
+  if (!parent.online) { toast(TR('p_parent_blocked')); sfx('tap'); return false; }
+  const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (!code) return false;
+  if (NET.role === 'guest' && NET.code === code && salonLive()) { openPage('salon'); return true; }
+  mmStop(); netLeave();
+  NET.role = 'guest'; NET.code = code; NET.base = 'zakigame7/' + code + '/';
+  if ($('onCode')) $('onCode').textContent = code;
+  netStatus('Connexion…');
+  netConnect(() => {
+    const knock = () => {
+      if (NET.role !== 'guest' || NET.code !== code || NET.joined) return;
+      netSend({ t: 'join', id: NET.id, ci: myChar, nm: pname, pu: hasPunch ? 1 : 0, sp: mySpecial, tr: myTrail });
+      setTimeout(knock, 1500);
+    };
+    knock();
+  });
+  openPage('salon');
+  return true;
+}
+window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, playTogetherHost, playTogetherJoin, canPlayOnline: () => !!parent.online, get NET() { return NET; }, cloud: CLOUD, cloudSyncIn, setRegion: c => window.__zakiI18n && window.__zakiI18n.setRegion(c), getRegion: () => window.__zakiI18n ? window.__zakiI18n.getRegion() : 'intl', setLang: c => window.__zakiI18n && window.__zakiI18n.setLang(c), getLang: () => window.__zakiI18n ? window.__zakiI18n.getLang() : 'fr', getMmTopic: () => mmTopic(), toast, step, hitBuzz, buzz, get me() { return me; }, get sweepers() { return sweepers; }, get balls() { return balls; }, get blocks() { return blocks; }, groundAt, respawn, openControlsEditor, applyControlsLayout, applyPartyHudLayout, get controls() { return CTL; }, get set() { return SET; }, get world() { return world; }, get plats() { return plats; }, get runners() { return runners; }, stats() { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; }, nShow() { return showLooks.map(o => [o.k, o.look.position.x, o.look.position.y, o.look.scale.x, o.look.visible]); }, maskGen, voidScan(z0, z1) {
     const rc = new T.Raycaster(), objs = [], out = [];
     world.traverse(o => { if (o.isMesh && o.visible) { let p = o, isR = false; while (p) { if (runners.some(r => r.mesh === p)) { isR = true; break; } p = p.parent; } if (!isR) objs.push(o); } });
     for (let z = z0; z <= z1; z += 0.5) for (let x = -7; x <= 7; x += 0.5) {

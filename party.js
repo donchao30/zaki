@@ -74,6 +74,7 @@
     id: 'p_' + Math.random().toString(36).slice(2, 10),
     code: '',
     isHost: false,
+    gameRoom: '',
     joinedAt: 0,
     open: false,
     connected: false,
@@ -1639,6 +1640,7 @@
       muted: me.muted,
       speaking: me.speaking,
       host: me.host,
+      gameRoom: P.isHost ? P.gameRoom : '',
       joinedAt: me.joinedAt,
       pub: P.e2ee.pubJwk || null,
       hasKey: !!P.e2ee.ready,
@@ -1825,6 +1827,28 @@
       }
       return;
     }
+    if (o.t === 'play_together') {
+      const room = normCode(o.room || P.code);
+      if (!room) return;
+      P.gameRoom = room;
+      const who = String(o.by || (P.members.get(o.id) && P.members.get(o.id).name) || 'Hôte').slice(0, 18);
+      addSystemMessage(T('p_play_sys_join', { name: who }));
+      renderControls();
+      if (!P.isHost && window.__zaki && typeof window.__zaki.playTogetherJoin === 'function') {
+        const ok = window.__zaki.playTogetherJoin(room);
+        if (ok) {
+          closeParty();
+          notify(T('p_play_toast_join', { name: who }));
+        }
+      }
+      return;
+    }
+    if (o.t === 'play_together_req') {
+      const who = String(o.by || (P.members.get(o.id) && P.members.get(o.id).name) || 'Ami').slice(0, 18);
+      addSystemMessage(T('p_play_sys_req', { name: who }));
+      if (P.isHost) notify(T('p_play_sys_req', { name: who }));
+      return;
+    }
     if (o.t === 'speak') {
       const m = P.members.get(o.id);
       if (m) {
@@ -1867,9 +1891,11 @@
       } else if (!P.pcs.has(o.id)) {
         ensurePeerConnection(o.id, P.id < o.id);
       }
+      if (o.gameRoom && !P.isHost) P.gameRoom = normCode(o.gameRoom);
       renderHeader();
       renderMembers();
       renderActiveTabs();
+      renderControls();
       renderHud();
       renderEntryBadges();
     }
@@ -1966,6 +1992,7 @@
     stopMic();
     P.code = '';
     P.isHost = false;
+    P.gameRoom = '';
     P.connected = false;
     P.connecting = false;
     P.unread = 0;
@@ -2401,6 +2428,34 @@
     try { const s = JSON.parse(localStorage.getItem('zaki_set') || '{}'); return typeof s.mus === 'number' && s.mus <= 0; } catch (e) { return false; }
   }
 
+  function playTogether() {
+    if (!P.code) return false;
+    if (window.__zaki && typeof window.__zaki.canPlayOnline === 'function' && !window.__zaki.canPlayOnline()) {
+      notify(T('p_parent_blocked'));
+      return false;
+    }
+    const prof = myProfile();
+    if (P.isHost) {
+      P.gameRoom = P.code;
+      const ok = window.__zaki && typeof window.__zaki.playTogetherHost === 'function' ? window.__zaki.playTogetherHost(P.code) : false;
+      if (!ok) return false;
+      pub('state', { t: 'play_together', id: P.id, room: P.code, by: prof.name, ts: Date.now() }, 1);
+      addSystemMessage(T('p_play_sys_host', { name: prof.name, code: P.code }));
+      closeParty();
+      renderControls();
+      renderHud();
+      return true;
+    }
+    const targetRoom = P.gameRoom || P.code;
+    const ok = window.__zaki && typeof window.__zaki.playTogetherJoin === 'function' ? window.__zaki.playTogetherJoin(targetRoom) : false;
+    if (!ok) return false;
+    if (!P.gameRoom) pub('state', { t: 'play_together_req', id: P.id, by: prof.name, ts: Date.now() }, 1);
+    closeParty();
+    renderControls();
+    renderHud();
+    return true;
+  }
+
   function toggleGameMusic() {
     if (window.__zakiMusic && typeof window.__zakiMusic.toggle === 'function') {
       const muted = window.__zakiMusic.toggle();
@@ -2414,6 +2469,12 @@
     const micBtn = $('partyMicBtn');
     const sndBtn = $('partySndBtn');
     const musBtn = $('partyMusicBtn');
+    const playBtn = $('partyPlayBtn');
+    if (playBtn) {
+      const joining = !P.isHost && !!P.gameRoom;
+      playBtn.className = 'p-playbtn' + (P.gameRoom ? ' inroom' : '');
+      playBtn.innerHTML = '🎮 <span>' + (joining ? T('p_join_game') : T('p_play_together')) + '</span>';
+    }
     if (micBtn) {
       const micOff = P.muted || P.micState !== 'ready';
       micBtn.className = 'p-ctrl ' + (micOff ? 'off' : 'on');
@@ -2600,6 +2661,7 @@
     bind('partyInvIgnore', dismissInviteBanner);
     bind('partyMicBtn', toggleMute);
     bind('partySndBtn', toggleDeafen);
+    bind('partyPlayBtn', playTogether);
     bind('partyMusicBtn', toggleGameMusic);
     bind('partyLeaveBtn', () => leaveParty(false));
     bind('partyMicRetry', () => {
@@ -2747,6 +2809,7 @@
     join: code => connectParty(code, false),
     leave: () => leaveParty(false),
     sendChat,
+    playTogether,
     toggleMute,
     toggleDeafen,
     setActiveTab,
@@ -2845,6 +2908,8 @@
       return {
         id: P.id,
         code: P.code,
+        isHost: P.isHost,
+        gameRoom: P.gameRoom,
         open: P.open,
         connected: P.connected,
         micState: P.micState,
