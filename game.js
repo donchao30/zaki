@@ -302,7 +302,7 @@ const showScene = new T.Scene(), showCam = new T.PerspectiveCamera(30, 1, 0.1, 1
 showCam.position.set(0, 0, 10); showCam.lookAt(0, 0, 0);
 showScene.add(new T.HemisphereLight(0xffffff, 0xb0a0ff, 0.85));
 { const d = new T.DirectionalLight(0xffffff, 0.75); d.position.set(3, 5, 8); showScene.add(d); const f = new T.DirectionalLight(0xffe6f5, 0.3); f.position.set(-4, 2, 5); showScene.add(f); }
-function resize() { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 58 : 72; cam.updateProjectionMatrix(); showCam.aspect = w / h; showCam.updateProjectionMatrix(); }
+function resize() { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w > h ? 58 : 72; cam.updateProjectionMatrix(); showCam.aspect = w / h; showCam.updateProjectionMatrix(); if (typeof syncPartyHud === 'function') syncPartyHud(true); }
 let lastW = 0, lastH = 0;
 function checkSize() { const w = host.clientWidth, h = host.clientHeight; if (w && h && (w !== lastW || h !== lastH)) { lastW = w; lastH = h; resize(); } }
 window.addEventListener('resize', checkSize); window.addEventListener('orientationchange', () => setTimeout(checkSize, 300));
@@ -362,7 +362,7 @@ function bean(c) {
     const e = new T.Mesh(new T.SphereGeometry(0.06, 8, 8), new T.MeshBasicMaterial({ color: 0xffffff })); e.position.set(x, 0.98, 0.51); g.add(e);
     const f = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), LM(0x1b1b2f)); f.position.set(x * 2, 0.1, 0); g.add(f);
   });
-  g.userData.bones = null; return g;
+  g.userData.bones = null; g.userData.isBean = true; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
 const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2, avocat: 1.043 / 1.2, croissant: 0.906 / 1.2, popcorn: 1.091 / 1.2, ananas: 1.202 / 1.2, burger: 1.013 / 1.2, brocoli: 1.086 / 1.2, cupcake: 1.255 / 1.2, cactus: 1.166 / 1.2, slime: 0.960 / 1.2, fantome: 1.064 / 1.2, champi: 1.190 / 1.2, bonbon: 1.041 / 1.2, pingouin: 1.049 / 1.2, meduse: 1.043 / 1.2, fugu: 1.076 / 1.2, cadeau: 1.161 / 1.2, soleil: 1.256 / 1.2, etoilemer: 1.136 / 1.2, gateau: 1.130 / 1.2, cyclope: 1.236 / 1.2, hotdog: 1.105 / 1.2, sushi: 0.954 / 1.2, taco: 0.967 / 1.2, frites: 1.159 / 1.2, pieuvre: 1.228 / 1.2, crabe: 1.103 / 1.2, baleine: 1.182 / 1.2, tortue: 1.105 / 1.2, poulpe: 1.084 / 1.2, sapin: 1.217 / 1.2, tournesol: 1.299 / 1.2, ballon: 1.217 / 1.2, etoile: 1.187 / 1.2, saturne: 1.043 / 1.2, ovni: 1.136 / 1.2, troisyeux: 1.070 / 1.2, yeti: 1.097 / 1.2, hibou: 1.090 / 1.2, lapin: 1.300 / 1.2, herisson: 1.188 / 1.2, dauphin: 1.125 / 1.2, painepice: 1.043 / 1.2, hippocampe: 1.176 / 1.2, fleur: 1.248 / 1.2, flocon: 1.075 / 1.2, lunaire: 1.054 / 1.2, comete: 1.168 / 1.2, meteore: 1.034 / 1.2, momie: 1.043 / 1.2, golem: 1.154 / 1.2, sucreorge: 1.207 / 1.2, arcenciel: 1.076 / 1.2, orage: 1.125 / 1.2, disco: 1.146 / 1.2, koala: 1.074 / 1.2, lion: 1.207 / 1.2, renard: 1.172 / 1.2, tigre: 1.095 / 1.2, raton: 1.112 / 1.2, elephant: 1.033 / 1.2, flamant: 1.105 / 1.2, croco: 1.033 / 1.2, loup: 1.152 / 1.2, marais: 1.212 / 1.2, ombre: 1.200 / 1.2, lave: 1.134 / 1.2, oeuf: 1.054 / 1.2, bouleneige: 1.084 / 1.2, automne: 1.125 / 1.2, paresseux: 1.033 / 1.2, requin: 1.196 / 1.2, licorne: 1.344 / 1.2, grenouille: 1.171 / 1.2, squelette: 1.166 / 1.2, loupgarou: 1.251 / 1.2, sorciere: 1.456 / 1.2, gargouille: 1.196 / 1.2, fee: 1.156 / 1.2, genie: 1.438 / 1.2, sirene: 1.168 / 1.2, sorcier: 1.255 / 1.2, roidore: 1.331 / 1.2, griffon: 1.252 / 1.2, troll: 1.136 / 1.2, ange: 1.367 / 1.2, druide: 1.035 / 1.2, galaxie: 1.136 / 1.2, poisson: 1.287 / 1.2, corail: 1.358 / 1.2, fusee: 1.466 / 1.2, samourai: 1.359 / 1.2, chef: 1.476 / 1.2, chevalier: 1.163 / 1.2, mage: 1.575 / 1.2, robodj: 1.215 / 1.2, corsaire: 1.268 / 1.2, super: 1.136 / 1.2, pompier: 1.279 / 1.2, docteur: 1.136 / 1.2, agent: 1.175 / 1.2, chantier: 1.270 / 1.2, fermier: 1.184 / 1.2, peintre: 1.169 / 1.2, mecano: 1.245 / 1.2, savant: 1.136 / 1.2, facteur: 1.175 / 1.2, sauveteur: 1.136 / 1.2, pilote: 1.175 / 1.2, cowboy: 1.183 / 1.2, rockeur: 1.335 / 1.2, dj: 1.223 / 1.2, boulanger: 1.516 / 1.2, elfe: 1.337 / 1.2, nain: 1.358 / 1.2, princesse: 1.251 / 1.2, paladin: 1.136 / 1.2, basket: 1.136 / 1.2, tennis: 1.337 / 1.2, boxeur: 1.136 / 1.2, skateur: 1.365 / 1.2, surfeur: 1.240 / 1.2, skieur: 1.185 / 1.2, karate: 1.136 / 1.2, nageur: 1.136 / 1.2, cycliste: 1.246 / 1.2, baseball: 1.186 / 1.2, golfeur: 1.257 / 1.2, sumo: 1.214 / 1.2, pompom: 1.266 / 1.2, hockey: 1.269 / 1.2, pilotef: 1.136 / 1.2, grimpeur: 1.236 / 1.2, cosmo: 1.136 / 1.2, cyborg: 1.234 / 1.2, pirateespace: 1.268 / 1.2, laser: 1.136 / 1.2, mecha: 1.136 / 1.2, androide: 1.136 / 1.2, chatcosmique: 1.202 / 1.2, scaphandre: 1.206 / 1.2, marin: 1.176 / 1.2, capitaine: 1.195 / 1.2, amiral: 1.175 / 1.2, bouee: 1.176 / 1.2, spationaute: 1.136 / 1.2, cornet: 1.321 / 1.2, pandaroux: 1.136 / 1.2, poire: 1.279 / 1.2, braise: 1.322 / 1.2, jardin: 1.164 / 1.2, pasteque: 1.149 / 1.2, pomme: 1.189 / 1.2, orange: 1.229 / 1.2, citron: 1.269 / 1.2, peche: 1.229 / 1.2, kiwi: 1.076 / 1.2, cerise: 1.367 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
@@ -395,7 +395,37 @@ function prepModel(root, key) {
   ['LeftUpLeg', 'RightUpLeg', 'LeftArm', 'RightArm', 'Spine01'].forEach(n => { const o = root.getObjectByName(n); if (o) bones[n] = { o, q: o.quaternion.clone() }; });
   holder.userData.bones = Object.keys(bones).length ? bones : null;
   holder.userData.h = 1.35; // hauteur réelle (pieds à 0) : Box3 se trompe sur les modèles animés
+  holder.userData.isRealSkin = true;
   return holder;
+}
+function isRealLook(l) { return !!(l && l.userData && l.userData.isRealSkin); }
+function cloneSkin(holder) {
+  if (!isRealLook(holder)) return null;
+  const origNodes = [], cloneNodes = [];
+  holder.traverse(o => origNodes.push(o));
+  const copy = holder.clone(true);
+  copy.traverse(o => cloneNodes.push(o));
+  const map = new Map();
+  for (let i = 0; i < origNodes.length; i++) map.set(origNodes[i], cloneNodes[i]);
+  for (let i = 0; i < origNodes.length; i++) {
+    const o = origNodes[i], c = cloneNodes[i];
+    if (o.isSkinnedMesh && o.skeleton) {
+      const bones = o.skeleton.bones.map(b => map.get(b) || b);
+      c.bind(new T.Skeleton(bones, o.skeleton.boneInverses.map(m => m.clone())), c.bindMatrix);
+    }
+  }
+  const bones = {};
+  if (holder.userData.bones) {
+    for (const k in holder.userData.bones) {
+      const e = holder.userData.bones[k], co = map.get(e.o);
+      if (co) bones[k] = { o: co, q: e.q.clone() };
+    }
+  }
+  copy.userData.bones = Object.keys(bones).length ? bones : null;
+  copy.userData.h = holder.userData.h || 1.35;
+  copy.userData.isRealSkin = true;
+  copy.userData.isClone = true;
+  return copy;
 }
 function animLook(h, ph, amt) {
   const b = h.userData.bones; if (!b) return;
@@ -995,7 +1025,7 @@ const THEMES = {
   bonbon: { floor: 'chocolat', rail: 0xff6fbf, under: 0xffffff, disc: 0x7a3a18, pad: 0xff6fbf, arch: [0xff4fa6, 0xffffff] }
 };
 function xplat(th, x0, x1, z0, z1, top, o) {
-  o = o || {}; const p = plat(x0, x1, z0, z1, top, th.disc, {});
+  o = o || {}; const p = plat(x0, x1, z0, z1, top, th.disc, {}); p._hasVis = true;
   const geo = new T.BoxGeometry(x1 - x0, 1.2, z1 - z0); geo.translate((x0 + x1) / 2, top - 0.6, (z0 + z1) / 2); worldUV(geo, 6);
   world.add(new T.Mesh(geo, floorMat(th.floor)));
   const under = new T.Mesh(new T.BoxGeometry(x1 - x0 - 0.6, 0.6, z1 - z0 - 0.6), PM(th.under)); under.position.set((x0 + x1) / 2, top - 1.45, (z0 + z1) / 2); world.add(under);
@@ -1009,7 +1039,7 @@ function xplat(th, x0, x1, z0, z1, top, o) {
   return p;
 }
 function xdisc(th, x, z, r, top) {
-  const p = discPlat(x, z, r, top, th.disc);
+  const p = discPlat(x, z, r, top, th.disc); p._hasVis = true;
   const geo = new T.CylinderGeometry(r, r, 0.9, 40); geo.translate(x, top - 0.45, z); worldUV(geo, 6); world.add(new T.Mesh(geo, floorMat(th.floor)));
   const rim = new T.Mesh(new T.TorusGeometry(r, 0.13, 8, 40), PM(th.rail, 90)); rim.rotation.x = Math.PI / 2; rim.position.set(x, top - 0.02, z); world.add(rim);
   const stem = new T.Mesh(new T.CylinderGeometry(r * 0.3, r * 0.45, 14, 16), PM(th.under)); stem.position.set(x, top - 7.9, z); world.add(stem);
@@ -1250,7 +1280,7 @@ function atlConveyor(x0, x1, z0, z1, top, conv, col, rail) {
   const p = plat(x0, x1, z0, z1, top, col || 0x4a4f6a, { rail: !!rail }); p.conv = conv;
   if (!atlChevGeo) { const s = new T.Shape(); s.moveTo(-0.7, 0); s.lineTo(0, 0.55); s.lineTo(0.7, 0); s.lineTo(0.7, -0.3); s.lineTo(0, 0.25); s.lineTo(-0.7, -0.3); s.closePath(); atlChevGeo = new T.ShapeGeometry(s); }
   const mat = GM(conv > 0 ? 0x8aff4a : 0xffd23f, 0.7), list = [], cx = (x0 + x1) / 2, cols = x1 - x0 > 6 ? [cx - 3, cx, cx + 3] : [cx];
-  for (let z = 0; z < z1 - z0 - 0.6; z += 2.5) cols.forEach(x => { const m = new T.Mesh(atlChevGeo, mat); m.rotation.x = -Math.PI / 2; if (conv < 0) m.rotation.z = Math.PI; m.position.set(x, top + 0.02, z0 + z); world.add(m); list.push({ m, z }); });
+  for (let z = 0; z < z1 - z0 - 0.6; z += 2.5) cols.forEach(x => { const m = new T.Mesh(atlChevGeo, mat); m.rotation.x = -Math.PI / 2; if (conv > 0) m.rotation.z = Math.PI; m.position.set(x, top + 0.02, z0 + z); world.add(m); list.push({ m, z }); });
   p.chev = list; return p;
 }
 function atlPress(x, z, top, ph, c) {
@@ -2087,10 +2117,20 @@ function loadMapGlb(url, hide, floor) {
           if (merged) out.add(new T.Mesh(merged, mat)); else list.forEach(gg => out.add(new T.Mesh(gg, mat)));
         });
         res(out);
-      } catch (e) { res(null); }
-    }, undefined, () => res(null));
+      } catch (e) { delete mapGlb[url]; res(null); }
+    }, undefined, () => { delete mapGlb[url]; res(null); });
   });
   return mapGlb[url];
+}
+function preloadMapGlb(M) {
+  if (!M) return Promise.resolve(null);
+  const hasExt = M === MAPS.toboggan || M === MAPS.marteaux || M === MAPS.bonbon;
+  if (M.glb) {
+    const hide = hasExt ? (M.hide ? new RegExp(M.hide.source + '|^(ARC_finish|ENV_fin_ck)') : /^(ARC_finish|ENV_fin_ck)/) : M.hide;
+    return loadMapGlb(M.glb, hide, M.floor);
+  }
+  if (M.dglb) return loadMapGlb(M.dglb, null, null);
+  return Promise.resolve(null);
 }
 function buildMap(M) {
   const key = Object.keys(MAPS).find(k => MAPS[k] === M); BKEY = key;
@@ -2104,10 +2144,20 @@ function buildMap(M) {
   }
   if (M.glb) {
     const w = world;
+    const fallbackMeshes = [];
+    for (const p of plats) {
+      if (p.mesh && !p.mesh.visible && !p._hasVis) {
+        p.mesh.visible = true;
+        fallbackMeshes.push(p.mesh);
+      }
+    }
     loadMapGlb(M.glb, M.ext ? (M.hide ? new RegExp(M.hide.source + '|^(ARC_finish|ENV_fin_ck)') : /^(ARC_finish|ENV_fin_ck)/) : M.hide, M.floor).then(g => {
       if (world !== w) return;
-      if (g) { w.add(g); if (MAP_PROPS[key]) MAP_PROPS[key](w); }
-      else { for (const p of plats) if (p.mesh) p.mesh.visible = true; }
+      if (g) {
+        w.add(g);
+        for (const m of fallbackMeshes) m.visible = false;
+        if (MAP_PROPS[key]) MAP_PROPS[key](w);
+      }
     });
   }
 }
@@ -3053,7 +3103,7 @@ function enterLobby() {
   if (crown && crown.head && crown.g.parent) crown.g.parent.remove(crown.g);
   if (window.__pendingReload) { location.reload(); return; }
   if (state === 'warmup' || !$('mmBg').classList.contains('hide')) stopWarmup();
-  state = 'lobby'; tour = false; stopConfetti();
+  state = 'lobby'; tour = false; stopConfetti(); syncPartyHud(true); setTimeout(lobbyPreloadSkins, 250);
   restoreVictoryLooks();
   for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0; me = null;
@@ -3773,8 +3823,17 @@ function applyControlsLayout() {
   if (hud) { const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); }
 }
 function applyBtn() { applyControlsLayout(); }
-let _phState = '';
-setInterval(() => { const hud = $('partyHud'); if (!hud || hud.classList.contains('hide')) { _phState = ''; return; } const k = state + '|' + !!($('hq') && $('hq').offsetParent); if (k !== _phState) { _phState = k; const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); } }, 300);
+var _phState = '';
+function syncPartyHud(force) {
+  const hud = $('partyHud');
+  if (!hud || hud.classList.contains('hide')) { _phState = ''; return; }
+  const k = state + '|' + !!($('hq') && $('hq').offsetParent);
+  if (!force && k === _phState) return;
+  _phState = k;
+  const ir = state !== 'lobby';
+  hud.classList.toggle('inrace', ir);
+  applyPartyHudLayout(ir);
+}
 function resetControlsLayout(silent) {
   CTL.profile = 'default';
   CTL.items = cloneItems(CTL_PRESETS.default.items);
@@ -4046,15 +4105,18 @@ $('resNext').addEventListener('click', () => { if (nextAction) nextAction(); });
 const RACE_PLAYERS = 24;
 let me = null, nextAction = null;
 async function startGame(isTour, key, fromMM) {
+  if (NET.mm) mmStop();
   show('panel', false);
   if (!timeLeftOk()) { if (fromMM) { stopWarmup(); show('mm', false); show('mmCancel', true); } openPage('lobby'); return; }
   store.set('games', store.get('games', 0) + 1);
   tour = isTour; roundIdx = 0; runXp = []; xpAtStart = xp;
   const two = NET.role === 'host' && NET.peers.length > 0;
   const base = two ? [myChar].concat(NET.peers.map(p => p.ci)) : [myChar];
-  const cached = mmPreloadPool.filter(i => !base.includes(i));
-  const rest = CHARS.map((_, i) => i).filter(i => !base.includes(i) && !cached.includes(i)).sort(() => Math.random() - 0.5);
-  const others = cached.concat(rest).slice(0, RACE_PLAYERS - base.length);
+  mmPreloadStop();
+  const loadedReal = CHARS.map((_, i) => i).filter(i => !base.includes(i) && isRealLook(looks[i])).sort(() => Math.random() - 0.5);
+  const cached = mmPreloadPool.filter(i => !base.includes(i) && !loadedReal.includes(i));
+  const rest = CHARS.map((_, i) => i).filter(i => !base.includes(i) && !loadedReal.includes(i) && !cached.includes(i)).sort(() => Math.random() - 0.5);
+  const others = loadedReal.concat(cached, rest).slice(0, RACE_PLAYERS - base.length);
   const ids = base.concat(others);
   const bn = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const nms = ids.map((_, i) => i === 0 ? pname : two && i <= NET.peers.length ? NET.peers[i - 1].name : bn[i % bn.length]);
@@ -4062,7 +4124,12 @@ async function startGame(isTour, key, fromMM) {
   played = [k0];
   if (two) { NET.inGame = true; NET.gid = Math.random().toString(36).slice(2, 10); NET.rk = 0; NET.lastRound = null; NET.lastRes = null; NET.peers.forEach(p => { p.inG = true; p.ag = p.ar = p.ars = null; p.heard = Date.now(); }); netSend(NET.lastStart = { t: 'start', g: NET.gid, ids, nms, tour: isTour, k0: fromMM && isTour ? k0 : undefined, sl: NET.peers.map(p => p.id), trs: [myTrail].concat(NET.peers.map(p => p.tr)), sps: [mySpecial || 'poing'].concat(NET.peers.map(p => p.sp || 'poing')) }); } else if (NET.role === 'host') { NET.gid = ''; NET.lastStart = NET.lastRound = NET.lastRes = null; }
   if (fromMM && isTour) {
-    await Promise.all([Promise.all(ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(k0)]);
+    const mapPrep = preloadMapGlb(MAPS[k0]);
+    const needBase = base.filter(i => !isRealLook(looks[i]));
+    const extraNeed = loadedReal.length < 6 ? others.filter(i => !isRealLook(looks[i])).slice(0, 6 - loadedReal.length) : [];
+    const skinPrep = Promise.all(needBase.concat(extraNeed).map(i => loadChar(i).catch(() => {})));
+    await Promise.all([mmLockMap(k0), skinPrep]);
+    void mapPrep;
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(ids, 0, true);
@@ -4084,33 +4151,76 @@ async function startGame(isTour, key, fromMM) {
 }
 // noms des bots (style pseudo de joueur robot)
 const BOT_NAMES = ['BotTurbo', 'RoboZap', 'Bot_Flash', 'BipBoop', 'BotNinja', 'Robo3000', 'BotPixel', 'ZapBot', 'Botinou', 'MegaBot', 'BotRapido', 'RoboKid', 'BotSprint', 'TurboBip', 'BotChamp', 'RoboLuna', 'BotFusée', 'NanoBot', 'BotÉclair', 'RoboMax', 'BotZigzag', 'BipBip', 'BotBoum', 'RoboStar', 'BotX', 'Robotix', 'BotNova', 'Bzzt42'];
-// étiquette du pseudo au-dessus de chaque joueur pendant la course
+// étiquette du pseudo au-dessus de chaque joueur pendant la course et l'échauffement
+function disposeNameTag(r) {
+  if (!r || !r.tag) return;
+  if (r.mesh) r.mesh.remove(r.tag);
+  if (r.tag.material) {
+    if (r.tag.material.map) r.tag.material.map.dispose();
+    r.tag.material.dispose();
+  }
+  r.tag = null;
+}
+function makeNameTag(r, isMe) {
+  disposeNameTag(r);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+  const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
+  const w = Math.min(248, x.measureText(txt).width + 28);
+  x.fillStyle = isMe ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.65)';
+  const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
+  x.fillStyle = isMe ? '#ffd23f' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 33);
+  const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
+}
 function nameTags() {
-  runners.forEach(r => {
-    if (r.tag) { r.mesh.remove(r.tag); r.tag.material.map.dispose(); r.tag.material.dispose(); }
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-    const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
-    const w = Math.min(248, x.measureText(txt).width + 28);
-    x.fillStyle = r === me ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.55)';
-    const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
-    x.fillStyle = r === me ? '#ffd23f' : '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 128, 33);
-    const tex = new T.CanvasTexture(c); tex.minFilter = T.LinearFilter;
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-    sp.scale.set(1.6, 0.4, 1); sp.position.set(0, 2.05, 0); sp.renderOrder = 999; r.tag = sp; r.mesh.add(sp);
-  });
+  runners.forEach(r => makeNameTag(r, r === me));
 }
 async function prepRunners(ids, meIdx, silent) {
   UI.open(null); setShow([]);
+  mmPreloadStop();
   if (!silent) {
     show('loading', true);
     let done = 0; $('loadBar').style.width = '0%'; $('loadTxt').textContent = 'Chargement des persos… 0/' + ids.length;
     await Promise.all(ids.map(i => loadChar(i).then(() => { done++; $('loadBar').style.width = (done / ids.length * 100) + '%'; $('loadTxt').textContent = 'Chargement des persos… ' + done + '/' + ids.length; })));
   } else {
-    await Promise.all(ids.map(i => loadChar(i)));
+    const meCi = ids[meIdx];
+    if (meCi != null && !isRealLook(looks[meCi])) await loadChar(meCi).catch(() => {});
   }
-  for (const r of runners) { scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
-  ids.forEach((ci, i) => { const r = mkRunner(ci, i !== meIdx); if (ids.indexOf(ci) !== i) { r.look = bean(CHARS[ci][2]); r.inner.add(r.look); } else attachLook(r); r.look.scale.setScalar(1); runners.push(r); });
+  const readyReal = Object.keys(looks).map(Number).filter(ci => isRealLook(looks[ci]));
+  const readyAlt = readyReal.filter(ci => ci !== ids[meIdx]);
+  const altPool = readyAlt.length ? readyAlt : readyReal;
+  const usedPrimary = new Set();
+  let altCursor = 0;
+  ids.forEach((ci, i) => {
+    const r = mkRunner(ci, i !== meIdx);
+    if (isRealLook(looks[ci]) && !usedPrimary.has(ci) && !looks[ci].parent) {
+      usedPrimary.add(ci);
+      attachLook(r);
+    } else if (isRealLook(looks[ci])) {
+      const cl = cloneSkin(looks[ci]);
+      r.look = cl || bean(CHARS[ci][2]);
+      r.inner.add(r.look); r.look.position.set(0, 0, 0); r.look.rotation.set(0, 0, 0);
+    } else if (altPool.length) {
+      const altCi = altPool[altCursor++ % altPool.length];
+      if (!usedPrimary.has(altCi) && !looks[altCi].parent) {
+        usedPrimary.add(altCi);
+        r.ci = altCi;
+        attachLook(r);
+      } else {
+        const cl = cloneSkin(looks[altCi]);
+        r.ci = altCi;
+        r.look = cl || bean(CHARS[altCi][2]);
+        r.inner.add(r.look); r.look.position.set(0, 0, 0); r.look.rotation.set(0, 0, 0);
+      }
+    } else {
+      r.look = bean(CHARS[ci][2]); r.inner.add(r.look);
+    }
+    r.look.scale.setScalar(1);
+    runners.push(r);
+  });
   // équité : les bots n'ont un coup spécial que si le(s) joueur(s) l'ont aussi
   const botPunch = hasPunch && (NET.role !== 'host' || NET.peers.every(p => p.pu));
   runners.forEach((r, i) => { r.canPunch = false; r.sp = SPECIALS[(Math.random() * SPECIALS.length) | 0].id; if (NET.role === 'guest' && NET.sps && NET.sps[i]) r.sp = NET.sps[i]; });
@@ -4157,6 +4267,7 @@ function introUI(n) {
   $('flyR').textContent = $('introRound').textContent; $('flyN').textContent = MAP.name; $('flyG').textContent = $('introGoal').textContent;
   show('flyS', NET.role !== 'guest'); show('fly', true);
   FLY = { t: 0, d: MAP.type === 'survival' ? 4.0 : 4.6 };
+  syncPartyHud(true);
 }
 let FLY = null, specR = null, specOn = false, camSnap = false, FINAL = false;
 // la finale peut tomber sur n'importe quelle map : le gagnant prend la couronne
@@ -4239,7 +4350,7 @@ function flyCam(dt) {
 function flySkip() { if (state === 'intro' && FLY && NET.role !== 'guest') FLY.t = FLY.d; }
 $('fly').addEventListener('pointerdown', flySkip);
 renderer.domElement.addEventListener('pointerdown', flySkip);
-function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); applyControlsLayout(); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; if (NET.role === 'host') netSend({ t: 'count' }); }
+function beginCount() { specR = null; specOn = false; camSnap = true; camYaw = 0; camPitch = 0; show('spec', false); show('joy', true); show('bJump', true); applyControlsLayout(); clearTimeout(autoT); show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; syncPartyHud(true); if (NET.role === 'host') netSend({ t: 'count' }); }
 function finishRound() {
   state = 'result';
   const alive = field.filter(r => !r.out);
@@ -4574,6 +4685,7 @@ function hostJoin(o, P) {
     const used = [myChar].concat(NET.peers.map(p => p.ci));
     let ci = o.ci | 0; if (!CHARS[ci] || used.includes(ci)) ci = CHARS.findIndex((_, i) => !used.includes(i));
     P = { id, ci, name: String(o.nm || 'Joueur ' + (NET.peers.length + 2)).slice(0, 18), ready: false, pu: !!o.pu, sp: SPECIALS.some(x => x.id === o.sp) ? o.sp : 'poing', tr: o.tr || 'none', rst: null, seen: { p: 0 }, heard: Date.now() }; NET.peers.push(P);
+    if (state === 'warmup') warmupSyncPeer(P.id, { ci: P.ci, name: P.name });
     toast(P.name + ' est là !'); sfx('tap');
   }
   netSend({ t: 'welcome', to: id, ci: myChar, tr: myTrail });
@@ -4595,15 +4707,36 @@ function netList(l) {
 }
 /* ---- Jouer : recherche de vrais joueurs en ligne (file publique jusqu'à 16), complétée par des bots ---- */
 const MM_WAIT = 5000, MM_MAX = 16;
-let mmPreloadPool = [];
+var mmPreloadPool = [], mmPreloadGen = 0, lobbyPreloadStarted = false;
+function mmPreloadStop() { mmPreloadGen++; }
+function lobbyPreloadSkins() {
+  if (lobbyPreloadStarted || state !== 'lobby') return;
+  lobbyPreloadStarted = true;
+  const pool = CHARS.map((_, i) => i).filter(i => i !== myChar && !isRealLook(looks[i])).sort(() => Math.random() - 0.5).slice(0, 8);
+  let idx = 0;
+  const step = () => {
+    if (state !== 'lobby' || idx >= pool.length) return;
+    const ci = pool[idx++];
+    loadChar(ci).catch(() => {}).then(() => { if (state === 'lobby') setTimeout(step, 160); });
+  };
+  setTimeout(step, 300);
+}
 function mmPreloadChars() {
+  const gen = ++mmPreloadGen;
   const pool = [myChar].concat(CHARS.map((_, i) => i).filter(i => i !== myChar).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - 1));
   mmPreloadPool = pool;
   let idx = 0;
   const stepLoad = () => {
-    if (idx >= pool.length) return;
-    const batch = pool.slice(idx, idx + 4); idx += 4;
-    Promise.all(batch.map(i => loadChar(i).catch(() => {}))).then(() => { if (NET.mm || NET.mmGame) setTimeout(stepLoad, 40); });
+    if (gen !== mmPreloadGen || !NET.mm || state !== 'warmup' || idx >= pool.length) return;
+    const batch = [];
+    while (idx < pool.length && batch.length < 2) {
+      const ci = pool[idx++];
+      if (!isRealLook(looks[ci])) batch.push(ci);
+    }
+    if (!batch.length) return;
+    Promise.all(batch.map(i => loadChar(i).catch(() => {}))).then(() => {
+      if (gen === mmPreloadGen && NET.mm && state === 'warmup') setTimeout(stepLoad, 90);
+    });
   };
   stepLoad();
 }
@@ -4627,7 +4760,14 @@ function mmSolo() { mmStop(); mmUI0(TR('mm_launching')); show('mmCancel', false)
 /* ---------- Échauffement 3D jouable + Carrousel 3D des maps Zaki pendant le matchmaking ---------- */
 const WARMUP_MAP = { name: 'Échauffement', type: 'race', time: 999 };
 let warmupRings = [];
-const MM_CAR = { active: false, locked: false, lockedKey: null, angle: 0, anim: null, keys: [], cards: [], ring: null };
+const warmupPeers = new Map();
+let warmupSendT = 0, warmupLastSig = '';
+const WARMUP_SLOTS = [
+  [-2.7, 2.5], [2.7, 2.5], [-3.9, 0.3], [3.9, 0.3], [0, 4.3],
+  [-2.4, 4.6], [2.4, 4.6], [-4.5, -1.7], [4.5, -1.7], [-5.4, 2.2],
+  [5.4, 2.2], [-1.8, -2.5], [1.8, -2.5], [-5.6, -0.4], [5.6, -0.4]
+];
+const MM_CAR = { active: false, locked: false, lockedKey: null, lockedAt: 0, angle: 0, anim: null, keys: [], cards: [], ring: null };
 
 function mmCarouselStart() {
   const ring = $('mmMapRing'), mmEl = $('mm'), lockCard = $('mmLockCard');
@@ -4660,6 +4800,7 @@ function mmCarouselStart() {
   MM_CAR.active = true;
   MM_CAR.locked = false;
   MM_CAR.lockedKey = null;
+  MM_CAR.lockedAt = 0;
   MM_CAR.angle = 0;
   MM_CAR.anim = null;
   MM_CAR.keys = keys;
@@ -4689,10 +4830,10 @@ function mmCarouselTick(dt) {
     if (u >= 1 && !A.done) {
       A.done = true;
       MM_CAR.locked = true;
+      MM_CAR.lockedAt = performance.now();
       const card = MM_CAR.cards[A.ti];
       if (card) card.classList.add('win');
       const mmEl = $('mm'); if (mmEl) mmEl.classList.add('locked');
-      const lbl = $('mmMapLbl'); if (lbl) lbl.textContent = TR('mm_map_locked');
       const lc = $('mmLockCard'), li = $('mmLockImg'), ln = $('mmLockName'), lt = $('mmLockTag');
       if (lc && li && ln && MAPS[A.key]) {
         li.src = MAPS[A.key].img;
@@ -4701,7 +4842,7 @@ function mmCarouselTick(dt) {
         lc.classList.add('on');
       }
       sfx('win'); buzz(35);
-      setTimeout(() => { if (A.resolve) A.resolve(); }, 950);
+      setTimeout(() => { if (A.resolve) A.resolve(); }, 330);
     }
   } else if (!MM_CAR.locked) {
     MM_CAR.angle -= dt * 42;
@@ -4724,11 +4865,156 @@ function mmLockMap(key) {
   });
 }
 
+function resolveWarmupChar(raw, seedStr) {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < CHARS.length) return raw;
+  if (typeof raw === 'string' && raw.trim()) {
+    const s = raw.trim();
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 0 && n < CHARS.length) return n;
+    }
+    const low = s.toLowerCase();
+    const byKey = CHARS.findIndex(c => String(c[1] || '').toLowerCase() === low || String(c[0] || '').toLowerCase() === low);
+    if (byKey >= 0) return byKey;
+  }
+  let h = 0;
+  const str = String(seedStr || 'zaki');
+  for (let i = 0; i < str.length; i++) h = ((h * 31) + str.charCodeAt(i)) | 0;
+  const idx = Math.abs(h) % Math.max(1, CHARS.length);
+  return idx === myChar && CHARS.length > 1 ? (idx + 1) % CHARS.length : idx;
+}
+function loadCharClone(ci) {
+  return new Promise(res => {
+    const fb = () => res(bean(CHARS[ci][2]));
+    if (!loader || !CHARS[ci]) return fb();
+    const timer = setTimeout(fb, 12000);
+    try {
+      loader.load('models/' + CHARS[ci][1] + '.glb', g => {
+        clearTimeout(timer);
+        try { res(prepModel(g.scene, CHARS[ci][1])); } catch (e) { fb(); }
+      }, undefined, () => { clearTimeout(timer); fb(); });
+    } catch (e) { clearTimeout(timer); fb(); }
+  });
+}
+function attachWarmupLook(wp) {
+  const r = wp.r, ci = wp.ci;
+  const swapLook = (node, owned) => {
+    if (state !== 'warmup' || warmupPeers.get(wp.id) !== wp) return;
+    if (r.look && r.look.parent) r.look.parent.remove(r.look);
+    r.look = node;
+    wp.ownedLook = !!owned;
+    r.inner.add(node);
+    node.position.set(0, 0, 0);
+    node.rotation.set(0, 0, 0);
+    node.scale.setScalar(1);
+  };
+  if (looks[ci] && !looks[ci].parent) {
+    swapLook(looks[ci], false);
+    return;
+  }
+  // Placeholder immédiat pendant le chargement / clonage du modèle 3D
+  swapLook(bean(CHARS[ci][2]), true);
+  if (looks[ci] && looks[ci].parent) {
+    loadCharClone(ci).then(clone => swapLook(clone, true)).catch(() => {});
+  } else {
+    loadChar(ci).then(() => {
+      if (state !== 'warmup' || warmupPeers.get(wp.id) !== wp) return;
+      if (looks[ci] && !looks[ci].parent) swapLook(looks[ci], false);
+      else loadCharClone(ci).then(clone => swapLook(clone, true)).catch(() => {});
+    }).catch(() => {});
+  }
+}
+function warmupSyncPeer(id, info) {
+  if (state !== 'warmup' || !id || id === NET.id) return;
+  const o = info || {};
+  const cleanName = String(o.name || o.nm || 'Joueur').trim().slice(0, 16) || 'Joueur';
+  const hasExplicitCi = o.ci != null && o.ci !== '';
+  let wp = warmupPeers.get(id);
+  if (wp) {
+    if (cleanName && cleanName !== 'Joueur' && wp.name !== cleanName) {
+      wp.name = cleanName;
+      wp.r.name = cleanName;
+      makeNameTag(wp.r, false);
+    }
+    if (hasExplicitCi) {
+      const nextCi = resolveWarmupChar(o.ci, id);
+      if (nextCi !== wp.ci) {
+        wp.ci = nextCi;
+        wp.r.ci = nextCi;
+        attachWarmupLook(wp);
+      }
+    }
+    if (o.moved && typeof o.x === 'number' && typeof o.y === 'number' && typeof o.z === 'number') {
+      wp.tx = Math.max(-9.5, Math.min(9.5, o.x));
+      wp.ty = Math.max(-4, Math.min(18, o.y));
+      wp.tz = Math.max(-9.5, Math.min(9.5, o.z));
+      if (typeof o.yaw === 'number') wp.tyaw = o.yaw;
+      if (o.g != null) wp.tground = !!o.g;
+      wp.hasMoved = true;
+    }
+    return wp;
+  }
+  const usedSlots = new Set();
+  warmupPeers.forEach(p => usedSlots.add(p.slotIdx));
+  let slotIdx = 0;
+  while (usedSlots.has(slotIdx) && slotIdx < WARMUP_SLOTS.length) slotIdx++;
+  const slot = WARMUP_SLOTS[slotIdx % WARMUP_SLOTS.length];
+  const sx = slot[0] + (slotIdx >= WARMUP_SLOTS.length ? ((slotIdx % 3) - 1) * 0.7 : 0);
+  const sz = slot[1] + (slotIdx >= WARMUP_SLOTS.length ? 0.7 : 0);
+  const ci = resolveWarmupChar(hasExplicitCi ? o.ci : null, id);
+  const r = mkRunner(ci, true);
+  r.name = cleanName;
+  r.pos.set(sx, 0.2, sz);
+  r.vel.set(0, 0, 0);
+  r.yaw = Math.atan2(-sx, 1.2 - sz);
+  r.grounded = true;
+  makeNameTag(r, false);
+  wp = { id, ci, name: cleanName, r, slotIdx, spawnT: 0, tx: sx, ty: 0.2, tz: sz, tyaw: r.yaw, tground: true, hasMoved: false, ownedLook: false };
+  if (o.moved && typeof o.x === 'number' && typeof o.y === 'number' && typeof o.z === 'number') {
+    wp.tx = Math.max(-9.5, Math.min(9.5, o.x));
+    wp.ty = Math.max(-4, Math.min(18, o.y));
+    wp.tz = Math.max(-9.5, Math.min(9.5, o.z));
+    if (typeof o.yaw === 'number') wp.tyaw = o.yaw;
+    if (o.g != null) wp.tground = !!o.g;
+    wp.hasMoved = true;
+    r.pos.set(wp.tx, wp.ty, wp.tz);
+    r.yaw = wp.tyaw;
+  }
+  r.mesh.position.copy(r.pos);
+  r.mesh.rotation.y = r.yaw;
+  r.mesh.scale.setScalar(0.01);
+  warmupPeers.set(id, wp);
+  attachWarmupLook(wp);
+  burst(r.pos.x, r.pos.y + 0.65, r.pos.z, 10);
+  return wp;
+}
+function warmupRemovePeer(id) {
+  const wp = warmupPeers.get(id);
+  if (!wp) return;
+  disposeNameTag(wp.r);
+  if (wp.r.look && wp.r.look.parent) wp.r.look.parent.remove(wp.r.look);
+  scene.remove(wp.r.mesh);
+  if (wp.r.mesh.userData.shadow) scene.remove(wp.r.mesh.userData.shadow);
+  warmupPeers.delete(id);
+}
+function warmupClearPeers() {
+  for (const id of Array.from(warmupPeers.keys())) warmupRemovePeer(id);
+}
+function warmupSyncPartyMembers() {
+  if (state !== 'warmup') return;
+  const zp = window.__zakiParty && window.__zakiParty.state;
+  if (!zp || !zp.members || typeof zp.members.forEach !== 'function') return;
+  zp.members.forEach(m => {
+    if (!m || !m.id || m.id === zp.id) return;
+    const pid = 'party_' + m.id;
+    if (!warmupPeers.has(pid)) warmupSyncPeer(pid, { name: m.name, ci: m.avatar });
+  });
+}
 function startWarmup() {
   UI.open(null); setShow([]); show('bg', false);
   show('mmBg', true);
   const vid = $('mmSkyVid');
-  if (vid) { try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  if (vid) { vid.style.display = ''; try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   scene.background = null;
   if (scene.fog) { scene.fog.near = 9999; scene.fog.far = 10000; }
   if (window.__sky) window.__sky.visible = false;
@@ -4767,7 +5053,9 @@ function startWarmup() {
   });
   cp(0);
   // Joueur 3D avec son skin équipé
-  for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+  warmupClearPeers();
+  warmupSendT = 0; warmupLastSig = '';
+  for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
   runners.length = 0;
   me = mkRunner(myChar, false);
   me.name = pname; me.canPunch = hasPunch; me.sp = mySpecial || 'poing';
@@ -4783,20 +5071,23 @@ function startWarmup() {
   show('bPunch', hasPunch); $('bPunch').textContent = SP(mySpecial).e; $('bPunch').setAttribute('aria-label', SP(mySpecial).n);
   show('playui', true); show('joy', true); show('bJump', true); show('bEmo', true); show('spec', false);
   applyControlsLayout();
+  warmupSyncPartyMembers();
 }
 function stopWarmup() {
+  mmPreloadStop();
   document.body.classList.remove('mm-warmup');
   show('mmBg', false);
   const vid = $('mmSkyVid');
-  if (vid) { try { vid.pause(); } catch (e) {} }
+  if (vid) { try { vid.pause(); } catch (e) {} vid.style.display = 'none'; }
   mmCarouselStop();
   joy.x = 0; joy.y = 0; jumpQ = diveQ = slamQ = punchQ = false;
+  warmupClearPeers();
   warmupRings = [];
   if (window.__sky) window.__sky.visible = true;
   if (typeof clouds !== 'undefined' && clouds) clouds.visible = true;
   if (state === 'warmup') {
     show('playui', false);
-    for (const r of runners) { if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
+    for (const r of runners) { disposeNameTag(r); if (r.look && r.look.parent) r.look.parent.remove(r.look); scene.remove(r.mesh); if (r.mesh.userData.shadow) scene.remove(r.mesh.userData.shadow); }
     runners.length = 0; field = []; me = null; MAP = null;
     clearWorld();
     state = 'lobby';
@@ -4822,6 +5113,56 @@ function updateWarmup(dt) {
   me.inner.position.y = me.grounded && hs > 1 ? Math.abs(Math.sin(time * 14 + me.ph)) * 0.08 : 0;
   if (me.look) animLook(me.look, time * 13 + me.ph, me.grounded ? Math.min(1, hs / 5) * 0.9 : 0.35);
   spShow(me, dt);
+  // Diffusion de la position locale sur la plate-forme d'échauffement aux autres joueurs
+  const M = NET.mm;
+  if (M && M.c) {
+    warmupSendT -= dt;
+    const moved = (Math.hypot(me.pos.x, me.pos.z - 1.2) > 0.25 || me.pos.y > 0.45) ? 1 : 0;
+    const sig = me.pos.x.toFixed(1) + ',' + me.pos.y.toFixed(1) + ',' + me.pos.z.toFixed(1) + ',' + me.yaw.toFixed(1) + ',' + (me.grounded ? 1 : 0);
+    if (warmupSendT <= 0 && (sig !== warmupLastSig || warmupSendT <= -0.35)) {
+      warmupSendT = 0.1; warmupLastSig = sig;
+      try {
+        M.c.publish(M.topic || mmTopic(), JSON.stringify({
+          t: 'wp', id: NET.id, ci: myChar, nm: pname,
+          x: +me.pos.x.toFixed(2), y: +me.pos.y.toFixed(2), z: +me.pos.z.toFixed(2),
+          yaw: +me.yaw.toFixed(2), g: me.grounded ? 1 : 0, mv: moved
+        }));
+      } catch (e) { }
+    }
+  }
+  // Animation + interpolation des joueurs distants présents sur la plate-forme
+  const kLerp = 1 - Math.exp(-12 * dt);
+  warmupPeers.forEach(wp => {
+    const r = wp.r;
+    if (wp.spawnT < 1) {
+      wp.spawnT = Math.min(1, wp.spawnT + dt / 0.42);
+      const u = wp.spawnT;
+      const s = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
+      r.mesh.scale.setScalar(Math.max(0.01, s));
+    } else if (r.mesh.scale.x !== 1) {
+      r.mesh.scale.setScalar(1);
+    }
+    const px = r.pos.x, pz = r.pos.z;
+    r.pos.x += (wp.tx - r.pos.x) * kLerp;
+    r.pos.y += (wp.ty - r.pos.y) * kLerp;
+    r.pos.z += (wp.tz - r.pos.z) * kLerp;
+    r.yaw = lerpAngle(r.yaw, wp.tyaw, kLerp);
+    const whs = dt > 0.001 ? Math.hypot(r.pos.x - px, r.pos.z - pz) / dt : 0;
+    const popHop = wp.spawnT < 1 ? Math.sin(wp.spawnT * Math.PI) * 0.42 : 0;
+    r.mesh.position.set(r.pos.x, r.pos.y + popHop, r.pos.z);
+    r.mesh.rotation.y = r.yaw;
+    r.inner.position.y = wp.tground && whs > 0.8 ? Math.abs(Math.sin(time * 14 + r.ph)) * 0.08 : 0;
+    if (r.look) animLook(r.look, time * 13 + r.ph, wp.tground ? (whs > 0.5 ? Math.min(1, whs / 5) * 0.9 : 0.06) : 0.35);
+    const wsh = r.mesh.userData.shadow;
+    if (wsh) {
+      const wgp = groundAt(r.pos.x, r.pos.z, r.pos.y + 0.05);
+      wsh.visible = !!wgp && r.pos.y - wgp.top < 8;
+      if (wgp) {
+        wsh.position.set(r.pos.x, wgp.top + 0.03, r.pos.z);
+        wsh.scale.setScalar(Math.max(0.35, 1 - (r.pos.y - wgp.top) * 0.12) * Math.min(1, r.mesh.scale.x));
+      }
+    }
+  });
   // Caméra 3e personne dégagée : perso au centre-bas, ciel Higgsfield + carrousel maps bien visibles en haut
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
   camT.set(me.pos.x * 0.65 - fx * 9.5, Math.max(4.8, me.pos.y + 4.8), me.pos.z - fz * 9.5);
@@ -4843,10 +5184,41 @@ function mmStart() {
   show('mm', true); mmUI(TR('mm_searching_long'));
   mmPreloadChars();
   if (typeof mqtt === 'undefined' || navigator.onLine === false) { setTimeout(() => { if (NET.mm === M) mmSolo(); }, 1200); return; }
+  const handleMsg = o => {
+    if (NET.mm !== M || !o || o.id === NET.id) return;
+    if (o.t === 'hey' && typeof o.ts === 'number') {
+      M.peers[o.id] = { ts: o.ts, seen: Date.now(), ci: o.ci, nm: o.nm };
+      warmupSyncPeer(o.id, { ci: o.ci, name: o.nm, x: o.x, y: o.y, z: o.z, yaw: o.yaw, g: o.g, moved: !!o.mv });
+      mmUI();
+    } else if (o.t === 'wp' && o.id) {
+      if (!M.peers[o.id]) M.peers[o.id] = { ts: Date.now(), seen: Date.now(), ci: o.ci, nm: o.nm };
+      else { M.peers[o.id].seen = Date.now(); if (o.ci != null) M.peers[o.id].ci = o.ci; if (o.nm) M.peers[o.id].nm = o.nm; }
+      warmupSyncPeer(o.id, { ci: o.ci, name: o.nm, x: o.x, y: o.y, z: o.z, yaw: o.yaw, g: o.g, moved: !!o.mv });
+      mmUI();
+    } else if (o.t === 'bye') {
+      delete M.peers[o.id];
+      warmupRemovePeer(o.id);
+      mmUI();
+    } else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) {
+      mmJoin(o.code, M.bi);
+    } else if (o.t === 'go' && Array.isArray(o.ids)) {
+      delete M.peers[o.id]; warmupRemovePeer(o.id);
+      o.ids.forEach(id => { delete M.peers[id]; warmupRemovePeer(id); });
+      mmUI();
+    }
+  };
+  M.onMsg = handleMsg;
   const tick = () => {
     if (NET.mm !== M) return; const now = Date.now();
-    for (const id in M.peers) if (now - M.peers[id].seen > 5000) delete M.peers[id];
-    if (M.c) try { M.c.publish(topic, JSON.stringify({ t: 'hey', id: NET.id, ts: M.t0 })); } catch (e) { }
+    for (const id in M.peers) if (now - M.peers[id].seen > 5000) { delete M.peers[id]; warmupRemovePeer(id); }
+    const mv = me && (Math.hypot(me.pos.x, me.pos.z - 1.2) > 0.25 || me.pos.y > 0.45) ? 1 : 0;
+    if (M.c) try {
+      M.c.publish(topic, JSON.stringify({
+        t: 'hey', id: NET.id, ts: M.t0, ci: myChar, nm: pname,
+        x: me ? +me.pos.x.toFixed(2) : 0, y: me ? +me.pos.y.toFixed(2) : 0.2, z: me ? +me.pos.z.toFixed(2) : 1.2,
+        yaw: me ? +me.yaw.toFixed(2) : 0, g: me && me.grounded ? 1 : 0, mv
+      }));
+    } catch (e) { }
     const g = [{ id: NET.id, ts: M.t0 }].concat(Object.keys(M.peers).map(id => ({ id, ts: M.peers[id].ts }))).sort((a, b) => a.ts - b.ts || (a.id < b.id ? -1 : 1));
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
@@ -4863,13 +5235,7 @@ function mmStart() {
   };
   netConnect((c, bi) => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; M.bi = bi | 0; tick(); }, {
     sub: topic, fail: () => { if (NET.mm === M) mmSolo(); },
-    msg: o => {
-      if (NET.mm !== M || !o || o.id === NET.id) return;
-      if (o.t === 'hey' && typeof o.ts === 'number') M.peers[o.id] = { ts: o.ts, seen: Date.now() };
-      else if (o.t === 'bye') delete M.peers[o.id];
-      else if (o.t === 'go' && Array.isArray(o.ids) && o.ids.includes(NET.id) && /^[A-Z]{4}$/.test(o.code)) mmJoin(o.code, M.bi);
-      else if (o.t === 'go' && Array.isArray(o.ids)) { delete M.peers[o.id]; o.ids.forEach(id => delete M.peers[id]); }
-    }
+    msg: handleMsg
   });
   M.iv = setInterval(tick, 1000);
 }
@@ -4951,7 +5317,12 @@ async function guestStart(o) {
   if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else { stopWarmup(); show('mm', false); }
   show('online', false); show('lobby', false); show('result', false); show('intro', false);
   if (fromMM && o.k0 && MAPS[o.k0]) {
-    await Promise.all([Promise.all(o.ids.map(i => loadChar(i).catch(() => {}))), mmLockMap(o.k0)]);
+    mmPreloadStop();
+    const mapPrep = preloadMapGlb(MAPS[o.k0]);
+    const meCi = o.ids[idx];
+    const skinPrep = meCi != null && !isRealLook(looks[meCi]) ? loadChar(meCi).catch(() => {}) : Promise.resolve();
+    await Promise.all([mmLockMap(o.k0), skinPrep]);
+    void mapPrep;
     stopWarmup();
     show('mm', false); show('mmCancel', true);
     await prepRunners(o.ids, idx, true);
@@ -4986,7 +5357,7 @@ function dropPeer(P, gone) {
   const r = runners.find(x => x.peer === P);
   if (r && NET.inGame) { r.remote = false; r.peer = null; r.bot = true; r.skill = 0.86; r.react = 0.6; r.miss = false; r.miss2 = false; }
   P.inG = false; P.rst = null;
-  if (gone) { NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
+  if (gone) { if (state === 'warmup') warmupRemovePeer(P.id); NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
 }
 function netAck() { if (NET.role === 'guest') netSend({ t: 'ack', id: NET.id, g: NET.gid, rk: NET.rk, rs: NET.resRk, rd: NET.ready ? 1 : 0 }); }
 // toutes les secondes : l'hôte renvoie ce qui n'a pas été reçu (relais publics = messages perdus), chacun vérifie que les autres sont toujours là
@@ -5550,5 +5921,5 @@ window.__zaki = { openLogin: () => loginWindow(false), openPage, renderProfile, 
       if (miss / tot > 0.01) out.push({ x0: p.x0, x1: p.x1, z0: p.z0, z1: p.z1, top: p.top, pct: Math.round(miss / tot * 100), byX: p._mx, miss: [mx0, mx1, mz0, mz1].map(v => Math.round(v * 10) / 10) });
     }
     return out;
-  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; }, mmCar: () => ({ active: MM_CAR.active, locked: MM_CAR.locked, lockedKey: MM_CAR.lockedKey }), mmLockMap, get mapKey() { return mapKey; } };
+  }, endTest() { qual = field.filter((r, i) => i % 2 === 0 || r === me).slice(0, target); qual.forEach(r => { r.done = true; }); clock = 0.01; survivors = field.filter(r => !r.out); state = 'end'; endT = 0.05; }, flyT: () => FLY && FLY.t, pads: () => plats.filter(p => p.kind === 'pad').map(p => [p.x0, p.x1, p.z0, p.z1, p.top]), elT: () => EL && EL.t, trailN: () => [trailPool.length, trailPool.filter(p => p.life > 0).length, !!trailOf(me), state, trailT.toFixed(3)].join(','), ff(sec) { count = 0.01; state = 'play'; countEl.textContent = ''; for (let i = 0; i < sec * 30; i++) { time += 1 / 30; updateWorld(1 / 30); } }, openPage, celebrate: (...a) => celebrate(...a), get state() { return state; }, get NET() { return NET; }, get LOB() { return LOB; }, get pwN() { return PW_N; }, get field() { return field; }, get runners() { return runners; }, get lastPassed() { return dbgPassed; }, get qual() { return qual; }, get me() { return me; }, get clock() { return clock; }, get MAP() { return MAP; }, startGame, finishRound, beginCount, get winner() { return winner; }, get nextAction() { return nextAction; }, botInput, set meBot(v) { if (me) me.bot = v; }, setJoy(x, y) { joy.x = x; joy.y = y; }, jump() { jumpQ = true; }, finalRound(k) { tour = true; roundIdx = 2; setupRound(k); }, cpAudit() { const bad = []; cps.forEach((c, i) => { const xs = c.xs || [c.x0, (c.x0 + c.x1) / 2, c.x1]; xs.forEach(x => { const gr = groundAt(x, c.z + 1.2, (c.y || 0) + 2.5); if (!gr || Math.abs(gr.top - (c.y || 0)) > 1.5) bad.push([i, +x.toFixed(1), c.z, c.y || 0, gr ? +gr.top.toFixed(1) : null]); }); }); return { n: cps.length, bad }; }, get crown() { return crown; }, get hexes() { return hexes; }, get cam() { return cam; }, get finishZ() { return finishZ; }, bannerShow, showXpScreen, qAdd, questsToday, pickDailyQuests, questsReady, openQuests, QPOOL, get pendingQuests() { return pendingCompletedQuests.slice(); }, get coins() { return coins; }, get gems() { return gems; }, get passXp() { return passW().xp; }, mmCar: () => ({ active: MM_CAR.active, locked: MM_CAR.locked, lockedKey: MM_CAR.lockedKey, lockedAt: MM_CAR.lockedAt }), mmLockMap, mmInject: o => { if (NET.mm && NET.mm.onMsg) NET.mm.onMsg(o); }, warmupPeers: () => Array.from(warmupPeers.values()).map(wp => ({ id: wp.id, name: wp.name, ci: wp.ci, hasMesh: !!wp.r.mesh.parent, hasLook: !!wp.r.look, hasTag: !!wp.r.tag, x: +wp.r.pos.x.toFixed(2), y: +wp.r.pos.y.toFixed(2), z: +wp.r.pos.z.toFixed(2), scale: +wp.r.mesh.scale.x.toFixed(2) })), get mapKey() { return mapKey; } };
 }
