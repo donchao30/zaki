@@ -41,14 +41,7 @@
     {
       sel: '#bParty',
       title: 'Party',
-      text: 'Parle en vocal ou par écrit avec tes amis en ligne.',
-      side: 'left',
-      round: false
-    },
-    {
-      sel: '#bOnline',
-      title: 'Groupe',
-      text: 'Crée ou rejoins un Groupe pour jouer ensemble.',
+      text: 'Parle en vocal ou par écrit et joue ensemble avec tes amis.',
       side: 'left',
       round: false
     },
@@ -173,7 +166,7 @@
     cardEl = document.createElement('div');
     cardEl.id = 'ztCard';
     cardEl.innerHTML =
-      '<div class="zt-head"><span class="zt-pill" id="ztPill">1 / 8</span><h3 class="zt-title" id="ztTitle"></h3></div>' +
+      '<div class="zt-head"><span class="zt-pill" id="ztPill">1 / 7</span><h3 class="zt-title" id="ztTitle"></h3></div>' +
       '<p class="zt-body" id="ztBody"></p>' +
       '<div class="zt-foot"><button type="button" id="ztSkip">Passer</button><button type="button" id="ztNext">Suivant</button></div>';
 
