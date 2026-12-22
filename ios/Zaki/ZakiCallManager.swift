@@ -99,7 +99,7 @@ final class ZakiCallManager: NSObject, PKPushRegistryDelegate, CXProviderDelegat
     func setSpeakerphone(_ enabled: Bool) {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .allowBluetoothA2DP])
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
             try session.setActive(true)
             try session.overrideOutputAudioPort(enabled ? .speaker : .none)
         } catch {
@@ -111,7 +111,7 @@ final class ZakiCallManager: NSObject, PKPushRegistryDelegate, CXProviderDelegat
     func configureCallAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetoothHFP, .allowBluetoothA2DP])
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
             try session.setActive(true)
         } catch {
             NSLog("[ZakiCall] audio session failed: %@", error.localizedDescription)
