@@ -3651,7 +3651,7 @@ const CTL_META = {
   jump:  { el: 'bJump',    label: 'Saut',         w: 104, h: 104, leftOnly: false },
   punch: { el: 'bPunch',   label: 'Coup spécial', w: 66,  h: 66,  leftOnly: false },
   emo:   { el: 'bEmo',     label: 'Émotes',       w: 50,  h: 50,  leftOnly: false },
-  party: { el: 'partyHud', label: 'Party',        w: 162, h: 38,  leftOnly: false }
+  party: { el: 'partyHud', label: 'Party',        w: 196, h: 38,  leftOnly: false }
 };
 const CTL_PRESETS = {
   default: {
@@ -3661,7 +3661,7 @@ const CTL_PRESETS = {
       jump:  { x: 0.905, y: 0.77, s: 1.0 },
       punch: { x: 0.775, y: 0.75, s: 1.0 },
       emo:   { x: 0.93,  y: 0.42, s: 1.0 },
-      party: { x: 0.72,  y: 0.42, s: 1.0 }
+      party: { x: 0.595, y: 0.935, s: 0.84 }
     }
   },
   compact: {
@@ -3671,7 +3671,7 @@ const CTL_PRESETS = {
       jump:  { x: 0.915, y: 0.81, s: 1.08 },
       punch: { x: 0.805, y: 0.83, s: 0.94 },
       emo:   { x: 0.86,  y: 0.58, s: 0.92 },
-      party: { x: 0.72,  y: 0.40, s: 0.90 }
+      party: { x: 0.595, y: 0.94, s: 0.82 }
     }
   }
 };
@@ -3691,6 +3691,8 @@ function loadControls() {
   try {
     const raw = JSON.parse(localStorage.getItem(CTL_KEY) || 'null');
     if (raw && raw.items) {
+      const fixOldParty = it => { if (it && it.party && it.party.y <= 0.52 && it.party.x >= 0.62 && it.party.x <= 0.82) it.party = { x: 0.595, y: 0.935, s: 0.84 }; };
+      fixOldParty(raw.items); fixOldParty(raw.customItems);
       if (raw.joyMode === 'fixed' || raw.joyMode === 'dynamic') SET.joyMode = raw.joyMode;
       return {
         profile: (raw.profile === 'compact' || raw.profile === 'custom') ? raw.profile : 'default',
@@ -3725,6 +3727,19 @@ function applyPartyHudLayout(inRace) {
     hud.style.removeProperty('--s');
     return;
   }
+  const hq = $('hq'), ht = $('ht');
+  if (state !== 'warmup' && hq && ht && hq.offsetParent && ht.offsetParent) {
+    // Course : pilule Party en haut, juste à côté de « Qualifiés », dans l'espace libre avant le chrono
+    const q = hq.getBoundingClientRect(), t = ht.getBoundingClientRect();
+    const gap = t.left - q.right, nat = hud.offsetWidth || 166;
+    const sc = Math.max(0.55, Math.min(0.84, (gap - 20) / nat));
+    hud.classList.add('custom-pos');
+    hud.style.left = Math.round(q.right + 10 + nat * sc / 2) + 'px';
+    hud.style.top = Math.round(q.top + q.height / 2) + 'px';
+    hud.style.right = 'auto'; hud.style.bottom = 'auto';
+    hud.style.setProperty('--s', sc.toFixed(3));
+    return;
+  }
   const W = window.innerWidth || 915, H = window.innerHeight || 412;
   const gScale = 0.75 + SET.btn / 100 * 0.5;
   const it = CTL.items.party || CTL_PRESETS.default.items.party;
@@ -3755,9 +3770,11 @@ function applyControlsLayout() {
     if (k !== 'joy') el.style.opacity = o;
   }
   const hud = $('partyHud');
-  if (hud) applyPartyHudLayout(hud.classList.contains('inrace'));
+  if (hud) { const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); }
 }
 function applyBtn() { applyControlsLayout(); }
+let _phState = '';
+setInterval(() => { const hud = $('partyHud'); if (!hud || hud.classList.contains('hide')) { _phState = ''; return; } const k = state + '|' + !!($('hq') && $('hq').offsetParent); if (k !== _phState) { _phState = k; const ir = state !== 'lobby'; hud.classList.toggle('inrace', ir); applyPartyHudLayout(ir); } }, 300);
 function resetControlsLayout(silent) {
   CTL.profile = 'default';
   CTL.items = cloneItems(CTL_PRESETS.default.items);
@@ -4577,7 +4594,7 @@ function netList(l) {
   if (salonLive()) showParty();
 }
 /* ---- Jouer : recherche de vrais joueurs en ligne (file publique jusqu'à 16), complétée par des bots ---- */
-const MM_WAIT = 9000, MM_MAX = 16;
+const MM_WAIT = 5000, MM_MAX = 16;
 let mmPreloadPool = [];
 function mmPreloadChars() {
   const pool = [myChar].concat(CHARS.map((_, i) => i).filter(i => i !== myChar).sort(() => Math.random() - 0.5).slice(0, RACE_PLAYERS - 1));
@@ -4624,7 +4641,7 @@ function mmCarouselStart() {
   ring.textContent = '';
   const keys = MAP_ORDER.slice();
   const step = 360 / keys.length;
-  const radius = 215;
+  const radius = 272;
   const cards = keys.map((k, i) => {
     const c = document.createElement('div');
     c.className = 'mmc';
@@ -4648,7 +4665,7 @@ function mmCarouselStart() {
   MM_CAR.keys = keys;
   MM_CAR.cards = cards;
   MM_CAR.ring = ring;
-  ring.style.transform = 'translateZ(-' + radius + 'px) rotateX(-5deg) rotateY(0deg)';
+  ring.style.transform = 'translateZ(-' + radius + 'px) rotateY(0deg)';
 }
 function mmCarouselStop() {
   MM_CAR.active = false;
@@ -4659,7 +4676,7 @@ function mmCarouselStop() {
 }
 function mmCarouselTick(dt) {
   if (!MM_CAR.active || !MM_CAR.ring) return;
-  const radius = 215;
+  const radius = 272;
   if (MM_CAR.anim) {
     const A = MM_CAR.anim;
     A.t = Math.min(A.dur, A.t + dt);
@@ -4684,12 +4701,12 @@ function mmCarouselTick(dt) {
         lc.classList.add('on');
       }
       sfx('win'); buzz(35);
-      setTimeout(() => { if (A.resolve) A.resolve(); }, 1050);
+      setTimeout(() => { if (A.resolve) A.resolve(); }, 950);
     }
   } else if (!MM_CAR.locked) {
     MM_CAR.angle -= dt * 42;
   }
-  MM_CAR.ring.style.transform = 'translateZ(-' + radius + 'px) rotateX(-5deg) rotateY(' + MM_CAR.angle.toFixed(2) + 'deg)';
+  MM_CAR.ring.style.transform = 'translateZ(-' + radius + 'px) rotateY(' + MM_CAR.angle.toFixed(2) + 'deg)';
 }
 function mmLockMap(key) {
   if (!MM_CAR.active) mmCarouselStart();
@@ -4703,7 +4720,7 @@ function mmLockMap(key) {
   let delta = ((targetMod - cur) % 360 + 360) % 360 - 360;
   const to = cur + delta - 360; // ~1 à 2 tours complets puis arrêt pile sur la map choisie
   return new Promise(resolve => {
-    MM_CAR.anim = { key, ti, from: cur, to, t: 0, dur: 1.15, lastTick: -1, done: false, resolve };
+    MM_CAR.anim = { key, ti, from: cur, to, t: 0, dur: 0.95, lastTick: -1, done: false, resolve };
   });
 }
 
@@ -4834,7 +4851,7 @@ function mmStart() {
     mmUI();
     // l'hôte = le joueur qui attend depuis le plus longtemps (même choix sur tous les téléphones)
     if (g[0].id === NET.id && (now - M.t0 >= MM_WAIT || g.length >= MM_MAX)) {
-      if (g.length < 2) { if (now - M.t0 > MM_WAIT + 4000) mmSolo(); return; } // seul : on laisse encore une chance à un joueur d'arriver
+      if (g.length < 2) { mmSolo(); return; } // seul après 5 s : on lance tout de suite avec des bots
       const code = newCode(), ids = g.slice(1, MM_MAX).map(x => x.id);
       // le message « go » est renvoyé plusieurs fois : sur un relais public, un message unique peut se perdre
       const c = M.c, go = JSON.stringify({ t: 'go', id: NET.id, code, ids }); M.c = null;
@@ -4842,7 +4859,7 @@ function mmStart() {
       setTimeout(() => { try { c.end(); } catch (e) { } }, 3200);
       mmHost(code, ids, M.bi); return;
     }
-    if (now - M.t0 > MM_WAIT + 12000) mmSolo(); // personne n'a lancé : on joue avec des bots
+    if (now - M.t0 > MM_WAIT + 6000) mmSolo(); // personne n'a lancé : on joue avec des bots
   };
   netConnect((c, bi) => { if (NET.mm !== M) { try { c.end(); } catch (e) { } return; } M.c = c; M.bi = bi | 0; tick(); }, {
     sub: topic, fail: () => { if (NET.mm === M) mmSolo(); },
@@ -4861,8 +4878,8 @@ function mmHost(code, ids, bi) {
   mmStop(); mmUI0(TR('mm_found_host'));
   NET.role = 'host'; NET.code = code; NET.base = 'zakigame7/' + code + '/'; NET.mmGame = true; NET.mmIds = ids.slice();
   let go = false; const launch = () => { if (go || NET.role !== 'host') return; go = true; NET.onPeer = null; mmUI0(TR('mm_launching')); show('mmCancel', false); UI.open(null); startGame(true, undefined, true); };
-  NET.onPeer = () => { mmRenderCount(1 + NET.peers.length); if (NET.peers.length >= expect) setTimeout(launch, 600); };
-  netConnect(() => setTimeout(launch, 5000), { bi, fail: () => { NET.role = 'solo'; launch(); } });
+  NET.onPeer = () => { mmRenderCount(1 + NET.peers.length); if (NET.peers.length >= expect) setTimeout(launch, 400); };
+  netConnect(() => setTimeout(launch, 3000), { bi, fail: () => { NET.role = 'solo'; launch(); } });
 }
 function mmJoin(code, bi) {
   mmStop(); mmUI0(TR('mm_found_join'));
