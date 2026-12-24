@@ -34,6 +34,9 @@
   const PRESENCE_TTL_MS = 22000;
   const INVITE_TTL_MS = 15000;
   const LS_SPEAKER = 'zaki_party_speaker_v1';
+  const LS_BLOCKED = 'zaki_party_blocked_v1';
+  const LS_REPORTS = 'zaki_party_reports_v1';
+  const REPORT_MAIL = 'contact@zakom.fr';
   const LS_CALL_RECENTS = 'zaki_call_recents_v1';
   const LS_PUSH_TOKEN = 'zaki_push_token_v1';
   const CALL_TIMEOUT_MS = 30000;
@@ -183,6 +186,451 @@
     try {
       localStorage.setItem(LS_FRIENDS, JSON.stringify(FR.friends));
     } catch (e) {}
+  }
+
+  /* ---------------- Block / Report (App Store UGC) ---------------- */
+  function loadBlocked() {
+    try {
+      const raw = localStorage.getItem(LS_BLOCKED);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      const out = [];
+      const seen = new Set();
+      for (const item of arr) {
+        if (!item) continue;
+        const friendCode = normCode(item.friendCode);
+        const id = String(item.id || '').slice(0, 40);
+        const key = friendCode || id;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          id,
+          friendCode,
+          name: String(item.name || '').slice(0, 18),
+          avatar: String(item.avatar || ''),
+          color: String(item.color || hashColor(key)),
+          preMuted: !!item.preMuted,
+          blockedAt: Number(item.blockedAt) || Date.now()
+        });
+      }
+      return out;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveBlocked() {
+    try { localStorage.setItem(LS_BLOCKED, JSON.stringify(BL.list)); } catch (e) {}
+  }
+
+  const BL = { list: loadBlocked() };
+
+  function findBlocked(info) {
+    if (!info) return null;
+    const friendCode = normCode(info.friendCode);
+    const id = String(info.id || info.from || '');
+    for (const b of BL.list) {
+      if (friendCode && b.friendCode && friendCode === b.friendCode) return b;
+      if (id && b.id && id === b.id) return b;
+    }
+    return null;
+  }
+
+  function isBlockedIdentity(info) {
+    return !!findBlocked(info);
+  }
+
+  function isMemberBlocked(m) {
+    return !!(m && m.id !== P.id && isBlockedIdentity(m));
+  }
+
+  function isPeerBlocked(peerId) {
+    if (!peerId || peerId === P.id) return false;
+    const m = P.members.get(peerId);
+    if (m) return isMemberBlocked(m);
+    return isBlockedIdentity({ id: peerId });
+  }
+
+  function isFriendBlocked(code) {
+    code = normCode(code);
+    return !!(code && isBlockedIdentity({ friendCode: code }));
+  }
+
+  function rememberBlockedSession(info) {
+    const rec = findBlocked(info);
+    if (!rec) return;
+    const id = String((info && (info.id || info.from)) || '');
+    const friendCode = normCode(info && info.friendCode);
+    let dirty = false;
+    if (id && rec.id !== id) { rec.id = id; dirty = true; }
+    if (friendCode && rec.friendCode !== friendCode) { rec.friendCode = friendCode; dirty = true; }
+    if (info && info.name && rec.name !== info.name) { rec.name = String(info.name).slice(0, 18); dirty = true; }
+    if (dirty) saveBlocked();
+  }
+
+  function setPeerAudioEnabled(peerId, enabled) {
+    const au = P.audios.get(peerId);
+    if (au) {
+      try {
+        if (au.srcObject && au.srcObject.getAudioTracks) {
+          au.srcObject.getAudioTracks().forEach(t => { t.enabled = !!enabled; });
+        }
+      } catch (e) {}
+    }
+    const pc = P.pcs.get(peerId);
+    if (pc && pc.getReceivers) {
+      try {
+        pc.getReceivers().forEach(r => {
+          if (r.track && r.track.kind === 'audio') r.track.enabled = !!enabled;
+        });
+      } catch (e) {}
+    }
+  }
+
+  function applyBlockToPeer(peerId) {
+    const m = P.members.get(peerId);
+    if (m) m.localMuted = true;
+    setPeerAudioEnabled(peerId, false);
+    applyRemoteAudioState(peerId);
+  }
+
+  function applyUnblockToPeer(peerId, restoreMuted) {
+    const m = P.members.get(peerId);
+    if (m) m.localMuted = !!restoreMuted;
+    setPeerAudioEnabled(peerId, !restoreMuted);
+    applyRemoteAudioState(peerId);
+  }
+
+  function refreshBlockedEffects() {
+    for (const m of P.members.values()) {
+      if (m.id === P.id) continue;
+      if (isMemberBlocked(m)) applyBlockToPeer(m.id);
+    }
+    renderMembers();
+    renderMessages(false);
+    renderFriends();
+    renderHud();
+  }
+
+  function hideModOverlay() {
+    const ov = $('partyModOverlay');
+    if (ov) {
+      ov.classList.add('hide');
+      ov.textContent = '';
+    }
+  }
+
+  function showModOverlay(build) {
+    const ov = $('partyModOverlay');
+    if (!ov) return;
+    ov.textContent = '';
+    const card = document.createElement('div');
+    card.className = 'pmod-card';
+    build(card);
+    ov.appendChild(card);
+    ov.classList.remove('hide');
+  }
+
+  function openBlockedList() {
+    showModOverlay(card => {
+      const h = document.createElement('h3');
+      h.id = 'partyModTitle';
+      h.textContent = T('p_blocked_h');
+      card.appendChild(h);
+      const list = document.createElement('div');
+      list.className = 'pmod-list';
+      if (!BL.list.length) {
+        const empty = document.createElement('p');
+        empty.textContent = T('p_blocked_empty');
+        card.appendChild(empty);
+      } else {
+        for (const b of BL.list) {
+          const row = document.createElement('div');
+          row.className = 'pmod-item';
+          const nm = document.createElement('b');
+          nm.textContent = b.name || b.friendCode || b.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pmod-btn ok';
+          btn.textContent = T('p_unblock');
+          btn.addEventListener('click', () => {
+            unblockPlayer(b);
+            openBlockedList();
+          });
+          row.appendChild(nm);
+          row.appendChild(btn);
+          list.appendChild(row);
+        }
+        card.appendChild(list);
+      }
+      const acts = document.createElement('div');
+      acts.className = 'pmod-acts';
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'pmod-btn no';
+      close.textContent = T('p_mod_cancel');
+      close.addEventListener('click', hideModOverlay);
+      acts.appendChild(close);
+      card.appendChild(acts);
+    });
+  }
+
+  function confirmBlock(info) {
+    if (!info || info.id === P.id) {
+      notify(T('p_block_self'));
+      return;
+    }
+    const name = String(info.name || T('p_call_unknown')).slice(0, 18);
+    showModOverlay(card => {
+      const h = document.createElement('h3');
+      h.id = 'partyModTitle';
+      h.textContent = T('p_block');
+      const p = document.createElement('p');
+      p.textContent = T('p_block_confirm', { name });
+      const acts = document.createElement('div');
+      acts.className = 'pmod-acts';
+      const no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'pmod-btn no';
+      no.textContent = T('p_mod_cancel');
+      no.addEventListener('click', hideModOverlay);
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'pmod-btn bad';
+      ok.textContent = T('p_mod_confirm');
+      ok.addEventListener('click', () => {
+        blockPlayer(info);
+        hideModOverlay();
+      });
+      acts.appendChild(no);
+      acts.appendChild(ok);
+      card.appendChild(h);
+      card.appendChild(p);
+      card.appendChild(acts);
+    });
+  }
+
+  function blockPlayer(info) {
+    if (!info) return false;
+    const id = String(info.id || info.from || '');
+    if (id && id === P.id) {
+      notify(T('p_block_self'));
+      return false;
+    }
+    const member = id ? P.members.get(id) : null;
+    const friendCode = normCode(info.friendCode || (member && member.friendCode));
+    const name = String(info.name || (member && member.name) || '').slice(0, 18);
+    if (isBlockedIdentity({ id, friendCode })) {
+      refreshBlockedEffects();
+      return true;
+    }
+    BL.list.push({
+      id,
+      friendCode,
+      name,
+      avatar: String(info.avatar || (member && member.avatar) || ''),
+      color: String(info.color || (member && member.color) || hashColor(friendCode || id || name)),
+      preMuted: !!(member && member.localMuted),
+      blockedAt: Date.now()
+    });
+    saveBlocked();
+    if (id) applyBlockToPeer(id);
+    if (friendCode) {
+      const idx = FR.friends.findIndex(f => f.code === friendCode);
+      if (idx >= 0) {
+        FR.friends.splice(idx, 1);
+        FR.presence.delete(friendCode);
+        saveFriends();
+        if (FR.client && FR.client.connected) {
+          try { FR.client.unsubscribe('zaki/presence/' + friendCode); } catch (e) {}
+        }
+      }
+    }
+    if (FR.currentInvite && isFriendBlocked(FR.currentInvite.fromId)) dismissInviteBanner();
+    refreshBlockedEffects();
+    notify(T('p_block_ok', { name: name || friendCode || id }));
+    return true;
+  }
+
+  function unblockPlayer(info) {
+    const rec = findBlocked(info) || info;
+    if (!rec) return;
+    const restoreMuted = !!rec.preMuted;
+    BL.list = BL.list.filter(b => b !== rec && !(rec.friendCode && b.friendCode === rec.friendCode) && !(rec.id && b.id === rec.id));
+    saveBlocked();
+    for (const m of P.members.values()) {
+      if (m.id !== P.id && ((rec.id && m.id === rec.id) || (rec.friendCode && m.friendCode === rec.friendCode))) {
+        applyUnblockToPeer(m.id, restoreMuted);
+      }
+    }
+    refreshBlockedEffects();
+    notify(T('p_unblock_ok', { name: rec.name || rec.friendCode || rec.id }));
+  }
+
+  function loadReports() {
+    try {
+      const raw = localStorage.getItem(LS_REPORTS);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveReport(entry) {
+    const list = loadReports();
+    list.push(entry);
+    while (list.length > 50) list.shift();
+    try { localStorage.setItem(LS_REPORTS, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function openReportMail(entry) {
+    const reasonLabel = T('p_report_' + (entry.reason || 'other'));
+    const subject = 'Zaki Party — ' + T('p_report') + ' — ' + (entry.targetName || '');
+    const body = [
+      'Signalement Party Zaki',
+      'Date: ' + new Date(entry.ts).toISOString(),
+      'Salon: ' + (entry.partyCode || ''),
+      'Joueur: ' + (entry.targetName || ''),
+      'ID session: ' + (entry.targetId || ''),
+      'Code ami: ' + (entry.targetFriendCode || ''),
+      'Motif: ' + reasonLabel,
+      'Commentaire: ' + (entry.comment || ''),
+      'Message: ' + (entry.messageText || '')
+    ].join('\n');
+    const href = 'mailto:' + REPORT_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    try {
+      const a = document.createElement('a');
+      a.href = href;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      try { window.location.href = href; } catch (e2) {}
+    }
+  }
+
+  function openReport(info) {
+    if (!info || info.id === P.id) return;
+    const member = info.id ? P.members.get(info.id) : null;
+    const name = String(info.name || (member && member.name) || T('p_call_unknown')).slice(0, 18);
+    const reasons = [
+      ['lang', 'p_report_lang'],
+      ['harass', 'p_report_harass'],
+      ['spam', 'p_report_spam'],
+      ['cheat', 'p_report_cheat'],
+      ['other', 'p_report_other']
+    ];
+    showModOverlay(card => {
+      const h = document.createElement('h3');
+      h.id = 'partyModTitle';
+      h.textContent = T('p_report_h', { name });
+      const lbl = document.createElement('p');
+      lbl.textContent = T('p_report_reason');
+      const box = document.createElement('div');
+      box.className = 'pmod-reasons';
+      let chosen = '';
+      for (const [val, key] of reasons) {
+        const lab = document.createElement('label');
+        lab.className = 'pmod-reason';
+        const inp = document.createElement('input');
+        inp.type = 'radio';
+        inp.name = 'partyReportReason';
+        inp.value = val;
+        inp.addEventListener('change', () => { chosen = val; });
+        const sp = document.createElement('span');
+        sp.textContent = T(key);
+        lab.appendChild(inp);
+        lab.appendChild(sp);
+        box.appendChild(lab);
+      }
+      const ta = document.createElement('textarea');
+      ta.maxLength = 200;
+      ta.placeholder = T('p_report_comment');
+      ta.setAttribute('aria-label', T('p_report_comment'));
+      const checkLab = document.createElement('label');
+      checkLab.className = 'pmod-check';
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = true;
+      const checkSp = document.createElement('span');
+      checkSp.textContent = T('p_report_also_block');
+      checkLab.appendChild(check);
+      checkLab.appendChild(checkSp);
+      const acts = document.createElement('div');
+      acts.className = 'pmod-acts';
+      const no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'pmod-btn no';
+      no.textContent = T('p_mod_cancel');
+      no.addEventListener('click', hideModOverlay);
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'pmod-btn ok';
+      ok.textContent = T('p_report_send');
+      ok.addEventListener('click', () => {
+        if (!chosen) {
+          notify(T('p_report_need_reason'));
+          return;
+        }
+        const entry = {
+          ts: Date.now(),
+          partyCode: P.code || '',
+          targetId: String(info.id || info.from || ''),
+          targetFriendCode: normCode(info.friendCode || (member && member.friendCode)),
+          targetName: name,
+          reason: chosen,
+          comment: String(ta.value || '').trim().slice(0, 200),
+          messageText: String(info.text || '').slice(0, 160),
+          reporterFriendCode: FR.myCode
+        };
+        saveReport(entry);
+        if (check.checked) blockPlayer({
+          id: entry.targetId,
+          friendCode: entry.targetFriendCode,
+          name: entry.targetName,
+          avatar: info.avatar || (member && member.avatar) || '',
+          color: info.color || (member && member.color) || ''
+        });
+        hideModOverlay();
+        notify(T('p_report_done'));
+        openReportMail(entry);
+      });
+      acts.appendChild(no);
+      acts.appendChild(ok);
+      card.appendChild(h);
+      card.appendChild(lbl);
+      card.appendChild(box);
+      card.appendChild(ta);
+      card.appendChild(checkLab);
+      card.appendChild(acts);
+    });
+  }
+
+  function targetFromMember(m) {
+    return {
+      id: m.id,
+      friendCode: m.friendCode || '',
+      name: m.name,
+      avatar: m.avatar,
+      color: m.color
+    };
+  }
+
+  function targetFromMessage(msg) {
+    const m = msg && msg.from ? P.members.get(msg.from) : null;
+    return {
+      id: msg.from,
+      from: msg.from,
+      friendCode: (msg.friendCode || (m && m.friendCode) || ''),
+      name: msg.name || (m && m.name) || '',
+      avatar: (m && m.avatar) || '',
+      color: msg.color || (m && m.color) || '',
+      text: msg.text || ''
+    };
   }
 
   const FR = {
@@ -426,6 +874,7 @@
 
     // Also refresh sender presence if they are in our friends list
     const fromId = normCode(o.fromId);
+    if (fromId && isFriendBlocked(fromId)) return;
     if (fromId && FR.friends.some(f => f.code === fromId)) {
       onPresenceMsg(fromId, {
         code: fromId,
@@ -501,6 +950,10 @@
       notify('C’est ton propre code ami !');
       return false;
     }
+    if (isFriendBlocked(code)) {
+      notify(T('p_friend_blocked'));
+      return false;
+    }
     if (FR.friends.some(f => f.code === code)) {
       notify('Cet ami est déjà dans ta liste');
       return false;
@@ -539,6 +992,10 @@
 
   function inviteFriend(code) {
     code = normCode(code);
+    if (isFriendBlocked(code)) {
+      notify(T('p_friend_blocked'));
+      return false;
+    }
     const f = FR.friends.find(x => x.code === code);
     if (!f) return false;
     const live = getFriendLive(f);
@@ -607,7 +1064,8 @@
       host: P.isHost,
       joinedAt: P.joinedAt,
       seen: Date.now(),
-      localMuted: false
+      localMuted: false,
+      friendCode: FR.myCode
     };
   }
 
@@ -1105,7 +1563,8 @@
           name: msg.name,
           color: msg.color,
           text: msg.text,
-          quick: !!msg.quick
+          quick: !!msg.quick,
+          friendCode: FR.myCode
         };
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const ctBuf = await crypto.subtle.encrypt(
@@ -1214,7 +1673,8 @@
           color: inner.color,
           text: inner.text,
           ts: wire.ts || Date.now(),
-          quick: !!inner.quick
+          quick: !!inner.quick,
+          friendCode: inner.friendCode || ''
         });
         if (P.e2ee.popoverOpen) renderHeader();
       } catch (e) {
@@ -1542,7 +2002,7 @@
     if (!o || !o.from || o.from === P.id || !P.code) return;
     if (P.deafened) return;
     const m = P.members.get(o.from);
-    if (!m || m.localMuted) return;
+    if (!m || m.localMuted || isMemberBlocked(m) || isPeerBlocked(o.from)) return;
     const pc = P.pcs.get(o.from);
     const meta = P.peerMeta.get(o.from);
     // Si WebRTC est déjà connecté pour ce pair, on ignore le relais (zéro double son / écho)
@@ -1852,6 +2312,7 @@
       meta.remoteStream = stream;
       const au = getOrCreatePeerAudio(peerId);
       if (au.srcObject !== stream) au.srcObject = stream;
+      if (isPeerBlocked(peerId)) applyBlockToPeer(peerId);
       playRemoteAudio(peerId, au);
       if (ev.track) {
         ev.track.onunmute = () => playRemoteAudio(peerId, au);
@@ -1911,11 +2372,14 @@
   }
 
   function applyRemoteAudioState(peerId) {
+    const m = P.members.get(peerId);
+    const blocked = isPeerBlocked(peerId);
+    const silent = P.deafened || blocked || !!(m && m.localMuted);
+    setPeerAudioEnabled(peerId, !silent);
     const au = P.audios.get(peerId);
     if (!au) return;
-    const m = P.members.get(peerId);
     applySpeakerphoneToAudio(au);
-    au.muted = P.deafened || !!(m && m.localMuted);
+    au.muted = silent;
   }
 
   function applyAllRemoteAudio() {
@@ -1998,6 +2462,7 @@
       speaking: me.speaking,
       host: me.host,
       gameRoom: P.isHost ? P.gameRoom : '',
+      friendCode: FR.myCode,
       joinedAt: me.joinedAt,
       pub: P.e2ee.pubJwk || null,
       hasKey: !!P.e2ee.ready,
@@ -2167,8 +2632,13 @@
 
   function onStateMsg(o) {
     if (!o || !o.id || o.id === P.id) return;
+    if (o.friendCode) o.friendCode = normCode(o.friendCode);
+    if (isBlockedIdentity({ id: o.id, friendCode: o.friendCode })) rememberBlockedSession({ id: o.id, friendCode: o.friendCode, name: o.name });
     if (o.t === 'who') {
       broadcastState('hb');
+      return;
+    }
+    if ((o.t === 'play_together' || o.t === 'play_together_req' || o.t === 'speak') && isBlockedIdentity({ id: o.id, friendCode: o.friendCode || ((P.members.get(o.id) || {}).friendCode) })) {
       return;
     }
     if (o.t === 'leave') {
@@ -2231,9 +2701,12 @@
         host: !!o.host,
         joinedAt: o.joinedAt || Date.now(),
         seen: Date.now(),
-        localMuted: prev ? !!prev.localMuted : false
+        localMuted: prev ? !!prev.localMuted : false,
+        friendCode: normCode(o.friendCode) || (prev && prev.friendCode) || ''
       };
+      if (isMemberBlocked(rec)) rec.localMuted = true;
       P.members.set(o.id, rec);
+      if (isMemberBlocked(rec)) applyBlockToPeer(o.id);
       if (o.pub && o.pub.kty === 'EC' && o.pub.x && o.pub.y) {
         P.e2ee.peerPubs.set(o.id, o.pub);
         const peerEp = Number(o.ep) || 0;
@@ -2272,10 +2745,12 @@
       text: String(o.text).slice(0, 160),
       ts: o.ts || Date.now(),
       me: isMe,
-      quick: !!o.quick
+      quick: !!o.quick,
+      friendCode: normCode(o.friendCode) || ((P.members.get(o.from) || {}).friendCode || '')
     });
     if (P.messages.length > 80) P.messages.shift();
-    if (!P.open && !isMe) {
+    const blockedMsg = !isMe && isBlockedIdentity({ id: o.from, friendCode: o.friendCode || ((P.members.get(o.from) || {}).friendCode) });
+    if (!P.open && !isMe && !blockedMsg) {
       P.unread = Math.min(99, P.unread + 1);
       renderHud();
       renderEntryBadges();
@@ -2318,7 +2793,8 @@
       color: hashColor(P.id + prof.name),
       text,
       ts: Date.now(),
-      quick: !!quick
+      quick: !!quick,
+      friendCode: FR.myCode
     };
     appendChatMsg(msg);
     if (HAS_CRYPTO) {
@@ -2383,6 +2859,7 @@
   function closeParty() {
     P.open = false;
     P.e2ee.popoverOpen = false;
+    hideModOverlay();
     const ov = $('partyOverlay');
     if (ov) ov.classList.add('hide');
     renderHud();
@@ -2648,7 +3125,7 @@
     if (myCodeEl) myCodeEl.textContent = FR.myCode;
 
     const order = { party: 0, lobby: 1, race: 2, offline: 3 };
-    const list = FR.friends.map(getFriendLive).sort((a, b) => {
+    const list = FR.friends.filter(f => !isFriendBlocked(f.code)).map(getFriendLive).sort((a, b) => {
       const oa = order[a.status] ?? 3;
       const ob = order[b.status] ?? 3;
       if (oa !== ob) return oa - ob;
@@ -2759,12 +3236,13 @@
         top.appendChild(cr);
       }
       const st = document.createElement('div');
-      st.className = 'pm-st' + (m.speaking ? ' live' : m.muted || m.localMuted ? ' muted' : '');
+      st.className = 'pm-st' + (m.speaking && !isMemberBlocked(m) ? ' live' : m.muted || m.localMuted || isMemberBlocked(m) ? ' muted' : '');
       const peerPc = !isMe ? P.pcs.get(m.id) : null;
       const peerMeta = !isMe ? P.peerMeta.get(m.id) : null;
       const rtcOk = !!(peerPc && (peerPc.iceConnectionState === 'connected' || peerPc.iceConnectionState === 'completed'));
       const relayOk = !!(peerMeta && peerMeta.relayActive);
-      if (m.localMuted) st.textContent = 'Muet (pour toi)';
+      if (!isMe && isMemberBlocked(m)) { st.textContent = T('p_blocked_status'); st.classList.add('blocked'); }
+      else if (m.localMuted) st.textContent = 'Muet (pour toi)';
       else if (m.speaking) st.textContent = 'En train de parler…';
       else if (m.muted) st.textContent = 'Micro coupé';
       else if (!isMe && !rtcOk && relayOk) st.textContent = 'Vocal actif (relais)';
@@ -2776,20 +3254,39 @@
 
       const right = document.createElement('div');
       right.className = 'pm-right';
-      if (m.speaking && !m.localMuted) {
+      if (m.speaking && !m.localMuted && !isMemberBlocked(m)) {
         const eq = document.createElement('span');
         eq.className = 'pm-eq';
         eq.innerHTML = '<i></i><i></i><i></i>';
         right.appendChild(eq);
       }
+      const blocked = !isMe && isMemberBlocked(m);
+      if (blocked) row.classList.add('blocked');
       if (!isMe) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'pm-mute' + (m.localMuted ? ' off' : '');
-        btn.textContent = m.localMuted ? '🔇' : '🔊';
+        btn.className = 'pm-mute' + (m.localMuted || blocked ? ' off' : '');
+        btn.textContent = (m.localMuted || blocked) ? '🔇' : '🔊';
         btn.setAttribute('aria-label', m.localMuted ? 'Rétablir le son de ' + m.name : 'Couper le son de ' + m.name);
+        btn.disabled = blocked;
         btn.addEventListener('click', () => togglePeerMute(m.id));
         right.appendChild(btn);
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.className = 'pm-mod rep';
+        rBtn.textContent = '⚑';
+        rBtn.title = T('p_report');
+        rBtn.setAttribute('aria-label', T('p_report') + ' ' + m.name);
+        rBtn.addEventListener('click', () => openReport(targetFromMember(m)));
+        right.appendChild(rBtn);
+        const bBtn = document.createElement('button');
+        bBtn.type = 'button';
+        bBtn.className = 'pm-mod ' + (blocked ? 'unb' : 'blk');
+        bBtn.textContent = blocked ? '✓' : '🚫';
+        bBtn.title = blocked ? T('p_unblock') : T('p_block');
+        bBtn.setAttribute('aria-label', (blocked ? T('p_unblock') : T('p_block')) + ' ' + m.name);
+        bBtn.addEventListener('click', () => blocked ? unblockPlayer(targetFromMember(m)) : confirmBlock(targetFromMember(m)));
+        right.appendChild(bBtn);
       }
 
       row.appendChild(av);
@@ -2898,6 +3395,7 @@
         box.appendChild(s);
         continue;
       }
+      if (!m.me && isBlockedIdentity({ id: m.from, friendCode: m.friendCode })) continue;
       const wrap = document.createElement('div');
       wrap.className = 'pc-msg' + (m.me ? ' me' : '');
       const meta = document.createElement('div');
@@ -2914,6 +3412,21 @@
       bub.textContent = m.text;
       wrap.appendChild(meta);
       wrap.appendChild(bub);
+      if (!m.me) {
+        const acts = document.createElement('div');
+        acts.className = 'pc-acts';
+        const rBtn = document.createElement('button');
+        rBtn.type = 'button';
+        rBtn.textContent = T('p_report');
+        rBtn.addEventListener('click', () => openReport(targetFromMessage(m)));
+        const bBtn = document.createElement('button');
+        bBtn.type = 'button';
+        bBtn.textContent = T('p_block');
+        bBtn.addEventListener('click', () => confirmBlock(targetFromMessage(m)));
+        acts.appendChild(rBtn);
+        acts.appendChild(bBtn);
+        wrap.appendChild(acts);
+      }
       box.appendChild(wrap);
     }
     if (scroll) scrollMessagesToBottom();
@@ -2943,7 +3456,7 @@
       if (window.__zaki && window.__zaki.applyPartyHudLayout) window.__zaki.applyPartyHudLayout(!!inRace);
     }
 
-    const speakers = Array.from(P.members.values()).filter(m => m.speaking && !m.localMuted);
+    const speakers = Array.from(P.members.values()).filter(m => m.speaking && !m.localMuted && !isMemberBlocked(m));
     const label = $('partyHudLabel');
     const eq = $('partyHudEq');
     const dot = $('partyHudDot');
@@ -3077,6 +3590,23 @@
     renderControls();
     checkIncomingCallDeepLink();
     bind('partyLeaveBtn', () => leaveParty(false));
+    bind('partyBlockedBtn', openBlockedList);
+    const blockedBtn = $('partyBlockedBtn');
+    if (blockedBtn) blockedBtn.textContent = T('p_blocked_btn');
+    const modOv = $('partyModOverlay');
+    if (modOv) {
+      modOv.addEventListener('click', ev => {
+        if (ev.target === modOv) hideModOverlay();
+      });
+    }
+    document.addEventListener('keydown', ev => {
+      if (ev.key !== 'Escape') return;
+      const ov = $('partyModOverlay');
+      if (ov && !ov.classList.contains('hide')) {
+        ev.preventDefault();
+        hideModOverlay();
+      }
+    });
     bind('partyMicRetry', () => {
       if (P.audioBlocked) unlockPartyAudio();
       else initMic();
@@ -3212,6 +3742,8 @@
       renderOutCallBar();
       renderCallOverlay();
       renderCallRecents();
+      const blockedBtn = $('partyBlockedBtn');
+      if (blockedBtn) blockedBtn.textContent = T('p_blocked_btn');
       try {
         const chips = $('partyQuickChips');
         if (chips) {
@@ -3518,6 +4050,10 @@
       notify(T('p_call_self'));
       return false;
     }
+    if (isFriendBlocked(targetId)) {
+      notify(T('p_friend_blocked'));
+      return false;
+    }
     const friend = FR.friends.find(f => f.code === targetId);
     const targetName = (displayName && String(displayName).trim()) || (friend && friend.name) || targetId;
     recordRecentCall(targetId, targetName);
@@ -3599,6 +4135,7 @@
     const callerId = normCode(d.callerId || '');
     const callerAvatar = d.callerAvatar || '';
     const callerSkin = d.callerSkin || '';
+    if (callerId && isFriendBlocked(callerId)) return { ok: false, reason: 'blocked' };
 
     if (d.autoAccept) {
       CALL.incoming = { callId, roomCode, callerId, callerName, callerAvatar, callerSkin, timer: 0 };
@@ -3684,6 +4221,7 @@
     if (!o || !o.t) return;
     if (o.t === 'call_ring' && o.roomCode) {
       if (o.callerId && normCode(o.callerId) === FR.myCode) return;
+      if (o.callerId && isFriendBlocked(o.callerId)) return;
       if (P.code && normCode(o.roomCode) === P.code) return;
       receiveIncomingCall({
         callId: o.callId,
@@ -3805,6 +4343,11 @@
     setActiveTab,
     addFriend,
     removeFriend,
+    blockPlayer,
+    unblockPlayer,
+    openReport,
+    openBlockedList,
+    get blocked() { return BL.list.slice(); },
     inviteFriend,
     receiveInvite: inv => onInviteMsg(Object.assign({ t: 'invite', ts: Date.now() }, inv)),
     ensurePresence: ensurePresenceConnected,
