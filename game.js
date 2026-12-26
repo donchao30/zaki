@@ -4818,7 +4818,7 @@ function pickSpec() {
   if (MAP && MAP.type === 'race') pool.sort((a, b) => b.pos.z - a.pos.z);
   else pool.sort((a, b) => b.pos.y - a.pos.y);
   if (specR && pool.includes(specR)) return specR;
-  return pool[0] || null;
+  return pool.find(isFriend) || pool[0] || null; // d'abord l'ami avec qui on joue
 }
 function refreshHq() {
   if (!MAP) return;
@@ -4992,10 +4992,25 @@ function showXpScreen() {
 }
 if ($('xpOk')) $('xpOk').addEventListener('click', () => { sfx('tap'); $('xpScreen').classList.add('hide'); if (NET.role === 'host' || NET.role === 'guest') { quitGame(); if (salonLive()) showParty(); } else enterLobby(); });
 
+function watchResult(passed, last) {
+  show('playui', false); show('bPunch', false); show('spec', false); specOn = false;
+  const list = $('resList'); list.textContent = ''; passed.slice(0, 8).forEach(r => { const li = document.createElement('li'); li.textContent = r.name; list.appendChild(li); });
+  const cont = !last && watchOn(passed), w = passed[0];
+  $('resTitle').textContent = FINAL ? (w ? w.name + ' gagne !' : 'Fin !') : 'FIN DE LA MANCHE'; $('resTitle').className = 'qstamp'; $('resTitle').style.color = '';
+  $('resSub').textContent = cont ? 'Tu regardes la suite.' : 'En attente de l\'hôte…'; show('resNext', false);
+  const seq = ++resSeq, ok = () => seq === resSeq && state === 'result';
+  bannerShow(FINAL ? 'FIN DE LA FINALE !' : 'FIN DE LA MANCHE !', FINAL && w ? w.name + ' gagne !' : '', 2200);
+  setTimeout(() => { if (ok()) fadeTo(() => {
+    if (last) { celebrate(passed, false, 0, 0); return; }
+    elimScene(passed, () => { if (ok() && !cont) fadeTo(() => { if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
+  }); }, 2300);
+}
 function showResult(passed, last) {
   if (crown && crown.fly) { crown.fly.t = 1; crownFly(0); }
   state = 'result';
   const won = passed.includes(me);
+  const watcher = NET.role === 'guest' && !field.includes(me); // déjà éliminé avant : il regardait
+  if (watcher) { watchResult(passed, last); return; }
   let gain = 0;
   if (won) gain = FINAL ? 15 : 3; // gains réduits : on doit jouer plus pour s'offrir un skin
   coins += gain; store.set('coins', coins);
@@ -5032,7 +5047,7 @@ function showResult(passed, last) {
     $('resSub').textContent = won ? (last ? 'Bravo ! +' + gain + ' pièces.' : '+' + gain + ' pièces. Prochaine manche dans un instant…') : (MAP.type === 'race' ? 'Les places sont prises. Retente ta chance !' : 'Tu es tombé tout en bas. Retente ta chance !');
   }
   $('resTitle').style.color = '';
-  if (NET.role === 'guest') { show('resNext', false); if (won || last) $('resSub').textContent += ' En attente de l\'hôte…'; }
+  if (NET.role === 'guest') { show('resNext', false); if (won || last) $('resSub').textContent += ' En attente de l\'hôte…'; else if (NET.watch) $('resSub').textContent = 'Tu regardes la suite.'; }
   show('playui', false); show('bPunch', false);
   // comme Stumble Guys : bannière de fin sur le jeu, fondu, puis classement ; podium seulement à la toute fin
   const seq = ++resSeq;
@@ -5042,7 +5057,7 @@ function showResult(passed, last) {
     fadeTo(() => {
       if (last) { celebrate(passed, won, gain, xpGain); return; }
       // comme Stumble : tout le monde sur la plateforme, le sol s'ouvre sous les éliminés
-      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { goNext(np); } else if (!won) fadeTo(() => { sfx('lose'); if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
+      elimScene(passed, () => { if (seq !== resSeq || state !== 'result') return; const np = nextPassed; nextPassed = null; if (np) { goNext(np); } else if (!won && !NET.watch) fadeTo(() => { sfx('lose'); if (runXp && runXp.length) showXpScreen(); else show('result', true); }); });
     });
   }, 2300);
 }
@@ -5154,7 +5169,7 @@ function netConnect(onReady, opt) {
   };
   tryOne();
 }
-function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); if (NET.role === 'host') netSend({ t: 'close' }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null, busy: false, gid: '', elim: false, rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, mmIds: null, onPeer: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('lobby'); }
+function netLeave() { if (NET.role === 'guest') netSend({ t: 'bye', id: NET.id }); if (NET.role === 'host') netSend({ t: 'close' }); try { if (NET.client) NET.client.end(); } catch (e) { } Object.assign(NET, { client: null, role: 'solo', watch: false, peers: [], inGame: false, mmGame: false, trs: null, lob: null, code: '', joined: false, ready: false, snap: null, pendingRound: null, busy: false, gid: '', elim: false, rk: -1, resRk: -1, lastStart: null, lastRound: null, lastRes: null, mmIds: null, onPeer: null }); netList(null); $('onCode').textContent = ''; show('onStart', false); show('onQuick', false); netStatus(''); document.body.classList.remove('insalon'); if ($('lbParty')) $('lbParty').classList.add('hide'); if ($('lbPartyBack')) $('lbPartyBack').classList.add('hide'); if ($('lbPartyTags')) $('lbPartyTags').textContent = ''; UI.ANCHORS.lobby = [LOBBY_POS]; if (UI.cur === 'salon') openPage('lobby'); }
 function newCode() { const L = 'ABCDEFGHJKMNPRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += L[(Math.random() * L.length) | 0]; return c; }
 $('onClose').addEventListener('click', () => { sfx('tap'); if (NET.role !== 'solo') netLeave(); openPage('lobby'); });
 $('onCreate').addEventListener('click', () => {
@@ -5810,7 +5825,7 @@ function onNet(o) {
   if (o.t === 'kick' || o.t === 'close') { const ing = NET.inGame || state !== 'lobby'; toast(o.t === 'kick' ? 'Connexion perdue avec la partie' : 'L\'hôte a quitté'); netLeave(); if (ing) enterLobby(); return; }
   // messages d'une partie précédente (ou d'une partie où l'on n'est plus) : ignorés
   if ((o.t === 'round' || o.t === 's' || o.t === 'res' || o.t === 'roul' || o.t === 'count' || o.t === 'pl' || o.t === 'plx' || o.t === 'kb') && (!NET.inGame || (o.g && o.g !== NET.gid))) return;
-  // invité éliminé : il reste à l'écran de fin ; les manches suivantes de l'hôte sont acquittées (plus de renvois) mais ignorées
+  // partie rapide : l'invité éliminé reste à l'écran de fin, les manches suivantes sont acquittées mais ignorées. Salon d'amis : il regarde la suite (voir watchOn)
   if (NET.role === 'guest' && NET.elim) {
     if (o.t === 'round') { if (o.rk != null) NET.rk = o.rk; netAck(); return; }
     if (o.t === 'res') { if (o.rk != null) NET.resRk = o.rk; netAck(); return; }
@@ -5828,9 +5843,12 @@ function onNet(o) {
   else if (o.t === 'pl' && world && Array.isArray(o.a) && Array.isArray(o.b)) peelAdd(o.a, o.b, o.k);
   else if (o.t === 'plx') { const q = peels.find(x => x.k === o.k); if (q) peelDel(q); }
   else if (o.t === 'kb') { if (me && !me.out) { me.vel.set(o.vx, o.vy, o.vz); me.stun = 0.75; me.grounded = false; me.inv = 0.3; } }
-  else if (o.t === 'res') { if (MAP && runners.length && (o.rk == null || (o.rk === NET.rk && o.rk !== NET.resRk))) { NET.resRk = o.rk; const passed = o.p.map(i => runners[i]).filter(Boolean); if (!o.last && !passed.includes(me)) NET.elim = true; NET.snap = null; NET.snapNew = false; runners.forEach(r => { r.tgt = null; }); showResult(passed, o.last); netAck(); } }
+  else if (o.t === 'res') { if (MAP && runners.length && (o.rk == null || (o.rk === NET.rk && o.rk !== NET.resRk))) { NET.resRk = o.rk; const passed = o.p.map(i => runners[i]).filter(Boolean); if (!o.last && !passed.includes(me)) { NET.elim = !!NET.mmGame; NET.watch = watchOn(passed); } NET.snap = null; NET.snapNew = false; runners.forEach(r => { r.tgt = null; }); showResult(passed, o.last); netAck(); } }
   else if (o.t === 'home') guestHome();
 }
+// salon d'amis : l'invité éliminé regarde la suite tant qu'un ami est encore en course
+function isFriend(r) { return !NET.mmGame && r !== me && (NET.role === 'host' ? !!r.remote : NET.role === 'guest' && runners.indexOf(r) >= 0 && runners.indexOf(r) < (NET.nh || 1)); }
+function watchOn(passed) { return NET.role === 'guest' && passed.some(isFriend); }
 function guestHome() {
   // partie rapide : chacun rentre chez soi, sans salon commun ; salon d'amis : on revient ensemble dans le salon
   if (NET.mmGame) { netLeave(); enterLobby(); return; }
@@ -5839,7 +5857,7 @@ function guestHome() {
 async function guestStart(o) {
   const idx = o.sl ? o.sl.indexOf(NET.id) + 1 : 1; if (idx < 1) return; // pas dans cette partie
   if (o.g && o.g === NET.gid) { netAck(); return; } // même partie renvoyée par l'hôte : déjà prise en compte
-  NET.gid = o.g || ''; NET.elim = false; NET.rk = -1; NET.resRk = -1; NET.pendingRound = null; NET.snap = null; netAck();
+  NET.gid = o.g || ''; NET.elim = false; NET.watch = false; NET.nh = 1 + (o.sl ? o.sl.length : 1); NET.rk = -1; NET.resRk = -1; NET.pendingRound = null; NET.snap = null; netAck();
   const fromMM = !!NET.mmGame && !$('mm').classList.contains('hide');
   NET.joined = true; NET.inGame = true; NET.busy = true; tour = o.tour; NET.trs = o.trs || null; NET.sps = o.sps || null;
   if (fromMM) { mmUI0(TR('mm_launching')); show('mmCancel', false); } else { stopWarmup(); show('mm', false); }
@@ -5874,7 +5892,7 @@ function guestRound(o) {
   applyMode(o.key, !!o.fin);
   buildMap(MAP);
   if (FINAL && MAP.type !== 'final') { const fz = MAP.type === 'survival' ? 10 : (finishZ || 0) + 1, gp = groundAt(0, fz, 300); crownAt(0, (gp ? gp.top : 0) + (MAP.type === 'survival' ? 6 : 6.5), fz); }
-  field = o.f.map(i => runners[i]).filter(Boolean);
+  field = o.f.map(i => runners[i]).filter(Boolean); specR = null; specOn = false; show('spec', false); show('joy', true); show('bJump', true);
   qual = []; winner = null; clock = MAP.time; NET.snap = null;
   for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
   NET.snapNew = false; NET.sendT = 0;
@@ -6092,7 +6110,7 @@ function loop(now) {
       if (nxt !== specR) { specR = nxt; camSnap = true; }
       cs = specR || me;
     }
-    const showSpec = spectating && (state === 'play' || state === 'end') && still.length > 0;
+    const showSpec = spectating && (state === 'play' || state === 'end' || (state === 'count' && !field.includes(me))) && still.length > 0;
     if (showSpec !== specOn) {
       specOn = showSpec; camSnap = true;
       if (showSpec) { camYaw = 0; camPitch = 0; }
