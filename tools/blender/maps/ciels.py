@@ -23,70 +23,48 @@ def nuage(im, x, y, s, c1, c2, plat=True):
 def star(im, x, y, r, c, n=4, k=.22): p = np.array([(x + (r if i % 2 == 0 else r * k) * math.sin(i * math.pi / n), y - (r if i % 2 == 0 else r * k) * math.cos(i * math.pi / n)) for i in range(2 * n)]); cv2.fillPoly(im, [np.int32(p * 8)], c, cv2.LINE_AA, 3)
 def lueur(im, g, s=10, k=1.): b = cv2.GaussianBlur(cv2.resize(g, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), s); return cv2.add(im, cv2.convertScaleAbs(cv2.resize(b, (W, H)), alpha=k))
 def fini(n, im): o = cv2.resize(im, (2048, 1024), interpolation=cv2.INTER_AREA); cv2.imwrite(f'{OUT}/{n}.jpg', o, [cv2.IMWRITE_JPEG_QUALITY, 85]); b, g, r = o[514].mean(0); print(n, "0x%02x%02x%02x" % (int(r), int(g), int(b)))
-# --- Tournicotron : mer de nuages dorés
-R = np.random.default_rng(2); im = grad([(0, (74, 88, 168)), (420, (190, 120, 170)), (760, (255, 168, 120)), (1000, (255, 214, 140)), (1080, (255, 196, 130)), (1500, (240, 138, 110)), (2047, (170, 84, 110))])
-g = np.zeros_like(im); cv2.circle(g, (1000, 800), 330, (110, 170, 210), -1); im = lueur(im, g, 60); cv2.circle(im, (1000, 800), 165, bgr('fff2c0'), -1, cv2.LINE_AA)
-for i in range(34): y = 640 + 60 * (i % 7); nuage(im, int(R.integers(0, W)), y, .5 + .5 * R.random(), bgr('fff0d0'), bgr('f6a890'))
-for k in range(5):
-    for i in range(16): nuage(im, int(i * 256 + R.integers(-90, 90) + k * 100), 1090 + k * 170, 1.0 + k * .45, (bgr('ffe6c0'), bgr('ffd8b4'), bgr('ffc8a8'), bgr('f8b0a0'), bgr('e89a9a'))[k], (bgr('f0a080'), bgr('e89080'), bgr('d87c80'), bgr('c06a80'), bgr('a85a78'))[k])
-fini('tourni', im)
-# --- Glouglouville : grande salle de bain carrelée
-im = np.zeros((H, W, 3), np.uint8); T = 128
-for j in range(H // T + 1):
-    for i in range(W // T): 
-        c = bgr('ffc4d4') if j * T < 740 else bgr('9fe6dc') if j * T < 1300 else bgr('58c8dc'); v = R.uniform(.965, 1.02); c = tuple(int(min(255, k * v)) for k in c); cv2.rectangle(im, (i * T, j * T), (i * T + T, j * T + T), c, -1); cv2.rectangle(im, (i * T + 12, j * T + 12), (i * T + T - 26, j * T + 22), tuple(int(min(255, k * 1.12 + 8)) for k in c), -1, cv2.LINE_AA); cv2.rectangle(im, (i * T, j * T), (i * T + T, j * T + T), (255, 250, 250), 7, cv2.LINE_AA)
-cv2.rectangle(im, (0, 742), (W, 792), bgr('ffffff'), -1); [cv2.circle(im, (x, 767), 15, bgr('ff8ab4') if (x // 64) % 2 else bgr('ffd24a'), -1, cv2.LINE_AA) for x in range(32, W, 64)]
-for cx in (560, 2600):  # fenêtre ronde et miroir
-    cv2.circle(im, (cx, 440), 236, bgr('ffffff'), -1, cv2.LINE_AA); cv2.circle(im, (cx, 440), 204, bgr('aee4ff'), -1, cv2.LINE_AA); nuage(im, cx - 20, 490, .5, (255, 255, 255), bgr('d8f0ff')); cv2.line(im, (cx, 240), (cx, 640), (255, 255, 255), 20); cv2.line(im, (cx - 200, 440), (cx + 200, 440), (255, 255, 255), 20)
-for cx in (1580, 3560):  # étagère, serviette, flacons
-    cv2.rectangle(im, (cx - 330, 600), (cx + 330, 632), bgr('ffffff'), -1)
-    for i, c in enumerate(('ff8ab4', '46c8c0', 'ffd24a', 'b08aff', '6ab8ff')): x = cx - 260 + i * 130; h = 110 + 60 * (i % 3); cv2.rectangle(im, (x - 40, 600 - h), (x + 40, 598), bgr(c), -1, cv2.LINE_AA); cv2.rectangle(im, (x - 18, 600 - h - 38), (x + 18, 600 - h), (255, 255, 255), -1)
-for k in range(4):
-    for i in range(26): wrap(im, lambda im, x, k=k, i=i: cv2.circle(im, (x, 1330 + k * 170 + int(30 * math.sin(i * 2.1))), 150 + k * 20, (bgr('ffffff'), bgr('eefcff'), bgr('d8f6fc'), bgr('bceef8'))[k], -1, cv2.LINE_AA), int(i * 158 + k * 70) % W, 250)
-fini('glou', im)
-# --- Ronflopolis : ciel lavande et mer de nuages menthe
-R = np.random.default_rng(6); im = grad([(0, (44, 30, 104)), (500, (86, 62, 168)), (860, (160, 128, 220)), (1010, (236, 190, 236)), (1100, (226, 200, 244)), (1500, (170, 150, 226)), (2047, (110, 96, 186))]); g = np.zeros_like(im)
-for _ in range(700): x, y = int(R.integers(0, W)), int(820 * R.random() ** .9); v = int(R.integers(150, 255)); cv2.circle(im, (x, y), int(R.integers(1, 4)), (v, v, v), -1, cv2.LINE_AA)
-for _ in range(60): x, y, r = int(R.integers(40, W - 40)), int(R.integers(60, 780)), int(R.integers(14, 34)); star(im, x, y, r, bgr('ffeaa0'), 5, .45); cv2.circle(g, (x, y), r, (70, 120, 130), -1)
-im = lueur(im, g, 9)
-for i in range(26): nuage(im, int(R.integers(0, W)), 700 + 45 * (i % 7), .45 + .5 * R.random(), bgr('d8c8ff'), bgr('a890e0'))
-for k in range(5):
-    for i in range(16): nuage(im, int(i * 256 + R.integers(-90, 90) + k * 100), 1090 + k * 170, 1.0 + k * .45, (bgr('fff0fa'), bgr('f6dcf6'), bgr('e0ccf8'), bgr('c8b8f4'), bgr('b0a4ea'))[k], (bgr('e0a8dc'), bgr('c89ae0'), bgr('a888dc'), bgr('9078d0'), bgr('7c6cc4'))[k])
-fini('ronf', im)
-# --- Gribouillistan : dessin d'enfant sur papier à carreaux
-R = np.random.default_rng(9); im = grad([(0, (158, 212, 246)), (900, (214, 238, 250)), (1030, (255, 248, 228)), (1400, (252, 240, 214)), (2047, (244, 226, 190))])
-for x in range(0, W, 64): cv2.line(im, (x, 0), (x, H), tuple(int(v) for v in (240, 214, 190)), 3, cv2.LINE_AA)
-for y in range(0, H, 64): cv2.line(im, (0, y), (W, y), tuple(int(v) for v in (240, 214, 190)), 3, cv2.LINE_AA)
-def crai(P, c, w=9): 
-    P = np.array(P, np.float32); P = P + R.normal(0, 2.2, P.shape); cv2.polylines(im, [np.int32(P * 8)], False, c, w, cv2.LINE_AA, 3)
-def gri(x, y, w, h, c, n=26, t=13): crai([(x - w / 2 + w * i / n + (14 if i % 2 else -14), y + (h / 2 if i % 2 else -h / 2) * math.sqrt(max(.05, 1 - (2 * i / n - 1) ** 2))) for i in range(n + 1)], c, t)
-for i, (x, y, s) in enumerate(((300, 420, 1.2), (1050, 640, .9), (1750, 360, 1.3), (2450, 620, 1), (3300, 400, 1.2), (3850, 680, .8))):
-    gri(x, y, 420 * s, 170 * s, (255, 255, 255), 34, 18); P = []
-    for k in range(7): a0 = math.pi + math.pi * k / 7; P += [(x + 215 * s * math.cos(a0 + .22 * 0) + 0, y)] if 0 else [(x - 210 * s + 60 * s * k + 34 * s * math.cos(a), y - 60 * s * math.sin(math.pi * (k + .5) / 7) - 42 * s * math.sin(a)) for a in np.linspace(math.pi, 0, 8)]
-    crai(P + [(x + 215 * s, y + 70 * s), (x - 215 * s, y + 70 * s), P[0]], bgr('6aa8e8'), 10)
-sx, sy = 2050, 330; gri(sx, sy, 230, 230, bgr('ffd23a'), 30, 20); crai([(sx + 125 * math.cos(a), sy + 125 * math.sin(a)) for a in np.linspace(0, 13, 60)], bgr('ff9a1a'), 12)
-for a in np.linspace(0, 2 * math.pi, 15)[:-1]: crai([(sx + 160 * math.cos(a), sy + 160 * math.sin(a)), (sx + 235 * math.cos(a), sy + 235 * math.sin(a))], bgr('ff9a1a'), 13)
-for d in (-42, 42): cv2.circle(im, (sx + d, sy - 20), 12, bgr('5a3010'), -1, cv2.LINE_AA)
-crai([(sx - 50, sy + 30), (sx - 20, sy + 58), (sx + 20, sy + 58), (sx + 50, sy + 30)], bgr('5a3010'), 9)
-for i, x in enumerate(range(120, W, 330)):  # collines, maisons, arbres, fleurs
-    c = (bgr('5ac85a'), bgr('48b878'), bgr('8ad04a'))[i % 3]; gri(x, 1040, 380, 150, c, 40, 14); crai([(x - 200 + 400 * t, 1040 - 120 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 16)], bgr('2a8a3a'), 10)
-    if i % 3 == 0: y = 935; gri(x, y, 120, 100, bgr('ff8a7a'), 14, 11); crai([(x - 65, y + 55), (x - 65, y - 50), (x + 65, y - 50), (x + 65, y + 55)], bgr('c83a2a'), 8); crai([(x - 85, y - 50), (x, y - 130), (x + 85, y - 50), (x - 85, y - 50)], bgr('2a5ae0'), 10)
-    elif i % 3 == 1: crai([(x, 960), (x, 860)], bgr('8a5a2a'), 20); gri(x, 810, 130, 130, bgr('3ab04a'), 18, 14)
-    else:
-        for d in (-90, 0, 90): crai([(x + d, 960), (x + d, 890)], bgr('2a8a3a'), 8); gri(x + d, 872, 50, 46, (bgr('ff5a9a'), bgr('ffb01a'), bgr('8a5aff'))[(d + 90) // 90], 9, 10)
-crai([(2900 + 14 * i, 300 - 90 * math.sin(math.pi * i / 40)) for i in range(41)], bgr('e8332a'), 16); crai([(2920 + 13 * i, 320 - 84 * math.sin(math.pi * i / 40)) for i in range(41)], bgr('ffc61a'), 16); crai([(2940 + 12 * i, 340 - 78 * math.sin(math.pi * i / 40)) for i in range(41)], bgr('2a8ae0'), 16)
-for i in range(60): x, y = int(R.integers(0, W)), int(R.integers(1180, 1980)); k = i % 4; c = (bgr('ff8a7a'), bgr('6aa8e8'), bgr('ffc84a'), bgr('8ad07a'))[k]; crai([(x + 34 * t * math.cos(t * 5), y + 34 * t * math.sin(t * 5)) for t in np.linspace(0, 1.6, 22)], c, 8) if k % 2 else star(im, x, y, 34, c, 5, .45)
-fini('grib', im)
-# --- Flipperator : grille néon dans l'espace
-R = np.random.default_rng(12); im = grad([(0, (12, 8, 44)), (600, (28, 14, 88)), (960, (70, 24, 140)), (1024, (150, 40, 190)), (1030, (26, 14, 80)), (2047, (8, 6, 36))]); g = np.zeros_like(im)
-for _ in range(900): x, y = int(R.integers(0, W)), int(R.integers(0, 1000)); v = int(R.integers(110, 255)); cv2.circle(im, (x, y), int(R.integers(1, 4)), (v, v, v), -1, cv2.LINE_AA)
-for k in range(1, 26): y = int(hz + 1024 * (k / 26) ** 2.1); cv2.line(im, (0, y), (W, y), bgr('2a74c0'), 3, cv2.LINE_AA); cv2.line(g, (0, y), (W, y), (110, 50, 16), 9)
-for i in range(64): x = i * 64; cv2.line(im, (x, hz), (x, H), bgr('2a74c0'), 3, cv2.LINE_AA); cv2.line(g, (x, hz), (x, H), (90, 40, 14), 7)
-cv2.line(im, (0, hz), (W, hz), bgr('ff7ae0'), 10); cv2.line(g, (0, hz), (W, hz), (220, 60, 240), 34)
-N = [bgr('ff4fc8'), bgr('4fe0ff'), bgr('ffd84a'), bgr('8aff5a')]
-for i in range(20):
-    x, y, r = int(i * W / 20 + R.integers(-60, 60)) % W, int(R.integers(160, 860)), int(R.integers(40, 100)); c = N[i % 4]
-    for t, q, w in ((im, c, 9), (g, tuple(int(v * .8) for v in c), 26)):
-        if i % 3: p = np.array([(x + (r if j % 2 == 0 else r * .46) * math.sin(j * math.pi / 5 + i), y - (r if j % 2 == 0 else r * .46) * math.cos(j * math.pi / 5 + i)) for j in range(10)]); cv2.polylines(t, [np.int32(p * 8)], True, q, w, cv2.LINE_AA, 3)
-        else: cv2.circle(t, (x, y), r, tuple(int(v * .5) for v in c) if t is im else q, -1 if t is im else w, cv2.LINE_AA); cv2.ellipse(t, (x, y), (int(r * 1.7), int(r * .4)), -18, 0, 360, q, w, cv2.LINE_AA)
-im = lueur(im, g, 8, .9); fini('flip', im)
+Z = sys.argv[2] if len(sys.argv) > 2 else 'tgrdf'
+def mer(im, R, A, B):  # mer de nuages
+    for k in range(5):
+        for i in range(16): nuage(im, int(i * 256 + R.integers(-90, 90) + k * 100), 1090 + k * 170, 1.0 + k * .45, bgr(A[k]), bgr(B[k]))
+if 't' in Z:  # Tournicotron : coucher de soleil violet et doré
+    R = np.random.default_rng(2); im = grad([(0, (92, 70, 214)), (420, (166, 110, 232)), (760, (255, 164, 206)), (1000, (255, 226, 168)), (1080, (255, 214, 190)), (1500, (214, 170, 240)), (2047, (140, 110, 220))])
+    g = np.zeros_like(im); cv2.circle(g, (1000, 800), 330, (120, 180, 210), -1); im = lueur(im, g, 60); cv2.circle(im, (1000, 800), 165, bgr('fff2c0'), -1, cv2.LINE_AA)
+    for i in range(26): nuage(im, int(R.integers(0, W)), 620 + 60 * (i % 7), .45 + .5 * R.random(), bgr('fff4ea'), bgr('f0b4dc'))
+    mer(im, R, ('fff4d8', 'ffe9c8', 'ffdcc0', 'ffcabc', 'f6b4c4'), ('ffcf9a', 'ffbc98', 'f8a6a4', 'e890b4', 'cc7cc4')); fini('tourni', im)
+if 'g' in Z:  # Glouglouville : salle de bain toute bleue
+    R = np.random.default_rng(5); im = np.zeros((H, W, 3), np.uint8); T = 256
+    for j in range(H // T + 1):
+        for i in range(W // T): c = bgr('bfe2ff') if j * T < 740 else bgr('9ad4fb') if j * T < 1300 else bgr('62bdf2'); v = R.uniform(.98, 1.015); c = tuple(int(min(255, k * v)) for k in c); cv2.rectangle(im, (i * T, j * T), (i * T + T, j * T + T), c, -1); cv2.rectangle(im, (i * T, j * T), (i * T + T, j * T + T), tuple(int(min(255, k * 1.09 + 6)) for k in c), 6, cv2.LINE_AA)
+    cv2.rectangle(im, (0, 742), (W, 796), bgr('7440e6'), -1); cv2.rectangle(im, (0, 742), (W, 750), bgr('ffc02a'), -1); cv2.rectangle(im, (0, 788), (W, 796), bgr('ffc02a'), -1)
+    for cx in (560, 1920, 3280): cv2.circle(im, (cx, 420), 236, bgr('ffc02a'), -1, cv2.LINE_AA); cv2.circle(im, (cx, 420), 204, bgr('dff2ff'), -1, cv2.LINE_AA); nuage(im, cx - 20, 470, .5, (255, 255, 255), bgr('c4e2ff')); cv2.line(im, (cx, 220), (cx, 620), bgr('ffc02a'), 18); cv2.line(im, (cx - 200, 420), (cx + 200, 420), bgr('ffc02a'), 18)
+    for k in range(4):
+        for i in range(26): wrap(im, lambda im, x, k=k, i=i: cv2.circle(im, (x, 1330 + k * 170 + int(30 * math.sin(i * 2.1))), 150 + k * 20, (bgr('ffffff'), bgr('f2f9ff'), bgr('dff0ff'), bgr('c6e4fd'))[k], -1, cv2.LINE_AA), int(i * 158 + k * 70) % W, 250)
+    fini('glou', im)
+if 'r' in Z:  # Ronflopolis : nuit lavande
+    R = np.random.default_rng(6); im = grad([(0, (44, 26, 120)), (500, (84, 56, 186)), (860, (146, 112, 236)), (1010, (206, 182, 255)), (1100, (206, 190, 255)), (1500, (160, 138, 236)), (2047, (104, 84, 198))]); g = np.zeros_like(im)
+    for _ in range(700): x, y = int(R.integers(0, W)), int(820 * R.random() ** .9); v = int(R.integers(150, 255)); cv2.circle(im, (x, y), int(R.integers(1, 4)), (v, v, v), -1, cv2.LINE_AA)
+    for _ in range(40): x, y, r = int(R.integers(40, W - 40)), int(R.integers(60, 760)), int(R.integers(14, 34)); star(im, x, y, r, bgr('ffdc78'), 5, .45); cv2.circle(g, (x, y), r, (50, 110, 130), -1)
+    im = lueur(im, g, 9)
+    for i in range(20): nuage(im, int(R.integers(0, W)), 700 + 45 * (i % 7), .45 + .5 * R.random(), bgr('d8caff'), bgr('a48cec'))
+    mer(im, R, ('fbf8ff', 'eee6ff', 'dccfff', 'c6b4fc', 'ae9af2'), ('ccb8fa', 'b6a0f6', 'a08af0', '8c74e2', '7a62d2')); fini('ronf', im)
+if 'd' in Z:  # Gribouillistan : ciel bleu dessiné au crayon, nuages de papier
+    R = np.random.default_rng(9); im = grad([(0, (78, 164, 255)), (600, (134, 200, 255)), (1000, (206, 234, 255)), (1100, (214, 236, 255)), (1500, (150, 206, 255)), (2047, (84, 160, 246))])
+    def crai(P, c, w=9): P = np.array(P, np.float32); P = P + R.normal(0, 2.2, P.shape); cv2.polylines(im, [np.int32(P * 8)], False, c, w, cv2.LINE_AA, 3)
+    v = im.copy()
+    for x in range(0, W, 128): cv2.line(v, (x, 0), (x, H), (255, 255, 255), 4, cv2.LINE_AA)
+    for y in range(0, H, 128): cv2.line(v, (0, y), (W, y), (255, 255, 255), 4, cv2.LINE_AA)
+    im = cv2.addWeighted(im, .72, v, .28, 0)
+    sx, sy = 2050, 330; cv2.circle(im, (sx, sy), 125, bgr('ffd24a'), -1, cv2.LINE_AA); crai([(sx + 128 * math.cos(a), sy + 128 * math.sin(a)) for a in np.linspace(0, 13, 60)], bgr('ffb01a'), 11)
+    for a in np.linspace(0, 2 * math.pi, 15)[:-1]: crai([(sx + 165 * math.cos(a), sy + 165 * math.sin(a)), (sx + 230 * math.cos(a), sy + 230 * math.sin(a))], bgr('ffb01a'), 14)
+    for i, (x, y, s) in enumerate(((300, 470, 1.1), (1050, 680, .8), (1500, 380, .9), (2650, 640, 1), (3300, 420, 1.1), (3850, 720, .8))): nuage(im, x, y, s, (255, 255, 255), bgr('dcecff'))
+    mer(im, R, ('ffffff', 'eef7ff', 'd8edff', 'bfe0ff', 'a2d0ff'), ('b8dcff', 'a2d0ff', '86c0fc', '68acf6', '4c98f0')); fini('grib', im)
+if 'f' in Z:  # Flipperator : nuit violette, étoiles dorées
+    R = np.random.default_rng(12); im = grad([(0, (26, 14, 84)), (600, (54, 28, 150)), (960, (108, 62, 220)), (1024, (176, 120, 255)), (1030, (52, 28, 140)), (2047, (22, 12, 72))]); g = np.zeros_like(im)
+    for _ in range(700): x, y = int(R.integers(0, W)), int(R.integers(0, 1000)); v = int(R.integers(110, 255)); cv2.circle(im, (x, y), int(R.integers(1, 4)), (v, v, v), -1, cv2.LINE_AA)
+    for k in range(1, 18): y = int(hz + 1024 * (k / 18) ** 2.1); cv2.line(im, (0, y), (W, y), bgr('6a48d8'), 3, cv2.LINE_AA)
+    for i in range(40): x = int(i * W / 40); cv2.line(im, (x, hz), (x, H), bgr('6a48d8'), 3, cv2.LINE_AA)
+    cv2.line(im, (0, hz), (W, hz), bgr('ffc8f0'), 8); cv2.line(g, (0, hz), (W, hz), (200, 90, 170), 30)
+    for i in range(13):
+        x, y, r = int(i * W / 13 + R.integers(-60, 60)) % W, int(R.integers(160, 820)), int(R.integers(34, 78)); star(im, x, y, r, bgr('ffcf4a'), 5, .46); star(g, x, y, r, (30, 110, 140), 5, .46)
+    im = lueur(im, g, 8, .9); fini('flip', im)
