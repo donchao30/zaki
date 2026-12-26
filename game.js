@@ -1413,7 +1413,7 @@ function atelierHit(r) {
 }
 function atelierBot(M, r) {
   const z = r.pos.z;
-  if (z > 10 && z < 56) return r.react > 0.55 ? 0 : (r.skill > 0.905 ? 4 : -4);
+  if (z > 10 && z < 56) return r.react > 0.55 ? 0 : (r.miss ? 4 : -4);
   if (z >= 100 && z < 150) return 0;
   if (z >= 152 && z < 190) {
     const rows = M.rows, rz = rows.find(v => v + 1.6 > z); if (rz == null) return wander(r, -4, 4);
@@ -1794,7 +1794,7 @@ function tourniBot(r, inp) {
   const M = MAP, e = M.el || 0, dx = r.pos.x, dz = r.pos.z - 10, d = Math.hypot(dx, dz) || 0.01, lim = e > 66 ? 6.3 : e > 32 ? 10.2 : 14.2;
   if (r.gR == null || r.tt < 0) { r.gR = 4 + Math.random() * (lim - 5.2); r.gA = (Math.random() - 0.5) * 1.4; r.tt = 1.5 + Math.random() * 2.5; } r.gR = Math.min(r.gR, lim - 1.1);
   const nx = dx / d, nz = dz / d, sp = r.gp && r.gp.spin ? r.gp.spin * d : 0, k = clamp((r.gR - d) * 0.8, -1, 1), t = clamp(r.gA - sp * 0.12, -1, 1); inp.x = nx * k + nz * t; inp.z = nz * k - nx * t; const l = Math.hypot(inp.x, inp.z); if (l > 1) { inp.x /= l; inp.z /= l; }
-  barJump(r, M.arms[0], inp, 0.93 + r.react * 0.07 - e * 0.0026); return inp;
+  barJump(r, M.arms[0], inp, (r.bot ? 0.86 : 0.93) + r.react * 0.07 - e * 0.0026); return inp;
 }
 
 /* ---- B. Glouglouville : la baignoire se remplit, on grimpe sur les savons ---- */
@@ -2828,6 +2828,14 @@ function doPunch(r) {
 /* ---------- IA ---------- */
 function hexAlive(p) { let n = 0; for (const q of hexes) if (q.alive && q.t < 0 && q.top === p.top && Math.abs(q.cx - p.cx) < 4 && Math.abs(q.cz - p.cz) < 4) n++; return n; }
 function botInput(r, dt) {
+  const inp = botThink(r, dt);
+  if (r.bot && MAP.type === 'survival' && state === 'play') { // en survie, les bots hésitent parfois, comme un vrai joueur
+    if (r.hes > 0) { r.hes -= dt; inp.x *= 0.2; inp.z *= 0.2; inp.jump = false; }
+    else if (r.grounded && Math.random() < dt * (0.42 - r.react * 0.35)) r.hes = 0.3 + Math.random() * 0.6;
+  }
+  return inp;
+}
+function botThink(r, dt) {
   const inp = { x: 0, z: 1, jump: false, dive: false, punch: false };
   if (r.done || r.out) { inp.z = 0; return inp; }
   r.tt -= dt;
@@ -2874,7 +2882,7 @@ function botInput(r, dt) {
     if (o === r || o.out || o.done) continue;
     const dx = o.pos.x - r.pos.x, dz = o.pos.z - z, d = Math.hypot(dx, dz);
     const fwd = (dx * Math.sin(r.yaw) + dz * Math.cos(r.yaw)) / (d || 1), sp = r.sp || 'poing';
-    if (Math.abs(o.pos.y - r.pos.y) < 1 && (sp === 'banane' ? d < 3 && fwd < -0.5 : sp === 'tacle' ? d < 2.6 && fwd > 0.6 : d < 1.6 && fwd > 0.5) && Math.random() < r.react * dt * 1.5) { inp.punch = true; break; }
+    if (Math.abs(o.pos.y - r.pos.y) < 1 && (sp === 'banane' ? d < 3 && fwd < -0.5 : sp === 'tacle' ? d < 2.6 && fwd > 0.6 : d < 1.6 && fwd > 0.5) && Math.random() < r.react * dt * (r.bot && !o.bot ? 0.5 : 1.5)) { inp.punch = true; break; }
   }
   return inp;
 }
@@ -4756,6 +4764,13 @@ async function prepRunners(ids, meIdx, silent) {
   field = runners.slice();
   show('loading', false);
 }
+// niveau des bots : toujours un peu moins forts qu'un vrai joueur (vitesse 1), à peine meilleurs à chaque manche
+function botLevel(r) { const m = Math.min(2, tour ? roundIdx : 0) * 0.02; r.skill = 0.74 + m + Math.random() * 0.13; r.react = 0.26 + m + Math.random() * 0.48; }
+function botPush() { // course : quand plus aucun vrai joueur ne court (ou que la manche s'éternise), les bots accélèrent pour ne pas faire attendre
+  if (MAP.type !== 'race') return;
+  const real = field.some(r => (r === me || r.remote) && !r.done && !r.out), long = MAP.time - clock > 75; if (real && !long) return;
+  const s = real ? 0.87 : 0.97, a = real ? 0.6 : 0.9; for (const r of field) if (r.bot && r !== me && !r.done) { if (r.skill < s) r.skill += 0.002; if (r.react < a) r.react += 0.004; if (!real) r.miss = r.miss2 = false; }
+}
 function setupRound(key) {
   mapKey = key; MAP = MAPS[key];
   applyMode(key, tour ? roundIdx === 2 : (MAP.type0 || MAP.type) === 'final');
@@ -4765,6 +4780,7 @@ function setupRound(key) {
   // tournoi : 24 -> 12 qualifiés -> 6 en finale -> 1 gagnant ; partie rapide : la moitié
   target = FINAL ? 1 : tour ? (roundIdx === 0 ? Math.min(12, n - 1) : Math.min(6, n - 1)) : Math.max(1, Math.ceil(n / 2));
   qual = []; winner = null; clock = MAP.time; outList = []; NET.peers.forEach(p => { p.rst = null; });
+  for (const r of runners) r.buf = null;
   for (const r of runners) { r.mesh.visible = field.includes(r); r.out = !field.includes(r); }
   camYaw = 0; camPitch = 0;
   const slots = field.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -4774,7 +4790,7 @@ function setupRound(key) {
     else { const row = Math.floor(s / 6), col = s % 6; r.pos.set(-5 + col * 2, 0, -1.5 - row * 2); }
     r.vel.set(0, 0, 0);
     Object.assign(r, { done: false, out: false, cpi: 0, stun: 0, dive: 0, inv: 0, punch: 0, pcd: 2, yaw: 0, grounded: true, gp: null, tx: r.pos.x, tt: 0, goal: null });
-    if (r.bot) { r.skill = 0.84 + Math.random() * 0.13; r.react = 0.35 + Math.random() * 0.55; r.miss = Math.random() < (1 - r.react) * 0.5; r.miss2 = Math.random() < (1 - r.react) * 0.6; }
+    if (r.bot) { botLevel(r); r.miss = Math.random() < (1 - r.react) * 0.5; r.miss2 = Math.random() < (1 - r.react) * 0.6; }
     r.mesh.visible = true;
   });
   if (NET.role === 'host') { NET.rk++; NET.lastRes = null; netSend(NET.lastRound = { t: 'round', g: NET.gid, rk: NET.rk, key, f: field.map(r => runners.indexOf(r)), ri: roundIdx, tg: target, tour, fin: FINAL ? 1 : 0 }); }
@@ -5812,7 +5828,7 @@ function onNet(o) {
     else if ((o.t === 'me' || o.t === 'ack') && P) {
       // on ignore ce qui vient d'une autre partie ou d'une manche déjà finie (sinon le perso se téléporte ou reste figé)
       if (o.g && o.g === NET.gid) { P.ag = o.g; if (o.rk != null) P.ar = o.rk; if (o.rs != null) P.ars = o.rs; }
-      if (o.t === 'me' && P.inG && o.g === NET.gid && o.rk === NET.rk) P.rst = o;
+      if (o.t === 'me' && P.inG && o.g === NET.gid && o.rk === NET.rk) { P.rst = o; if (o.tt) { const r = runners.find(x => x.peer === P); if (r) { clkAdd(P.clk || (P.clk = newClk()), o.tt); bufAdd(r, o.tt, o.x, o.y, o.z, o.yw); } } }
       if (o.t === 'ack' && !NET.inGame && o.rd != null && !!o.rd !== !!P.ready) { P.ready = !!o.rd; hostLobby(); } // « prêt » perdu en route : rattrapé
     }
     return;
@@ -5839,7 +5855,7 @@ function onNet(o) {
   else if (o.t === 'roul') { roundIdx = o.ri; stopWarmup(); show('mm', false); show('mmCancel', true); fadeTo(() => { show('result', false); roulette(o.key, o.ri, () => {}); }); }
   else if (o.t === 'round') guestRound(o);
   else if (o.t === 'count') { if (MAP && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = 'count'; count = 3.2; } }
-  else if (o.t === 's') { if (state !== 'result' && (o.rk == null || o.rk === NET.rk)) { NET.snap = o; NET.snapNew = true; } }
+  else if (o.t === 's') { if (state !== 'result' && (o.rk == null || o.rk === NET.rk)) { NET.snap = o; NET.snapNew = true; clkAdd(NET.clk || (NET.clk = newClk()), o.tm); if (Array.isArray(o.r)) for (const a of o.r) if (runners[a[0]]) bufAdd(runners[a[0]], o.tm, a[1], a[2], a[3], a[4]); } }
   else if (o.t === 'pl' && world && Array.isArray(o.a) && Array.isArray(o.b)) peelAdd(o.a, o.b, o.k);
   else if (o.t === 'plx') { const q = peels.find(x => x.k === o.k); if (q) peelDel(q); }
   else if (o.t === 'kb') { if (me && !me.out) { me.vel.set(o.vx, o.vy, o.vz); me.stun = 0.75; me.grounded = false; me.inv = 0.3; } }
@@ -5894,14 +5910,14 @@ function guestRound(o) {
   if (FINAL && MAP.type !== 'final') { const fz = MAP.type === 'survival' ? 10 : (finishZ || 0) + 1, gp = groundAt(0, fz, 300); crownAt(0, (gp ? gp.top : 0) + (MAP.type === 'survival' ? 6 : 6.5), fz); }
   field = o.f.map(i => runners[i]).filter(Boolean); specR = null; specOn = false; show('spec', false); show('joy', true); show('bJump', true);
   qual = []; winner = null; clock = MAP.time; NET.snap = null;
-  for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
+  for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.buf = null; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
   NET.snapNew = false; NET.sendT = 0;
   introUI(field.length); netAck();
 }
 // un joueur quitte la partie : son perso continue en bot ; s'il quitte aussi le salon, on le retire
 function dropPeer(P, gone) {
   const r = runners.find(x => x.peer === P);
-  if (r && NET.inGame) { r.remote = false; r.peer = null; r.bot = true; r.skill = 0.86; r.react = 0.6; r.miss = false; r.miss2 = false; }
+  if (r && NET.inGame) { r.remote = false; r.peer = null; r.bot = true; r.skill = 0.82; r.react = 0.55; r.miss = false; r.miss2 = false; }
   P.inG = false; P.rst = null;
   if (gone) { if (state === 'warmup') warmupRemovePeer(P.id); NET.peers = NET.peers.filter(p => p !== P); if (!NET.inGame) hostLobby(); else if (NET.lob) NET.lob = NET.lob.filter(x => x[2] !== P.id); }
 }
@@ -5937,7 +5953,7 @@ function hostSend(dt) {
   if (!NET.client || !runners.length || state === 'result') return;
   NET.sendT -= dt; if (NET.sendT > 0) return; NET.sendT = 1 / 20;
   const R = v => Math.round(v * 100) / 100;
-  const o = { t: 's', g: NET.gid, rk: NET.rk, tm: R(time), st: state, ck: R(clock), q: qual.map(r => runners.indexOf(r)) };
+  const o = { t: 's', g: NET.gid, rk: NET.rk, tm: Math.round(time * 1000) / 1000, st: state, ck: R(clock), q: qual.map(r => runners.indexOf(r)) };
   o.r = field.map(r => [runners.indexOf(r), R(r.pos.x), R(r.pos.y), R(r.pos.z), R(r.yaw), (r.stun > 0 ? 1 : 0) | (r.dive > 0 ? 2 : 0) | (r.punch > 0 ? 4 : 0) | (r.out ? 8 : 0) | (r.done ? 16 : 0) | (r.grounded ? 32 : 0), R(Math.hypot(r.vel.x, r.vel.z)), R(Math.max(0, r.pcd))]);
   o.b = balls.map(b => [R(b.m.position.x), R(b.m.position.y), R(b.m.position.z)]);
   if (hexes.length) o.hx = hexes.map(p => p.alive ? (p.t >= 0 ? 1 : 0) : 2).join('');
@@ -5947,9 +5963,10 @@ function hostSend(dt) {
 function remoteApply(r, dt) {
   const P = r.peer, s = P && P.rst; if (!s || r.out) return;
   if (s.p !== P.seen.p) { P.seen.p = s.p; doPunch(r); }
-  const far = Math.hypot(s.x - r.pos.x, s.y - r.pos.y, s.z - r.pos.z) > 4, k = far ? 1 : 1 - Math.exp(-18 * dt);
-  r.pos.x += (s.x - r.pos.x) * k; r.pos.y += (s.y - r.pos.y) * k; r.pos.z += (s.z - r.pos.z) * k;
-  r.vel.set(s.vx, s.vy, s.vz); r.yaw = lerpAngle(r.yaw, s.yw, k);
+  const bp = s.tt && P.clk ? bufAt(r, clkAt(P.clk, dt)) : null;
+  if (bp) { r.pos.set(bp[0], bp[1], bp[2]); r.yaw = bp[3]; }
+  else { const far = Math.hypot(s.x - r.pos.x, s.y - r.pos.y, s.z - r.pos.z) > 4, k = far ? 1 : 1 - Math.exp(-18 * dt); r.pos.x += (s.x - r.pos.x) * k; r.pos.y += (s.y - r.pos.y) * k; r.pos.z += (s.z - r.pos.z) * k; r.yaw = lerpAngle(r.yaw, s.yw, k); } // ancienne version du jeu en face
+  r.vel.set(s.vx, s.vy, s.vz);
   r.grounded = !!(s.f & 1); r.dive = s.f & 2 ? 0.1 : 0; r.stun = s.f & 4 ? 0.1 : 0; r.cpi = Math.max(r.cpi, s.c | 0);
   r.pcd -= dt; r.punch -= dt; r.inv -= dt;
   if (r.tackleT > 0) { r.tackleT -= dt; tackleHits(r); }
@@ -5976,16 +5993,41 @@ function guestLocal(dt) {
     NET.sendT -= dt;
     if (NET.sendT <= 0) {
       NET.sendT = 1 / 20; const R = v => Math.round(v * 100) / 100;
-      netSend({ t: 'me', x: R(me.pos.x), y: R(me.pos.y), z: R(me.pos.z), vx: R(me.vel.x), vy: R(me.vel.y), vz: R(me.vel.z), yw: R(me.yaw), f: (me.grounded ? 1 : 0) | (me.dive > 0 ? 2 : 0) | (me.stun > 0 ? 4 : 0), c: me.cpi, p: NET.out.p, id: NET.id, g: NET.gid, rk: NET.rk });
+      netSend({ t: 'me', x: R(me.pos.x), y: R(me.pos.y), z: R(me.pos.z), vx: R(me.vel.x), vy: R(me.vel.y), vz: R(me.vel.z), yw: R(me.yaw), f: (me.grounded ? 1 : 0) | (me.dive > 0 ? 2 : 0) | (me.stun > 0 ? 4 : 0), c: me.cpi, p: NET.out.p, id: NET.id, g: NET.gid, rk: NET.rk, tt: Math.round(netNow() * 1000) / 1000 });
     }
   }
+}
+/* lecture fluide des positions reçues : on mesure l'irrégularité du réseau, puis on affiche les autres avec un petit retard constant, entre deux positions connues */
+const netNow = () => performance.now() / 1000;
+const newClk = () => ({ w: [], b: null, d: 0.1, last: 0 });
+function clkAdd(c, tm) { // tm : heure de l'émetteur
+  const e = netNow() - tm; if (c.b != null && Math.abs(e - c.b) > 1) { c.w.length = 0; c.b = null; }
+  c.w.push(e); if (c.w.length > 50) c.w.shift();
+  const q = c.w.slice().sort((x, y) => x - y), lo = q[Math.floor(q.length * 0.05)], hi = q[Math.floor(q.length * 0.94)];
+  c.tb = lo; c.td = clamp(hi - lo + 0.065, 0.075, 0.26); if (c.b == null) { c.b = lo; c.d = c.td; }
+}
+function clkAt(c, dt) { // heure de l'émetteur à afficher maintenant (glisse doucement, jamais d'à-coup)
+  const k = 1 - Math.exp(-1.6 * dt); c.b += (c.tb - c.b) * k; c.d += (c.td - c.d) * k; return netNow() - c.b - c.d;
+}
+function bufAdd(r, tm, x, y, z, yw) { const B = r.buf || (r.buf = []), l = B[B.length - 1]; if (l && (tm < l[0] - 1 || tm > l[0] + 2)) B.length = 0; else if (l && tm <= l[0]) return; B.push([tm, x, y, z, yw]); if (B.length > 24) B.shift(); }
+const BP = [0, 0, 0, 0];
+function bufAt(r, t) {
+  const B = r.buf; if (!B || !B.length) return null;
+  let i = B.length - 1; while (i > 0 && B[i][0] > t) i--;
+  const a = B[i], b = B[i + 1];
+  if (!b) { // rien de plus récent : on prolonge un court instant la même direction
+    const p = B[i - 1], e = clamp(t - a[0], 0, 0.14), h = p ? a[0] - p[0] : 0, m = p && h > 0.01 && h < 0.4 && Math.hypot(a[1] - p[1], a[2] - p[2], a[3] - p[3]) < 3 ? e / h : 0;
+    BP[0] = a[1] + (p ? (a[1] - p[1]) * m : 0); BP[1] = a[2]; BP[2] = a[3] + (p ? (a[3] - p[3]) * m : 0); BP[3] = a[4]; return BP;
+  }
+  const f = Math.hypot(b[1] - a[1], b[2] - a[2], b[3] - a[3]) > 4 ? 1 : clamp((t - a[0]) / Math.max(0.001, b[0] - a[0]), 0, 1); // téléportation : pas de glissade
+  BP[0] = a[1] + (b[1] - a[1]) * f; BP[1] = a[2] + (b[2] - a[2]) * f; BP[2] = a[3] + (b[3] - a[3]) * f; BP[3] = lerpAngle(a[4], b[4], f); return BP;
 }
 function guestFrame(dt) {
   const o = NET.snap; if (!o) return;
   if (NET.snapNew) {
     NET.snapNew = false;
     // horloge douce : les obstacles avancent tout seuls, on se recale petit à petit sur l'hôte
-    if (Math.abs(o.tm - time) > 1) time = o.tm; else time += (o.tm + 0.06 - time) * 0.25;
+    { const er = o.tm + 0.06 - time; if (Math.abs(er) > 1) { time = o.tm; NET.er = 0; } else if (state !== 'play') { time += er * 0.25; NET.er = 0; } else NET.er = (NET.er || 0) + (er - (NET.er || 0)) * 0.08; }
     clock = o.ck;
     if (o.st === 'play' && state === 'count' && count < 0.6) { state = 'play'; setTimeout(() => { if (state !== 'count') countEl.textContent = ''; }, 700); }
     if ((o.st === 'play' || o.st === 'count') && state === 'intro') { show('intro', false); show('fly', false); FLY = null; show('playui', true); state = o.st === 'play' ? 'play' : 'count'; count = o.st === 'play' ? 0 : 3.2; if (state === 'play') countEl.textContent = ''; }
@@ -5994,7 +6036,7 @@ function guestFrame(dt) {
     if (MAP && FINAL && qual[0] && crown && !crown.head) crownOnHead(qual[0]);
     while (balls.length < o.b.length) balls.push(rollMesh());
     while (balls.length > o.b.length) { const b = balls.pop(); world.remove(b.m); }
-    o.b.forEach((p, i) => balls[i].m.position.set(p[0], p[1], p[2]));
+    o.b.forEach((p, i) => { const q = balls[i].m.position, far = Math.hypot(p[0] - q.x, p[1] - q.y, p[2] - q.z) > 2.5, k = far ? 1 : 0.18; q.x += (p[0] - q.x) * k; q.y += (p[1] - q.y) * k; q.z += (p[2] - q.z) * k; });
     if (o.hx && o.hx.length === hexes.length) for (let i = 0; i < hexes.length; i++) {
       const p = hexes[i], c = o.hx[i];
       if (c === '1' && p.alive && p.t < 0) p.t = 1.5;
@@ -6006,12 +6048,11 @@ function guestFrame(dt) {
       r.tgt = a;
     }
   }
-  // les autres joueurs glissent en douceur vers leur dernière position connue
-  const k = 1 - Math.exp(-12 * dt);
+  if (state === 'play' && NET.er) { const m = 0.07 * dt, d = clamp(NET.er * 1.5 * dt, -m, m); time += d; NET.er -= d; } // les obstacles se recalent sans à-coup
+  const rt = NET.clk ? clkAt(NET.clk, dt) : 0;
   for (const r of runners) {
     const a = r.tgt; if (!a || r === me) continue;
-    if (r.pos.y < -40) r.pos.set(a[1], a[2], a[3]); else { r.pos.x += (a[1] - r.pos.x) * k; r.pos.y += (a[2] - r.pos.y) * k; r.pos.z += (a[3] - r.pos.z) * k; }
-    r.yaw = lerpAngle(r.yaw, a[4], k);
+    const p = bufAt(r, rt); if (p) { r.pos.set(p[0], p[1], p[2]); r.yaw = p[3]; }
     r.stun = a[5] & 1 ? 0.1 : 0; r.dive = a[5] & 2 ? 0.1 : 0; r.punch = a[5] & 4 ? 0.1 : 0; r.out = !!(a[5] & 8); r.done = !!(a[5] & 16); r.grounded = !!(a[5] & 32);
     r.vel.set(0, 0, a[6]); r.pcd = a[7]; r.mesh.visible = !r.out;
   }
@@ -6081,7 +6122,7 @@ function loop(now) {
       for (const r of field) if (!r.remote) for (const s of sweepers) barSolid(s, r, true); // personne ne reste poussé dans une barre
     }
     if (state === 'play' && NET.role !== 'guest') {
-      clock -= dt;
+      clock -= dt; botPush();
       const alive = field.filter(r => !r.out).length;
       const over = clock <= 0 || (FINAL && winner) || (MAP.type === 'race' && qual.length >= target) || (MAP.type === 'survival' && alive <= target) || (MAP.type === 'final' && winner);
       if (over) { clock = Math.max(0, clock); state = 'end'; endT = FINAL && winner ? 3.2 : 1.4; if (FINAL && !winner && MAP.type === 'survival') { const last1 = field.filter(r => !r.out)[0] || outList[outList.length - 1]; if (last1) { winner = last1; crownOnHead(last1); } } survivors = field.filter(r => !r.out); if (MAP.type === 'survival') for (let i = outList.length - 1; i >= 0 && survivors.length < target; i--) survivors.push(outList[i]); }
