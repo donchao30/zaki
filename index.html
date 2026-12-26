@@ -1242,6 +1242,36 @@ body.i18n-nonfr .lb-i18n{display:flex}
 body.lang-ar .srow>span:first-child,body.lang-ar .srow-top>span,body.lang-ar #panel .qtitle,body.lang-ar #panel .qstat,body.lang-ar #panel .qcd,body.lang-ar #ztCard .zt-title,body.lang-ar #ztCard .zt-body,body.lang-ar #partyCard .pl-box p,body.lang-ar #partyMsgList,body.lang-ar #loginWin .lgleft h2,body.lang-ar #loginWin .lgleft p,body.lang-ar #mm .mmh,body.lang-ar #mm .mmt,body.lang-ar #mm .mms,body.lang-ar .grh,body.lang-ar .grsub{direction:rtl;unicode-bidi:plaintext}
 body.lang-ar .lb-i18n,body.lang-ar .pillbtn,body.lang-ar .grbtn,body.lang-ar .spill{font-family:'Nunito','Lilita One',sans-serif;font-weight:900}
 body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight:900}
+
+/* ---- Roue Zaki ---- */
+.whbtn{background:none;border:0;padding:0;cursor:pointer;overflow:visible}
+.whbtn img{width:100%;height:100%;display:block;filter:drop-shadow(0 .6cqh .5cqh rgba(20,10,60,.45));animation:whidle 14s linear infinite}
+.whbtn i{position:absolute;left:50%;top:-1.2cqh;transform:translateX(-50%);border:1.5cqh solid transparent;border-top:2.4cqh solid #ff4fa6;border-bottom:0;filter:drop-shadow(0 0 .2cqh #fff)}
+.whbtn b{position:absolute;left:50%;bottom:-2.2cqh;transform:translateX(-50%);background:linear-gradient(#9b5cff,#6a2fd6);border:.4cqh solid #fff;border-radius:999px;padding:.5cqh 2cqh .6cqh;color:#fff;font:2.7cqh/1 'Lilita One',sans-serif;white-space:nowrap;box-shadow:0 .5cqh 0 #3b1a7a}
+.whbtn:active{transform:scale(.95)}
+@keyframes whidle{to{transform:rotate(360deg)}}
+#whDisc{position:absolute;inset:0;transform:rotate(0deg);will-change:transform;border-radius:50%;box-shadow:0 1.4cqh 3cqh rgba(10,4,50,.55)}
+#whDisc>img{position:absolute;inset:0;width:100%;height:100%}
+#whDisc .whs{position:absolute;left:50%;top:50%;width:0;height:0}
+#whDisc .whs>span{position:absolute;left:-6cqh;width:12cqh;top:-23.6cqh;display:flex;flex-direction:column;align-items:center;gap:.3cqh}
+#whDisc .whs img{width:7.2cqh;height:7.2cqh;object-fit:contain;filter:drop-shadow(0 .4cqh .3cqh rgba(20,0,60,.5))}
+#whDisc .whs b{color:#fff;font:3.3cqh/1 'Lilita One',sans-serif;-webkit-text-stroke:.7cqh #3b1a7a;paint-order:stroke fill;white-space:nowrap}
+#whDisc .whs.sk img{width:9.6cqh;height:9.6cqh}#whDisc .whs.sk b{font-size:2.5cqh;color:#ffe36a}
+#whPtr{position:absolute;left:50%;top:-5cqh;width:10cqh;height:10cqh;transform:translateX(-50%);filter:drop-shadow(0 .5cqh .4cqh rgba(0,0,0,.45));transform-origin:50% 20%}
+#whPtr.tk{animation:whtk .12s}
+@keyframes whtk{50%{transform:translateX(-50%) rotate(-13deg)}}
+.whleft{display:flex;align-items:center;justify-content:center;color:#fff;font:3.2cqh 'Lilita One',sans-serif;-webkit-text-stroke:.6cqh #2a1470;paint-order:stroke fill;text-align:center}
+#whGo{font:5cqh 'Lilita One',sans-serif;border-radius:3cqh}#whGo:disabled{filter:grayscale(.7) brightness(.8);cursor:default}
+.whres{display:flex;align-items:center;justify-content:center;background:rgba(18,8,60,.72);z-index:30}
+.whres.hide{display:none}
+.whcard{position:relative;width:62cqh;padding:4cqh 3cqh 3.4cqh;border-radius:5cqh;border:.8cqh solid #ffc62e;background:linear-gradient(#7d45ec,#46209f);box-shadow:0 1.4cqh 0 #2a1262,0 3cqh 6cqh rgba(0,0,0,.5);text-align:center;color:#fff;font-family:'Lilita One',sans-serif;overflow:hidden;animation:whpop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes whpop{from{transform:scale(.6);opacity:0}}
+.whrays{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,220,110,.2) 0 12deg,transparent 12deg 30deg)}
+.whcard>:not(.whrays){position:relative}
+#whRT{display:block;font-size:4cqh;color:#ffe36a}#whRI{height:24cqh;margin:1.4cqh 0;display:flex;align-items:center;justify-content:center;font-size:17cqh;line-height:1}#whRI img{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 .8cqh .8cqh rgba(0,0,0,.4))}
+#whRN{display:block;font-size:5cqh;margin-bottom:2.4cqh}#whOk{position:relative;font:4cqh 'Lilita One',sans-serif;padding:1.6cqh 6cqh;border-radius:2.4cqh}
+.whodds{width:100%;border-collapse:collapse}.whodds td:first-child{text-align:left}.whodds td{padding:.35em .3em;border-bottom:1px solid rgba(120,90,200,.25);font-weight:800}.whodds td:last-child{text-align:right;white-space:nowrap}.whodds img{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.45em}
+body.insalon #bWheel{display:none}
 </style>
 </head>
 <body>

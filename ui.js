@@ -3,7 +3,7 @@ const UI = (() => {
   const PAGES = {
     lobby: ['img/lobby2.jpg', 1344, 752], chars: ['img/casier2.jpg', 1344, 752], maps: ['img/mapsel.jpg', 1280, 716],
     online: ['img/salon.jpg', 1344, 752], salon: ['img/salon.jpg', 1344, 752], shop: ['img/boutique.jpg', 1344, 752], pass: ['img/passe.jpg', 1344, 752],
-    settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], ranked: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752]
+    settings: ['img/reglages.jpg', 1344, 752], profile: ['img/reglages.jpg', 1344, 752], ranked: ['img/reglages.jpg', 1344, 752], victory: ['img/victoire2.jpg', 1344, 752], wheel: ['img/roue.jpg', 1344, 752]
   };
   const stages = {};
   for (const id in PAGES) {
@@ -41,6 +41,7 @@ const UI = (() => {
   put('lobby', 'button', 'pillbtn partybtn', [1135, 25, 1330, 82], 'bParty', '🌐 Party');
   put('lobby', 'button', 'roundbtn', [1262, 96, 1326, 160], 'lbGear', '⚙').setAttribute('aria-label', 'Réglages');
   put('lobby', 'button', 'pillbtn badged', [1060, 209, 1326, 269], 'bQuest', '📜 Quêtes');
+  put('lobby', 'button', 'whbtn badged', [858, 128, 978, 248], 'bWheel').innerHTML = '<img src="img/shop/roue.webp" alt=""><i></i><b id="bWheelT">Roue</b>';
   put('lobby', 'button', 'pillbtn badged gift', [1060, 318, 1326, 378], 'bGift', '🎁 Cadeau');
   const party = put('lobby', 'div', 'lbparty hide', [422, 10, 900, 92], 'lbParty');
   party.innerHTML = '<button type="button" class="lpquit" id="lbPartyBack">Quitter</button><span class="lpmid"><b id="lbPartyCode"></b><small id="lbPartyStatus"></small></span><button type="button" class="minibtn hide" id="lbPartyPlay">JOUER</button>';
@@ -174,6 +175,15 @@ const UI = (() => {
     pb.innerHTML = '<div class="pfbg-rays"></div><div class="pfbg-glow"></div><div class="pfbg-sparks"><i>✦</i><i>★</i><i>✦</i><i>★</i><i>✦</i><i>★</i></div><div class="pfbg-pod"><div class="pfbg-ring"></div><div class="pfbg-top"></div><div class="pfbg-base"></div><div class="pfbg-shadow"></div></div>';
     bg.appendChild(pb);
   }
+  // ---------- Roue Zaki
+  put('wheel', 'button', 'backred', [28, 22, 150, 88], 'whBack', '‹').setAttribute('aria-label', 'Retour');
+  put('wheel', 'div', 'shchip', [1108, 24, 1316, 76], 'whC').innerHTML = '<i><img class="rwcur" src="img/shop/coins.png" alt=""></i><span id="whCoins">0</span>';
+  put('wheel', 'div', 'shchip', [1108, 88, 1316, 140], 'whG').innerHTML = '<i><img class="rwcur" src="img/shop/gem.png" alt=""></i><span id="whGems">0</span>';
+  put('wheel', 'div', 'whwrap', [448, 208, 896, 656], 'whWrap').innerHTML = '<div id="whDisc"><img src="img/shop/roue.webp" alt=""></div><svg id="whPtr" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 30 6 4 28 17 50 0 72 17 94 4 88 30Z" fill="#ffc62e" stroke="#7a4a06" stroke-width="4" stroke-linejoin="round"/><path d="M14 32H86L50 96Z" fill="#8a4dff" stroke="#ffc62e" stroke-width="9" stroke-linejoin="round"/><circle cx="50" cy="16" r="5" fill="#ff6fb8"/></svg>';
+  put('wheel', 'div', 'whleft', [960, 520, 1316, 566], 'whLeft', '');
+  put('wheel', 'button', 'cheq on', [970, 580, 1306, 672], 'whGo', 'TOURNER');
+  put('wheel', 'button', 'pillbtn', [40, 640, 300, 700], 'whOdds', 'Lots et chances');
+  put('wheel', 'div', 'whres hide', [0, 0, 1344, 752], 'whRes').innerHTML = '<div class="whcard"><div class="whrays"></div><small id="whRT"></small><div id="whRI"></div><b id="whRN"></b><button type="button" class="cheq on" id="whOk">SUPER !</button></div>';
   let cur = null;
   function open(id) {
     for (const k in PAGES) document.getElementById(k).classList.toggle('hide', k !== id);

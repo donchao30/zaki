@@ -3102,7 +3102,7 @@ let xp = store.get('xp', 0), crowns = store.get('crowns', 0), pname = store.get(
 const thumb = i => 'thumbs/' + CHARS[i][1] + '.png';
 const clsCol = c => ({ 'Commun': ['#b9c2d0', '#8a93a8'], 'Rare': ['#5fb6ff', '#2a6fe0'], 'Épique': ['#c27cff', '#7b3fe4'], 'Légendaire': ['#ffb347', '#ff7a1a'], 'Premium': ['#ffe066', '#e0a800'], 'Noël': ['#ff6b6b', '#c81d25'], 'Inhabituel': ['#7be07f', '#2fae3a'] }[c] || ['#ccc', '#999']);
 function refreshLobby() {
-  { const qn = questsReady(), pn = passReady(), dn = dailyReady() ? 1 : 0; $('bQuest').dataset.n = qn || ''; $('bGift').dataset.n = dn || ''; $('lbPass').dataset.n = pn || ''; }
+  { const qn = questsReady(), pn = passReady(), dn = dailyReady() ? 1 : 0; $('bQuest').dataset.n = qn || ''; $('bGift').dataset.n = dn || ''; $('lbPass').dataset.n = pn || ''; if (typeof wheelBadge === 'function') wheelBadge(); }
   const c = coins.toLocaleString('fr-FR');
   ['coins', 'chCoins', 'mapsCoins', 'shCoins', 'passCoins'].forEach(id => { const e = $(id); if (e) e.textContent = c; }); { const g = $('shGems'); if (g) g.textContent = gems; const lg = $('lbGems'); if (lg) lg.textContent = gems; }
   $('lname').textContent = CHARS[myChar][0];
@@ -3621,6 +3621,7 @@ function openPage(id) {
   }
   else if (id === 'online') { if (salonLive()) { openPage('salon'); return; } setFlyers(); netStatus($('onStatus').textContent); const v = $('onVer'); const rm = window.__zakiI18n ? window.__zakiI18n.getRegionMeta() : { badge: '🌍 International' }; if (v) v.innerHTML = '<span>' + TR('gr_version') + ' : ' + BUILD_VER + '</span><b>' + TR('gr_server') + ' : ' + rm.badge + '</b>'; }
   else if (id === 'salon') { if (!salonLive()) { openPage('lobby'); return; } showPortal(false); setShow([]); renderSalon(); }
+  else if (id === 'wheel') { showPortal(false); setShow([]); show('whRes', false); renderWheel(); }
   else if (id === 'chars') { chPick = myChar; tab = 'chars'; setTab('chars'); setShow([[chPick, 0]]); }
   else if (id === 'maps') { buildMaps(); setShow([]); }
   else if (id !== 'victory') { showPortal(false); setShow([]); }
@@ -3872,6 +3873,70 @@ $('tabSpecial').addEventListener('click', () => setTab('special'));
 $('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
 $('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Paliers par semaine', pval(PW_N)); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
 
+/* ---------- Roue Zaki : 2 tours gratuits par jour + 3 avec une pub récompensée (cachés tant que la pub n'est pas branchée) ---------- */
+const WH_FREE = 2, WH_AD = 3, WH_SEC = 5.2;
+// [type, valeur, chance en %] ; case 0 en haut, puis dans le sens des aiguilles
+const WHEEL = [['best', 0, 1], ['coins', 20, 28], ['gems', 2, 17], ['coins', 40, 24], ['rare', 0, 2], ['coins', 80, 14], ['gems', 5, 10], ['fun', 0, 4]];
+const WH_T = {
+  fr: { b: 'Roue', go: 'TOURNER', ad: 'PUB + TOURNER', left: n => n + ' tour' + (n > 1 ? 's' : '') + ' gratuit' + (n > 1 ? 's' : ''), adl: n => n + ' avec une vidéo', no: 'Reviens demain !', odds: 'Lots et chances', win: 'Tu gagnes', ok: 'SUPER !', best: 'Skin Épique ou Légendaire', rare: 'Skin Rare', fun: 'Emote ou traînée', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRISE', c: 'pièces', g: 'gemmes', nt: '2 tours gratuits par jour. On gagne à chaque fois. Skin Épique ou Légendaire : 4 fois sur 5 un Épique. Si tu as déjà tous les skins, tu reçois des gemmes.' },
+  en: { b: 'Wheel', go: 'SPIN', ad: 'AD + SPIN', left: n => n + ' free spin' + (n > 1 ? 's' : ''), adl: n => n + ' with a video', no: 'Come back tomorrow!', odds: 'Prizes and odds', win: 'You win', ok: 'GREAT!', best: 'Epic or Legendary skin', rare: 'Rare skin', fun: 'Emote or trail', bs: 'TOP SKIN', rs: 'SKIN', fs: 'SURPRISE', c: 'coins', g: 'gems', nt: '2 free spins a day. You always win. Epic or Legendary skin: Epic 4 times out of 5. If you already own them all, you get gems instead.' },
+  es: { b: 'Ruleta', go: 'GIRAR', ad: 'ANUNCIO + GIRAR', left: n => n + (n > 1 ? ' tiradas gratis' : ' tirada gratis'), adl: n => n + ' con un vídeo', no: '¡Vuelve mañana!', odds: 'Premios y probabilidades', win: 'Has ganado', ok: '¡GENIAL!', best: 'Skin Épica o Legendaria', rare: 'Skin Rara', fun: 'Emote o estela', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SORPRESA', c: 'monedas', g: 'gemas', nt: '2 tiradas gratis al día. Siempre ganas. Skin Épica o Legendaria: Épica 4 de cada 5 veces. Si ya las tienes todas, recibes gemas.' },
+  pt: { b: 'Roleta', go: 'GIRAR', ad: 'ANÚNCIO + GIRAR', left: n => n + (n > 1 ? ' giros grátis' : ' giro grátis'), adl: n => n + ' com um vídeo', no: 'Volta amanhã!', odds: 'Prémios e chances', win: 'Ganhaste', ok: 'BOA!', best: 'Skin Épica ou Lendária', rare: 'Skin Rara', fun: 'Emote ou rasto', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRESA', c: 'moedas', g: 'gemas', nt: '2 giros grátis por dia. Ganhas sempre. Skin Épica ou Lendária: Épica 4 em cada 5 vezes. Se já tens todas, recebes gemas.' },
+  de: { b: 'Glücksrad', go: 'DREHEN', ad: 'VIDEO + DREHEN', left: n => n + ' gratis', adl: n => n + ' mit Video', no: 'Komm morgen wieder!', odds: 'Preise und Chancen', win: 'Du gewinnst', ok: 'SUPER!', best: 'Epischer oder legendärer Skin', rare: 'Seltener Skin', fun: 'Emote oder Spur', bs: 'TOP-SKIN', rs: 'SKIN', fs: 'ÜBERRASCHUNG', c: 'Münzen', g: 'Edelsteine', nt: '2 Gratis-Drehungen pro Tag. Du gewinnst immer. Epischer oder legendärer Skin: in 4 von 5 Fällen episch. Hast du schon alle, bekommst du Edelsteine.' },
+  ar: { b: 'العجلة', go: 'أدِر', ad: 'إعلان + أدِر', left: n => n + ' مجانًا', adl: n => n + ' مع فيديو', no: 'عد غدًا!', odds: 'الجوائز والفرص', win: 'ربحت', ok: 'رائع!', best: 'سكين ملحمي أو أسطوري', rare: 'سكين نادر', fun: 'إيموت أو أثر', bs: 'سكين مميز', rs: 'سكين', fs: 'مفاجأة', c: 'عملات', g: 'جواهر', nt: 'دورتان مجانيتان كل يوم. تربح دائمًا. سكين ملحمي أو أسطوري: ملحمي 4 مرات من 5. إذا كنت تملكها كلها تحصل على جواهر.' }
+};
+const whL = () => WH_T[window.__zakiI18n && window.__zakiI18n.getLang()] || WH_T.en;
+let wheel = store.get('wheel', { d: -1, f: 0, a: 0 }), whBusy = false, whAng = 0;
+function whDay() { const d = dayNum(); if (d > wheel.d) wheel = { d, f: 0, a: 0 }; return wheel; } // reculer la date du téléphone ne redonne pas de tours
+const whFree = () => Math.max(0, WH_FREE - whDay().f);
+const whAdOn = () => !!(window.ZakiAds && window.ZakiAds.ready && window.ZakiAds.ready()); // pont natif AdMob, à venir dans l'appli
+const whAds = () => whAdOn() ? Math.max(0, WH_AD - whDay().a) : 0;
+const whSkins = rar => CHARS.map((c, i) => i).filter(i => rar.includes(CHARS[i][3]) && !hasChar(i) && i !== PW_FEAT && !PW_FREE.concat(PW_PREMR).some(x => x[0] === 'char' && x[1] === i));
+function whPick() { let x = Math.random() * WHEEL.reduce((a, s) => a + s[2], 0); for (let i = 0; i < WHEEL.length; i++) { x -= WHEEL[i][2]; if (x < 0) return i; } return 1; }
+function whPrize(i) { // lot réel de la case : jamais un doublon
+  const [k, v] = WHEEL[i], one = a => a[(Math.random() * a.length) | 0];
+  if (k === 'rare') { const p = whSkins(['Rare']); return p.length ? ['char', one(p)] : ['gems', 25]; }
+  if (k === 'best') { const e = whSkins(['Épique']), l = whSkins(['Légendaire']), p = (Math.random() < 0.2 && l.length) || !e.length ? l : e; return p.length ? ['char', one(p)] : ['gems', 60]; }
+  if (k === 'fun') { const p = EMOTES.filter(e => e.price && !hasEmote(e)).map(e => ['emote', e.id]).concat(TRAILS.filter(t => t.price && !hasTrail(t)).map(t => ['trail', t.id])); return p.length ? one(p) : ['gems', 10]; }
+  return [k, v];
+}
+const WH_RARE = (CHARS.find(c => c[3] === 'Rare' && c[1] === 'marin') || CHARS.find(c => c[3] === 'Rare'))[1]; // skin montré sur la case Rare
+const whImg = k => k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'fun' ? 'img/shop/cadeau.png' : thumb(CHARS.findIndex(c => c[1] === (k === 'best' ? 'reveil' : WH_RARE)));
+const whName = (k, v) => { const L = whL(); return k === 'coins' ? v + ' ' + L.c : k === 'gems' ? v + ' ' + L.g : L[k]; };
+function wheelBadge() { try { $('bWheel').dataset.n = whFree() + whAds() || ''; $('bWheelT').textContent = whL().b; } catch (e) { } } // (appelé aussi avant que la roue soit prête)
+function renderWheel() {
+  const L = whL(), f = whFree(), a = whAds(), D = $('whDisc');
+  D.querySelectorAll('.whs').forEach(e => e.remove());
+  WHEEL.forEach(([k, v], i) => { const e = document.createElement('div'); e.className = 'whs' + (k === 'rare' || k === 'best' || k === 'fun' ? ' sk' : ''); e.style.transform = 'rotate(' + i * 45 + 'deg)'; e.innerHTML = '<span><img src="' + whImg(k) + '" alt=""><b>' + (k === 'best' ? L.bs : k === 'rare' ? L.rs : k === 'fun' ? '?' : v) + '</b></span>'; D.appendChild(e); });
+  $('whCoins').textContent = coins; $('whGems').textContent = gems; $('whOdds').textContent = L.odds; $('whOk').textContent = L.ok;
+  $('whLeft').textContent = f ? L.left(f) : a ? L.adl(a) : L.no;
+  $('whGo').textContent = f || !a ? L.go : L.ad; $('whGo').disabled = whBusy || !(f || a);
+}
+function whOdds() { const L = whL(); sfx('tap'); panel(L.odds, b => { const t = document.createElement('table'); t.className = 'whodds'; t.innerHTML = WHEEL.slice().sort((x, y) => y[2] - x[2]).map(([k, v, p]) => '<tr><td><img src="' + whImg(k) + '" alt="">' + whName(k, v) + '</td><td>' + p + ' %</td></tr>').join(''); b.appendChild(t); const n = document.createElement('p'); n.textContent = L.nt; b.appendChild(n); }); }
+async function whSpin() {
+  if (whBusy) return; const free = whFree() > 0; if (!free && !whAds()) return;
+  whBusy = true; $('whGo').disabled = true; sfx('tap');
+  if (!free) { let ok = false; try { ok = await window.ZakiAds.show('roue'); } catch (e) { } if (!ok) { whBusy = false; renderWheel(); return; } }
+  whDay(); if (free) wheel.f++; else wheel.a++; store.set('wheel', wheel);
+  const i = whPick(), [k, v] = whPrize(i); giveReward(k, v); // gagné et sauvegardé tout de suite : fermer le jeu ne fait rien perdre
+  const D = $('whDisc'), end = Math.ceil(whAng / 360) * 360 + 360 * 6 - i * 45 + (Math.random() - 0.5) * 32, from = whAng, t0 = performance.now(); let n = Math.floor((from + 22.5) / 45);
+  const step = () => {
+    const x = Math.min(1, (performance.now() - t0) / 1000 / WH_SEC), e = 1 - Math.pow(1 - x, 3.4); whAng = from + (end - from) * e; D.style.transform = 'rotate(' + whAng + 'deg)';
+    const m = Math.floor((whAng + 22.5) / 45); if (m !== n) { n = m; sfx('tap'); const P = $('whPtr'); P.classList.remove('tk'); void P.getBoundingClientRect(); P.classList.add('tk'); }
+    if (x < 1) requestAnimationFrame(step); else setTimeout(() => whShow(k, v), 450);
+  };
+  requestAnimationFrame(step);
+}
+function whShow(k, v) {
+  whBusy = false; refreshLobby(); if (UI.cur !== 'wheel') { toast(k === 'char' ? CHARS[v][0] : whL().win + ' ' + whName(k, v)); return; }
+  renderWheel(); const L = whL(), big = k === 'char', it = k === 'emote' ? EMOTES.find(e => e.id === v) : k === 'trail' ? TRAILS.find(t => t.id === v) : null;
+  $('whRT').textContent = big ? L.win + ' · ' + CHARS[v][3] : L.win; $('whRI').innerHTML = big ? '<img src="' + thumb(v) + '" alt="">' : it ? it.e : '<img src="' + whImg(k) + '" alt="">';
+  $('whRN').textContent = big ? CHARS[v][0] : it ? it.n : whName(k, v); show('whRes', true); sfx('win'); buzz(big ? 90 : 40); if (big || it) startConfetti();
+}
+$('bWheel').addEventListener('click', () => { sfx('tap'); openPage('wheel'); });
+$('whBack').addEventListener('click', () => { if (whBusy) return; sfx('tap'); stopConfetti(); show('whRes', false); openPage('lobby'); });
+$('whGo').addEventListener('click', whSpin); $('whOdds').addEventListener('click', whOdds);
+$('whOk').addEventListener('click', () => { sfx('tap'); stopConfetti(); show('whRes', false); renderWheel(); });
 $('bQuest').addEventListener('click', openQuests);
 $('bGift').addEventListener('click', openDaily);
 // aperçu d'emote au-dessus du perso du Casier
