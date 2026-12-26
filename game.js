@@ -229,7 +229,7 @@ function setSky(t, m, h, l) {
 }
 { const sky = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky); window.__sky = sky; }
 /* ---- fonds 2D cartoon par map (images Higgsfield) : ciel tout autour + décor sous la map ---- */
-const PANOS = { toboggan: 0xbfe6ec, marteaux: 0xd8e4f4, bonbon: 0xfdc1e0, nuit: 0x6a52b8, atelier: 0xc4dcea, volcan: 0xdc6e58, arcenciel: 0xfad9fa, pirate: 0xe3a85b, jungle: 0xc4d088, hexa: 0x9a64d8, couronne: 0xf7de76 };
+const PANOS = { toboggan: 0xbfe6ec, marteaux: 0xd8e4f4, bonbon: 0xfdc1e0, nuit: 0x6a52b8, atelier: 0xc4dcea, volcan: 0xdc6e58, arcenciel: 0xfad9fa, pirate: 0xe3a85b, jungle: 0xc4d088, hexa: 0x9a64d8, couronne: 0xf7de76, foraine: 0x57348a };
 const PANO_URL = new RegExp('(?:^|/)(?:' + Object.keys(PANOS).join('|') + ')\\.glb$'); // clé de map -> couleur de brume (horizon de l'image)
 let PANO_ON = false;
 const skyPano = new T.Mesh(new T.SphereGeometry(320, 48, 24), new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide, fog: false, depthWrite: false }));
@@ -275,6 +275,8 @@ const UNIV = {
   nuit:     { cl: 0x4a5090, gd: [0x2f7a5a, 0x3a2a6a, 0x2a1a50], items: ['champignon', 'arbre', 'champignon', 'cadeau', 'champignon', 'arbre'], sky: [0x050828, 0x16246a, 0x5a3a96, 0x0a0f30], fog: 0x3a3a86, fn: 55, ff: 200, hemi: [0x9aaeff, 0x3a1a5a, 0.8], sun: [0xc8d8ff, 0.7], rim: [0xff7ad8, 0.4] },
   // atelier enneigé du Père Glouton : ciel d'hiver clair, neige
   atelier:  { cl: 0xffffff, gd: [0xf4fbff, 0x8fb0d8, 0x6a8ab8], items: ['arbre', 'cadeau', 'arbre', 'cadeau', 'arbre', 'cadeau'], sky: [0x2f6fe8, 0x7fbcff, 0xdcefff, 0x9cc8ee], fog: 0xc8e2ff, fn: 70, ff: 220, hemi: [0xffffff, 0x8fb0d8, 0.78], sun: [0xfff4e0, 0.85], rim: [0x9fd8ff, 0.35] },
+  // fête foraine : nuit violette, ampoules chaudes
+  foraine:  { cl: 0x6a5ab0, gd: [0x7a3fd0, 0x6a2a86, 0x3a2470], items: ['cadeau', 'cadeau', 'cadeau', 'cadeau', 'cadeau', 'cadeau'], sky: [0x120c3a, 0x3a2478, 0x9a4ed0, 0x1a2a80], fog: 0x57348a, fn: 80, ff: 260, hemi: [0xe0d0ff, 0x6a3a8a, 0.86], sun: [0xffe2c0, 0.62], rim: [0xff6ad0, 0.4] },
   // volcan au crépuscule : ciel rouge-orangé, lave en bas
   volcan:   { cl: 0xffb0a0, gd: [0x4a8a3a, 0x5a3a3a, 0x3a2626], items: ['palmier', 'tonneau', 'palmier', 'arbre', 'palmier', 'tonneau'], sky: [0x3a0a3a, 0x9a2a4a, 0xff8a3c, 0x6a1a1a], fog: 0xa04a4a, fn: 60, ff: 210, hemi: [0xffd8c0, 0x6a2a2a, 0.8], sun: [0xffc890, 0.85], rim: [0xff5a1a, 0.45] },
   pirate:   { cl: 0xffd0b0, gd: [0xffd98a, 0xb0623a, 0x8a4a2e], items: ['palmier', 'tonneau', 'palmier', 'canon', 'palmier', 'tonneau'], sky: [0x3a1a6a, 0xd8507a, 0xffa860, 0xff7a5a], fog: 0xff9a7a, fn: 60, ff: 210, hemi: [0xffe0c0, 0x6a3a5a, 0.7], sun: [0xffc080, 0.95], rim: [0xff7ab0, 0.3] },
@@ -857,6 +859,12 @@ const MAPS = {
     build() { atelierBuild(this); },
     botX(r) { return atelierBot(this, r); },
     noJump: z => z > 191 && z < 200
+  },
+  foraine: {
+    name: 'Fête Foraine', type: 'race', time: 200, tag: 'Course', col: '#7a3fd0', img: 'img/foraine3d.jpg', roll: 'ballonplage', dglb: 'maps/foraine.glb', tick: foraineTick, hit: foraineHit,
+    build() { foraineBuild(this); },
+    botX(r) { return foraineBot(this, r); },
+    noJump: z => (z > 119 && z < 127) || (z > 137 && z < 144) || (z > 154 && z < 161) || (z > 170 && z < 232)
   },
   volcan: {
     name: 'Volcan Pétillant', type: 'race', time: 200, tag: 'Course', col: '#ff6a1a', img: 'img/volcan3d.jpg', roll: 'lave', dglb: 'maps/volcan.glb', tick: volcanTick, hit: volcanHit,
@@ -1464,7 +1472,195 @@ function volcanBot(M, r) {
   if (z >= 178 && z < 250) return wander(r, -2, 2);
   return wander(r, -3.5, 3.5);
 }
-const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle'];
+/* ---- La Fête Foraine : stands, autos tamponneuses, tasses tournantes, trampolines près de la grande roue, toboggan géant sur le ventre ---- */
+const FOR_LANES = [-4.6, 0, 4.6], FOR_CARS = [
+  { cx: -3.4, cz: 53, ax: 3.2, az: 3.2, w: 0.85, v: 0.6, p: 0, c: 0xff4fa6 }, { cx: 3.4, cz: 55, ax: 3.2, az: 4, w: -0.75, v: 0.7, p: 1.4, c: 0x2a8fe0 }, { cx: 0, cz: 63, ax: 6, az: 2.2, w: 0.7, v: 1.1, p: 2.6, c: 0xffc62e },
+  { cx: -3.2, cz: 71, ax: 3.4, az: 4, w: -0.9, v: 0.65, p: 0.8, c: 0x25c9c0 }, { cx: 3.6, cz: 73, ax: 3, az: 4.5, w: 0.8, v: 0.75, p: 3.7, c: 0xff8a2a }, { cx: 0, cz: 78, ax: 6, az: 1.8, w: -0.65, v: 1.2, p: 5, c: 0xe8303f }];
+const forCar = (c, t) => ({ x: c.cx + c.ax * Math.sin(t * c.w + c.p), z: c.cz + c.az * Math.cos(t * c.v + c.p * 1.7) });
+// profil du toboggan : départ doux, deux grosses pentes, puis un tremplin
+const FS = { z0: 172, z1: 224, L: 47, H: 14.4 };
+const forSlideY = z => { const u = z - FS.z0; if (u <= 0) return FS.H; if (u < FS.L) { const t = u / FS.L; return FS.H * (1 - t + 0.06 * Math.sin(4 * Math.PI * t)); } const k = (u - FS.L) / (FS.z1 - FS.z0 - FS.L); return k * k; };
+const forGrade = z => (forSlideY(z - 0.1) - forSlideY(z + 0.1)) / 0.2;
+const forTex = {};
+function forMat(kind) { // sols : damier crème/caramel, piste sombre des autos tamponneuses
+  if (forTex[kind]) return forTex[kind];
+  const cv = document.createElement('canvas'), N = 256; cv.width = cv.height = N; const x = cv.getContext && cv.getContext('2d'); let map = null;
+  if (x && x.fillRect) {
+    const A = kind === 'auto' ? ['#3c3a5c', '#302d4c', '#5a5684'] : ['#ffe3b4', '#f0b878', '#d8955a'];
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = A[(i + j) % 2]; x.fillRect(i * 128, j * 128, 128, 128); x.strokeStyle = A[2]; x.lineWidth = 3; x.strokeRect(i * 128, j * 128, 128, 128); x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(i * 128 + 8, j * 128 + 8, 112, 10); }
+    map = new T.CanvasTexture(cv); map.encoding = T.sRGBEncoding; map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 4;
+  }
+  return forTex[kind] = new T.MeshPhongMaterial({ color: map ? 0xffffff : 0xf0c890, map, shininess: kind === 'auto' ? 90 : 30, specular: 0x333333 });
+}
+let forSparkT = null;
+function forSpark() { // étincelle ronde et douce
+  if (forSparkT) return forSparkT;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext && c.getContext('2d');
+  if (x && x.createRadialGradient) { const g = x.createRadialGradient(16, 16, 1, 16, 16, 15); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }
+  return forSparkT = new T.CanvasTexture(c);
+}
+function forMerge(from) { // regroupe le décor fixe par matière : beaucoup moins de travail pour le téléphone
+  if (!T.BufferGeometryUtils) return; const G = new Map();
+  world.children.slice(from).forEach(o => { if (!o.isMesh || !o.visible || o.isInstancedMesh || o.children.length || Array.isArray(o.material) || plats.some(p => p.mesh === o)) return; if (!G.has(o.material)) G.set(o.material, []); G.get(o.material).push(o); });
+  G.forEach((L, mat) => {
+    if (L.length < 2) return;
+    const gs = L.map(o => { o.updateMatrix(); let g = o.geometry.clone(); g.applyMatrix4(o.matrix); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'uv' && mat.map)) g.deleteAttribute(k); if (g.index) g = g.toNonIndexed(); return g; });
+    const m = T.BufferGeometryUtils.mergeBufferGeometries(gs, false); if (!m) return; L.forEach(o => world.remove(o)); world.add(new T.Mesh(m, mat));
+  });
+}
+function forBulbs(M, x, y, z) { M.bulbs.push([x, y, z]); }
+function fplat(M, x0, x1, z0, z1, top, o) { // quai de fête : damier, bandeau bleu à ampoules, rambardes jaunes
+  o = o || {}; const p = plat(x0, x1, z0, z1, top, 0xffe3b4), w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  p.mesh.visible = false; if (o.rail) p.rail = true;
+  const g = new T.BoxGeometry(w, 0.5, d); g.translate(cx, top - 0.25, cz); worldUV(g, 4); world.add(new T.Mesh(g, forMat(o.kind || 'sol')));
+  const band = rbox(w + 0.5, 0.7, d + 0.1, 0.12, PM(0x2a8fe0, 70)); band.position.set(cx, top - 0.8, cz); world.add(band);
+  const under = rbox(w - 0.8, 0.9, d - 0.8, 0.2, PM(0x6a2a86, 40)); under.position.set(cx, top - 1.5, cz); world.add(under);
+  for (const sd of [-1, 1]) {
+    const ex = sd < 0 ? x0 : x1; for (let z = z0 + 0.7; z < z1; z += 1.5) forBulbs(M, ex + sd * 0.3, top - 0.8, z);
+    if (o.rail) {
+      for (const h of [0.5, 1.0]) { const b = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, d, 8), PM(0xffc62e, 80)); b.rotation.x = Math.PI / 2; b.position.set(ex, top + h, cz); world.add(b); }
+      for (let z = z0 + 0.3; z <= z1; z += 3.1) { const c = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 1.3, 10), PM(0xffc62e, 80)); c.position.set(ex, top + 0.6, z); world.add(c); }
+    }
+  }
+  for (let x = x0 + 0.8; x < x1; x += 1.5) forBulbs(M, x, top - 0.8, z0 - 0.1);
+  return p;
+}
+function forArch(M, z, top, half, c1, c2) { // arche à colonnes torsadées et ampoules
+  [-half, half].forEach(x => {
+    for (let k = 0; k < 8; k++) { const s = new T.Mesh(new T.CylinderGeometry(0.62, 0.62, 0.75, 16), PM(k % 2 ? 0xffc62e : c1, 70)); s.position.set(x, top + 0.38 + k * 0.75, z); world.add(s); }
+    const b = new T.Mesh(new T.SphereGeometry(0.85, 18, 12), GM(0xffd98a, 0.75)); b.position.set(x, top + 6.7, z); world.add(b);
+  });
+  const S = new T.Shape(); S.absarc(0, 0, half + 0.5, 0, Math.PI, false); S.absarc(0, 0, half - 1.5, Math.PI, 0, true); S.closePath();
+  const a = new T.Mesh(new T.ExtrudeGeometry(S, { depth: 0.7, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 1, curveSegments: 24 }), PM(c2, 70)); a.scale.y = 0.62; a.position.set(0, top + 6, z - 0.35); world.add(a);
+  for (let i = 0; i <= 18; i++) { const t = i / 18 * Math.PI; for (const R of [half + 0.2, half - 1.2]) forBulbs(M, Math.cos(t) * R, top + 6 + Math.sin(t) * R * 0.62, z - 0.55); }
+  const st = new T.Mesh(new T.ExtrudeGeometry(starShape(1.25, 0.55), { depth: 0.25, bevelEnabled: false }), GM(0xffd23f, 0.6)); st.position.set(0, top + 6 + (half - 0.5) * 0.62, z - 0.75); world.add(st);
+}
+function forSlideMesh(M) {
+  const cols = [0xff3b4a, 0xff8a2a, 0xffd23f, 0x4fd05a, 0x25c9e0, 0x3f7bff, 0xa04fff], n = cols.length, W = 16, lw = W / n, NZ = 72, SEC = 6;
+  const zs = []; for (let i = 0; i <= NZ; i++) zs.push(FS.z0 + (FS.z1 - FS.z0) * i / NZ);
+  const ribbon = (pts, mat) => { // pts(z) -> liste de [x, dy] le long d'une section
+    const m = pts.length, P = [], I = []; zs.forEach(z => { const y = forSlideY(z); pts.forEach(([x, dy]) => P.push(x, y + dy, z)); });
+    for (let i = 0; i < NZ; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, e = c + 1; I.push(a, c, b, b, c, e); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const o = new T.Mesh(g, mat); world.add(o); return o;
+  };
+  const glow = c => { const q = new T.Color(c).convertSRGBToLinear(); return new T.MeshPhongMaterial({ color: q, emissive: q.clone().multiplyScalar(0.27), shininess: 60, specular: 0x2a2a2a, side: T.DoubleSide }); };
+  cols.forEach((c, i) => { const x0 = -W / 2 + i * lw, pts = []; for (let k = 0; k <= SEC; k++) { const t = k / SEC; pts.push([x0 + t * lw, 0.16 * Math.pow(Math.abs(t * 2 - 1), 4)]); } ribbon(pts, glow(c)); });
+  for (const sd of [-1, 1]) { // bords gonflables roses et boudin lumineux
+    const pts = []; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; pts.push([sd * (W / 2 + 0.55) - sd * 0.6 * Math.cos(a), 1.15 * Math.sin(a) + 0.02]); } ribbon(pts, glow(0xff5fb8));
+    ribbon([[sd * (W / 2 + 1.15), 0.05], [sd * (W / 2 + 1.15), -1.1]], glow(0x2a8fe0));
+    for (let i = 1; i < 40; i++) { const z = FS.z0 + (FS.z1 - FS.z0) * i / 40; forBulbs(M, sd * (W / 2 + 1.25), forSlideY(z) - 0.55, z); }
+  }
+  ribbon([[-W / 2 - 1.1, -1.1], [W / 2 + 1.1, -1.1]], new T.MeshPhongMaterial({ color: new T.Color(0x6a2a86).convertSRGBToLinear(), side: T.DoubleSide }));
+}
+function foraineBuild(M) {
+  M.bulbs = []; M.cars = FOR_CARS.map(c => ({ ...c, x: c.cx, z: c.cz, g: null })); M.cups = []; M.fw = []; M.wheel = M.ride = null; M.cabs = [];
+  fplat(M, -6, 6, -9, 14, 0, { rail: true }); forArch(M, 11, 0, 7.2, 0xff4fa6, 0x2a8fe0);
+  fplat(M, -6, 6, 14, 46, 0, { rail: true }); block(21, 0, 3.4, 1.5, 0); block(29, 0, 3.4, 1.8, 2); sweeper(38, 1.7);   // 1. l'allée des stands
+  fplat(M, -8, 8, 46, 84, 0, { rail: true, kind: 'auto' });                                                          // 2. les autos tamponneuses
+  M.buns = [[-3.8, 62, 0], [4, 65, 0], [0, 70.5, 0], [0, 56, 0]].map(([x, z]) => ({ x, z, R: 1.15, y: 0, c: 0xff4fc0 }));
+  [[-3.2, 87.3], [3.2, 87.3], [-6.3, 93.2], [0, 93.2], [6.3, 93.2], [-3.2, 99.1], [3.2, 99.1], [-6.3, 105], [0, 105], [6.3, 105]].forEach(([x, z], i) => { // 3. les tasses
+    const p = discPlat(x, z, 2.9, 0, 0xff9ed2); p.mesh.visible = false; p.spin = (i % 2 ? -1 : 1) * (0.9 + (i % 3) * 0.25); M.cups.push({ p, a: i, c: [0xff7ab8, 0x5fd0ff, 0xffd23f, 0x7be08a, 0xb98aff][i % 5] });
+  });
+  M.cupRows = [[87.3, [-3.2, 3.2]], [93.2, [-6.3, 0, 6.3]], [99.1, [-3.2, 3.2]], [105, [-6.3, 0, 6.3]]];
+  const pads = (z, top) => FOR_LANES.forEach((x, i) => plat(x - 1.7, x + 1.7, z, z + 2.6, top + 0.2, [0xff4fa6, 0x25c9e0, 0xffd23f][i], { kind: 'pad' }));
+  fplat(M, -6.5, 6.5, 108.3, 124, 0, { rail: true }); sweeper(116, 1.8); pads(124, 0);                                 // 4. on grimpe à côté de la grande roue
+  fplat(M, -6.5, 6.5, 128.6, 141, 4.8, { rail: true }); block(134.5, 0, 3.6, 1.7, 1, { y: 4.8 }); pads(141, 4.8);
+  fplat(M, -6.5, 6.5, 145.6, 158, 9.6, { rail: true }); sweeper(151.5, -1.9, 9.6); pads(158, 9.6);
+  fplat(M, -8, 8, 162.6, 172, 14.4, { rail: true }); forArch(M, 171.2, 14.4, 9, 0xe8303f, 0x7a3fd0);
+  const sl = plat(-8, 8, FS.z0, FS.z1, 14.4, 0xffffff); sl.mesh.visible = false; sl.slope = forSlideY; forSlideMesh(M);  // 5. LE toboggan géant, sur le ventre
+  M.slide = { z0: FS.z0, z1: FS.z1, y: forSlideY, grade: forGrade };
+  [[-4.5, 187], [3.6, 189.5], [-0.2, 197], [-5.6, 204], [5.4, 205.5], [1.2, 211.5]].forEach(([x, z]) => M.buns.push({ x, z, R: 1.0, y: forSlideY(z), sl: true, c: 0xffd23f }));
+  M.boost = [[-1, 183], [5.8, 196.5], [-3, 209]];
+  fplat(M, -8, 8, 230, 250, 0, { rail: true }); fplat(M, -8, 8, 250, 284, 0, { rail: true }); ballZone(268, 236, -6.5, 6.5, 1.5); sweeper(256, 1.9, 0, 6.6); // 6. arrivée sous le feu d'artifice
+  finishZ = 270; forArch(M, 270, 0, 9.2, 0xff4fa6, 0xe8303f);
+  for (let i = 0; i < 16; i++) for (let k = 0; k < 3; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x26223a : 0xffffff, -7.5 + i, 0.03, 270.5 + k);
+  cp(-6); cp(47); cp(82.4, -5, 5); cp(109.5); cp(129.6, -3.5, 3.5, 4.8); cp(146.6, -3.5, 3.5, 9.6); cp(164, -5, 5, 14.4); cp(233, -5, 5);
+  forMerge(0);
+  // champignons rebondissants
+  for (const b of M.buns) {
+    const g = new T.Group(), tilt = b.sl ? Math.atan(forGrade(b.z)) : 0; g.position.set(b.x, b.y, b.z); g.rotation.x = tilt; world.add(g); b.g = g; b.t = 0;
+    const cols = b.sl ? [0xff4fa6, 0xffffff] : [0x4fe8ff, 0xffffff];
+    for (let k = 0; k < 3; k++) { const s = new T.Mesh(new T.TorusGeometry(b.R - 0.32, 0.32, 10, 24), k === 1 || b.sl ? PM(cols[k % 2], 80) : GM(cols[0], 0.35)); s.rotation.x = Math.PI / 2; s.position.y = 0.3 + k * 0.42; g.add(s); }
+    const cap = new T.Mesh(new T.CylinderGeometry(b.R - 0.3, b.R - 0.3, 1.1, 20), GM(b.c, 0.5)); cap.position.y = 0.7; g.add(cap);
+    const st = new T.Mesh(new T.ShapeGeometry(starShape(b.R * 0.6, b.R * 0.26)), PM(0xffffff)); st.rotation.x = -Math.PI / 2; st.position.y = 1.27; g.add(st);
+    if (!b.sl) { const rg = new T.Mesh(new T.RingGeometry(b.R + 0.15, b.R + 0.4, 28), new T.MeshBasicMaterial({ color: 0x4fe8ff })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.03; g.add(rg); }
+  }
+  M.chev = []; if (!atlChevGeo) { const s = new T.Shape(); s.moveTo(-0.7, 0); s.lineTo(0, 0.55); s.lineTo(0.7, 0); s.lineTo(0.7, -0.3); s.lineTo(0, 0.25); s.lineTo(-0.7, -0.3); s.closePath(); atlChevGeo = new T.ShapeGeometry(s); }
+  for (const [x, z] of M.boost) for (let k = 0; k < 3; k++) { const zz = z + k * 1.1, h = new T.Group(); h.position.set(x, forSlideY(zz) + 0.1, zz); h.rotation.x = Math.atan(forGrade(zz)); const m = new T.Mesh(atlChevGeo, new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, transparent: true })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.scale.setScalar(1.7); h.add(m); world.add(h); M.chev.push({ m, k }); }
+  // ampoules : deux groupes qui clignotent en alternance
+  M.bulbM = [0, 1].map(k => {
+    const L = M.bulbs.filter((_, i) => i % 2 === k), mt = new T.MeshBasicMaterial({ color: 0xffe2a0 }), im = new T.InstancedMesh(new T.SphereGeometry(0.17, 7, 5), mt, L.length), mx = new T.Matrix4();
+    L.forEach((q, i) => { mx.makeTranslation(q[0], q[1], q[2]); im.setMatrixAt(i, mx); }); im.frustumCulled = false; world.add(im); return mt;
+  });
+  // bordure néon de la piste
+  [[-7.7, 65, 0.18, 37.6], [7.7, 65, 0.18, 37.6], [0, 46.3, 15.4, 0.18], [0, 83.7, 15.4, 0.18]].forEach(([x, z, w, d]) => { const m = new T.Mesh(new T.BoxGeometry(w, 0.08, d), GM(0xff4fd8, 1)); m.position.set(x, 0.04, z); world.add(m); });
+  // feux d'artifice
+  [[-13, 20, 282], [12, 25, 290], [0, 30, 300], [-20, 27, 262], [20, 21, 268]].forEach(([x, y, z], i) => {
+    const n = 130, P = new Float32Array(n * 3), D = []; const R = rng(i * 7 + 3); for (let k = 0; k < n; k++) { const u = R() * 2 - 1, a = R() * 6.283, q = Math.sqrt(1 - u * u), s = 7 + R() * 3; D.push([q * Math.cos(a) * s, u * s, q * Math.sin(a) * s]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); const o = new T.Points(g, new T.PointsMaterial({ color: new T.Color([0xff5ac8, 0x4fe0ff, 0xffd040, 0x7dff7a, 0xff8a5a][i]).convertSRGBToLinear(), size: 1.5, map: forSpark(), transparent: true, depthWrite: false, fog: false })); o.position.set(x, y, z); o.frustumCulled = false; world.add(o); M.fw.push({ o, D, ph: i * 0.63 });
+  });
+  // objets Blender animés
+  const w = world, put = (n, f) => loadMapGlb('maps/foraine_' + n + '.glb', null, null).then(g => { if (g && world === w) f(g); });
+  const tint = (g, c) => { const o = g.clone(); o.children = o.children.slice(); o.traverse(m => { if (m.isMesh && m.material.name === 'corps') m.material = PM(c, 90); }); return o; };
+  put('auto', g => M.cars.forEach(c => { c.g = tint(g, c.c); w.add(c.g); }));
+  put('tasse', g => M.cups.forEach(c => { c.g = tint(g, c.c); c.g.position.set(c.p.cx, 0, c.p.cz); w.add(c.g); }));
+  put('roue', g => { M.wheel = g; g.position.set(24, 14, 134); w.add(g); });
+  put('cabine', g => { M.cabs = []; for (let i = 0; i < 10; i++) { const o = tint(g, [0xffc62e, 0xb06cff, 0x25c9c0, 0xff8a2a, 0xff4fa6][i % 5]); M.cabs.push(o); w.add(o); } });
+  put('manege', g => { M.ride = g; g.position.set(-25, -1.4, 112); w.add(g); });
+}
+function foraineTick(dt) {
+  const M = MAP; if (!M || !M.cars) return;
+  for (const c of M.cars) { const p = forCar(c, time), q = forCar(c, time + 0.05); c.x = p.x; c.z = p.z; c.vx = (q.x - p.x) / 0.05; c.vz = (q.z - p.z) / 0.05; if (c.g) { c.g.position.set(p.x, 0, p.z); c.g.rotation.y = Math.atan2(c.vx, c.vz); } }
+  for (const c of M.cups) if (c.g) c.g.rotation.y = c.a + c.p.spin * time;
+  if (M.wheel) M.wheel.rotation.z = time * 0.16;
+  M.cabs.forEach((o, i) => { const a = i / 10 * Math.PI * 2 + time * 0.16; o.position.set(24 + 12 * Math.cos(a), 14 + 12 * Math.sin(a), 134); });
+  if (M.ride) M.ride.rotation.y = time * 0.5;
+  M.bulbM.forEach((m, k) => { const on = Math.floor(time * 2.2) % 2 === k; m.color.setHex(on ? 0xfff0c0 : 0xd98a3a); });
+  M.chev.forEach(c => { c.m.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(time * 9 - c.k * 1.3)); });
+  for (const b of M.buns) { if (b.t > 0) b.t = Math.max(0, b.t - dt * 4); const k = 1 + 0.22 * Math.sin(b.t * Math.PI); b.g.scale.set(k, 2 - k, k); }
+  for (const f of M.fw) { const u = ((time * 0.42 + f.ph) % 1.6) / 1.6, e = 1 - Math.pow(1 - Math.min(1, u * 1.5), 3), A = f.o.geometry.attributes.position; for (let i = 0; i < f.D.length; i++) { const d = f.D[i]; A.setXYZ(i, d[0] * e, d[1] * e - u * u * 5, d[2] * e); } A.needsUpdate = true; f.o.material.opacity = Math.max(0, 1 - u * 1.15); }
+}
+function foraineHit(r) {
+  const M = MAP; if (!M || !M.cars) return;
+  for (const c of M.cars) { // auto tamponneuse : gros choc, on est éjecté
+    const dx = r.pos.x - c.x, dz = r.pos.z - c.z, d = Math.hypot(dx, dz) || 0.01, R = 1.95; if (d > R || r.pos.y > 1.3 || r.pos.y < -0.6) continue;
+    const nx = dx / d, nz = dz / d; r.pos.x = c.x + nx * R; r.pos.z = c.z + nz * R;
+    if (r.inv <= 0) { r.vel.set(nx * 9 + (c.vx || 0) * 0.5, 4.5, nz * 8 + (c.vz || 0) * 0.5); r.stun = 0.5; r.inv = 0.5; r.grounded = false; hitBuzz(r, [40, 20, 30]); if (r === me) sfx('punch'); }
+  }
+  for (const b of M.buns) { // champignon : il fait rebondir
+    const dx = r.pos.x - b.x, dz = r.pos.z - b.z, d = Math.hypot(dx, dz) || 0.01, R = b.R + 0.5; if (d > R || Math.abs(r.pos.y - b.y) > 1.5) continue;
+    let nx = dx / d, nz = dz / d; if (b.sl && Math.abs(nx) < 0.35) { nx = (nx < 0 || (nx === 0 && b.x > 0) ? -1 : 1) * 0.6; nz = -0.8; }
+    r.pos.x = b.x + nx * R; r.pos.z = b.z + nz * R; b.t = 1;
+    if (b.sl) { r.vel.x = nx * 11; r.vel.z = Math.max(3, r.vel.z * 0.4); if (r === me && !(r.inv > 0)) { buzz(25); sfx('punch'); } r.inv = Math.max(r.inv, 0.25); }
+    else if (r.inv <= 0) { r.vel.set(nx * 10, 5, nz * 9); r.stun = 0.35; r.inv = 0.4; r.grounded = false; if (r === me) { buzz(25); sfx('punch'); } }
+  }
+  if (onSlide(r)) {
+    r.pos.x = clamp(r.pos.x, -7.5, 7.5);
+    if (r.grounded) for (const [x, z] of M.boost) if (Math.abs(r.pos.x - x) < 1.4 && r.pos.z > z - 0.6 && r.pos.z < z + 2.8) r.vel.z = Math.max(r.vel.z, 21);
+    if (!(r.fly > 0) && r.pos.z > FS.z1 - 0.6) { r.vel.y = Math.max(r.vel.y, 8.5); r.vel.z = Math.max(r.vel.z, 11); r.grounded = false; r.airT = 1; r.fly = 1.4; if (r === me) { buzz(30); sfx('jump'); } } // le tremplin propulse
+  }
+}
+function foraineBot(M, r) {
+  const z = r.pos.z;
+  if (z > 43 && z < 83) { // il cherche le meilleur passage entre les autos
+    if (r.tt > 0 && r.forT > 0 && Math.abs(z - r.forZ) < 1.5) return r.tx;
+    let best = 0, bs = 1e9; for (let x = -6.6; x <= 6.6; x += 1.65) { let s = Math.abs(x - r.pos.x) * 0.25 + Math.random() * (1.2 - r.react); for (let k = 1; k < 5; k++) { const zz = z + k * 1.6, t = time + k * 0.26; for (const c of M.cars) { const p = forCar(c, t), d = Math.hypot(p.x - x, p.z - zz); if (d < 2.6) s += (2.6 - d) * 2; } for (const b of M.buns) { const d = Math.hypot(b.x - x, b.z - zz); if (!b.sl && d < 2) s += (2 - d) * 1.5; } } if (s < bs) { bs = s; best = x; } }
+    r.tt = 0.25; r.forT = 1; r.forZ = z; return best;
+  }
+  if (z >= 83 && z < 107) { const row = M.cupRows.find(q => q[0] > z + 0.6); return row ? nearest(row[1], r.pos.x) : wander(r, -4, 4); }
+  if ((z > 118 && z < 128) || (z > 136.5 && z < 145) || (z > 153.5 && z < 162)) return nearest(FOR_LANES, r.pos.x) + (r.miss && z < 128 ? 2.2 : 0);
+  if (z > 171 && z < 226) { const b = M.buns.find(q => q.sl && q.z > z && q.z - z < 9 && Math.abs(q.x - r.pos.x) < 1.9); if (b && r.react > 0.35) return clamp(b.x + (r.pos.x >= b.x ? 2.6 : -2.6), -7, 7); return wander(r, -6.5, 6.5); }
+  if (z >= 226) return wander(r, -6, 6);
+  return wander(r, -4.4, 4.4);
+}
+const FOR_AX = new T.Vector3(0, 0, 1);
+function slidePose(r, dt) { // toboggan : le perso plonge sur le ventre, bras en avant
+  const on = onSlide(r) && r.pos.y < MAP.slide.y(r.pos.z) + 2.2, to = on ? 1 : 0; r.slP = (r.slP || 0) + (to - (r.slP || 0)) * Math.min(1, dt * 12); if (r.slP < 0.02) return;
+  const a = 1.42 + Math.atan(MAP.slide.grade(clamp(r.pos.z, MAP.slide.z0 + 0.2, MAP.slide.z1 - 0.2)));
+  r.inner.rotation.x = r.inner.rotation.x * (1 - r.slP) + a * r.slP; r.inner.position.y = 0.42 * r.slP; r.inner.rotation.z = clamp(-r.vel.x * 0.04, -0.35, 0.35) * r.slP;
+  const b = r.look && r.look.userData.bones; if (b) for (const n of ['LeftArm', 'RightArm']) if (b[n]) { qTmp.setFromAxisAngle(FOR_AX, (n === 'LeftArm' ? 1 : -1) * 2.1 * r.slP); b[n].o.quaternion.copy(b[n].q).multiply(qTmp); }
+}
+const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle', 'foraine'];
 /* ---- objets 3D Higgsfield (props) : remplacent les formes simples du décor ---- */
 const PROP_HIDE = /^(CLD\d+_|ISL\d+_|ISN\d+_|BLP_|DEC_donut|DEC_spr\d|DEC_l(stick|pop|sw)\d|DEC_gum\d|ENV_pad\d|ENV_bear)/;
 const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0], tr_etoile: [0, Math.PI / 2, 0], tr_coeur: [0, Math.PI / 2, 0], tr_flocon: [0, Math.PI / 2, 0], tr_flamme: [0, Math.PI / 2, 0], tr_piece: [0, Math.PI / 2, 0] };
@@ -1795,6 +1991,9 @@ const MAP_PROPS = {
     startDeco(w, 11, 6); finishDeco(w, 312, 3, 6);
     hotAir(w, 26, 18, 70, 7); prop('dirigeable', -28, 20, 150, 7, -0.6, w);
   },
+  foraine(w) { // stands, îles, grande roue et manège sont dans maps/foraine*.glb
+    hotAir(w, 34, 22, 60, 7); hotAir(w, -34, 26, 200, 8); prop('dirigeable', -30, 24, 130, 7, -0.6, w);
+  },
   atelier(w) {
     // Le village de jouets, les sapins, cadeaux, grues et l'usine finale sont dans maps/atelier.glb.
     startDeco(w, 11, 6); finishDeco(w, 270, 3.2, 7);
@@ -2111,10 +2310,10 @@ function loadMapGlb(url, hide, floor) {
         groups.forEach(({ m, list, floor: fl }) => {
           if (fl) { const g2 = T.BufferGeometryUtils.mergeBufferGeometries(list, false); worldUV(g2, 6); out.add(new T.Mesh(g2, floorMat(floor))); return; }
           const merged = T.BufferGeometryUtils ? T.BufferGeometryUtils.mergeBufferGeometries(list, false) : null;
-          const waterKind = animatedWater && /^(water|water_pink|foam)$/.test(m.name) ? m.name : '';
+          const mName = m.name, waterKind = animatedWater && /^(water|water_pink|foam)$/.test(m.name) ? m.name : '';
           const wc = m.color ? warmColor(m.color.clone().convertLinearToSRGB()).convertSRGBToLinear() : new T.Color(0xffffff);
           const mat = waterKind ? flowingWaterMat(m, waterKind === 'foam', !originalIslands) : new T.MeshPhongMaterial({ color: wc, emissive: m.emissive ? m.emissive.clone() : 0x000000, side: m.side, shininess: 45, specular: 0x332222 });
-          if (merged) out.add(new T.Mesh(merged, mat)); else list.forEach(gg => out.add(new T.Mesh(gg, mat)));
+          mat.name = mName || ''; if (merged) out.add(new T.Mesh(merged, mat)); else list.forEach(gg => out.add(new T.Mesh(gg, mat)));
         });
         res(out);
       } catch (e) { delete mapGlb[url]; res(null); }
@@ -2188,6 +2387,7 @@ function platCovers(p, x, z) { // (x, z) est sur le sol de cette plateforme (ron
 function groundAt(x, z, y) {
   let best = null;
   for (const p of plats) {
+    if (p.slope) { if (z < p.z0 || z > p.z1) continue; p.top = p.slope(z); } // sol en pente (toboggan) : hauteur à cet endroit
     if (!p.alive || p.top > y + 0.35 || (best && p.top <= best.top)) continue;
     if (platCovers(p, x, z)) best = p;
   }
@@ -2198,7 +2398,7 @@ function sideBlock(r, x0, y0, z0) {
   let hit = false;
   const lo = Math.min(y0, r.pos.y), hi = Math.max(y0, r.pos.y);
   for (const p of plats) {
-    if (!p.alive || p.mov || p.vert || p.kind === 'pad' || hi < p.top - 0.95 || lo > p.top - 0.37) continue;
+    if (!p.alive || p.mov || p.vert || p.slope || p.kind === 'pad' || hi < p.top - 0.95 || lo > p.top - 0.37) continue;
     const x1 = r.pos.x, z1 = r.pos.z;
     if (!platCovers(p, x1, z1) || platCovers(p, x0, z0)) continue;
     const ex = platCovers(p, x1, z0), ez = platCovers(p, x0, z1);
@@ -2429,15 +2629,23 @@ function barSolid(s, r, posOnly) {
     else { const v = r.vel.x * mx + r.vel.z * mz; if (v < bv) { r.vel.x += mx * (bv - v); r.vel.z += mz * (bv - v); } }
   } else { const v = r.vel.x * nx + r.vel.z * nz; if (v < 0) { r.vel.x -= nx * v; r.vel.z -= nz * v; } }
 }
+const onSlide = r => !!(MAP && MAP.slide) && r.pos.z > MAP.slide.z0 + 0.4 && r.pos.z < MAP.slide.z1 && r.pos.y < MAP.slide.y(r.pos.z) + 5 && r.pos.y > MAP.slide.y(r.pos.z) - 1;
 function step(r, inp, dt) {
   if (r.out) return;
   if (inp.punch) doPunch(r);
   if (r.gp && r.gp.mov && r.grounded) r.pos.x += r.gp.vx * dt;
   if (r.gp && r.gp.conv && r.grounded) r.pos.z += r.gp.conv * dt;
+  if (r.gp && r.gp.spin && r.grounded) { const a = r.gp.spin * dt, ox = r.pos.x - r.gp.cx, oz = r.pos.z - r.gp.cz; r.pos.x += oz * a; r.pos.z -= ox * a; } // tasse qui tourne : elle emporte le joueur
+  const SL = onSlide(r) ? MAP.slide : null; if (SL) inp = { x: inp.x, z: inp.z, jump: inp.jump && !r.bot, dive: false, punch: false, slam: false };
+  if (r.fly > 0) { r.fly -= dt; if (r.grounded) r.fly = 0; }
   const sp = (MAP && MAP.type === 'survival' ? 4.3 : 6.4) * r.skill;
   let c = r.stun > 0 ? 0.08 : (r.grounded ? (r.gp && r.gp.ice ? 0.22 : 1) : 0.55); if (r.dive > 0) c = 0.05; // glace : très peu de contrôle, le skin garde son élan et glisse
   const k = Math.min(1, 12 * c * dt);
-  r.vel.x += (inp.x * sp - r.vel.x) * k; r.vel.z += (inp.z * sp - r.vel.z) * k;
+  if (SL) { // toboggan : on descend sur le ventre, de plus en plus vite ; on se penche à gauche ou à droite
+    r.vel.x += (inp.x * 8.5 - r.vel.x) * Math.min(1, 5 * dt); r.vel.z += ((15.5 + inp.z * 1.5) * r.skill - r.vel.z) * Math.min(1, 1.5 * dt);
+    if (r.grounded) r.vel.y = -Math.max(0, r.vel.z * SL.grade(r.pos.z)) - 2; // collé à la pente
+  } else if (r.fly > 0) r.vel.x += (inp.x * 6 - r.vel.x) * Math.min(1, 3 * dt); // propulsé en bas du toboggan : il garde son élan
+  else { r.vel.x += (inp.x * sp - r.vel.x) * k; r.vel.z += (inp.z * sp - r.vel.z) * k; }
   if (inp.jump && (r.grounded || (r.airT || 0) < 0.15) && r.vel.y <= 0.5 && r.stun <= 0) { r.vel.y = 8.6; r.grounded = false; r.airT = 1; r.jumped = true; r.taps = 1; if (r === me) qAdd('jump'); }
   if (inp.dive && r.dive <= 0 && r.stun <= 0) {
     // astuce : plonger en plein saut relance vers le haut et plus loin (permet de passer par-dessus un cube)
@@ -2488,7 +2696,7 @@ function step(r, inp, dt) {
   }
   if (MAP.hit) MAP.hit(r);
   if (MAP.type === 'survival') { if (r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; refreshHq(); if (r === me) { bannerShow('ÉLIMINÉ', 'tu regardes les autres', 4000); sfx('lose'); camSnap = true; } } }
-  else if (r.pos.y < -9 + (cps[r.cpi] ? cps[r.cpi].y : 0)) { // on suit la chute un moment avant de réapparaître
+  else if (r.pos.y < (MAP.slide && r.pos.z > MAP.slide.z0 ? -9 : -9 + (cps[r.cpi] ? cps[r.cpi].y : 0))) { // on suit la chute un moment avant de réapparaître
     r.fallT = (r.fallT == null ? 1.1 : r.fallT) - dt; if (r.fallT <= 0) { r.fallT = null; respawn(r); }
   }
   r.stun -= dt; r.dive -= dt; r.inv -= dt; r.punch -= dt; r.pcd -= dt;
@@ -3239,7 +3447,7 @@ function buildGrid() {
   $('charsOkTxt').textContent = !hasChar(chPick) ? TR('ch_buy') + ' · ' + charCost(chPick) : eq ? TR('ch_equipped') : TR('ch_equip');
   $('charsOk').classList.toggle('on', eq);
 }
-const MAP_ORDER = ['toboggan', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
+const MAP_ORDER = ['toboggan', 'foraine', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
 const mapAt = i => MAP_ORDER[((i % MAP_ORDER.length) + MAP_ORDER.length) % MAP_ORDER.length]; // index toujours dans la liste, quel que soit le nombre de maps
 function buildMaps() {
@@ -5567,6 +5775,7 @@ function loop(now) {
       if (r.spinT > 0) { r.spinT -= dt; r.inner.rotation.y = (1 - Math.max(0, r.spinT)) * Math.PI * 4; } else r.inner.rotation.y = 0;
       r.inner.position.y = r.grounded && hs > 1 ? Math.abs(Math.sin(time * 14 + r.ph)) * 0.08 : 0;
       if (r.look) animLook(r.look, time * 13 + r.ph, r.grounded ? Math.min(1, hs / 5) * 0.9 : 0.35);
+      if (MAP.slide) slidePose(r, dt);
       spShow(r, dt);
       if (r.arrow) r.arrow.position.y = 2.2 + Math.sin(time * 4) * 0.12;
     }
