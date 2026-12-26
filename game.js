@@ -2412,6 +2412,23 @@ function sweepGround(r, x0, y0, z0) {
   }
   return null;
 }
+// Barre solide : le perso est repoussé hors de la barre, du côté où il se trouve. Elle ne le traverse plus jamais.
+// posOnly : recale seulement la position (après les bousculades entre joueurs), sans nouveau coup.
+function barSolid(s, r, posOnly) {
+  if (r.out || Math.abs(r.pos.z - s.z) > s.L + 1.2) return;
+  const y = r.pos.y - s.y; if (y >= 1.15 || y <= -0.6) return;
+  const h = barHit(s, r.pos.x, r.pos.z), min = Math.abs(h.t) >= s.L - 0.05 ? 0.96 : 0.86;
+  if (h.d >= min) return;
+  const qx = r.pos.x - (s.cx || 0) - h.dx * h.t, qz = r.pos.z - s.z - h.dz * h.t, sg = Math.sign(h.t * s.w) || 1;
+  const mx = h.dz * sg, mz = -h.dx * sg, lead = qx * mx + qz * mz >= 0; // lead : la barre avance vers lui
+  let nx, nz; if (h.d > 0.05) { nx = qx / h.d; nz = qz / h.d; } else { nx = mx; nz = mz; }
+  r.pos.x += nx * (min - h.d); r.pos.z += nz * (min - h.d);
+  if (lead) {
+    const bv = Math.abs(s.w * h.t), sp = Math.max(10, bv + 3);
+    if (!posOnly && r.inv <= 0) { r.vel.set(mx * sp, 5, mz * sp); r.stun = 0.7; r.inv = 0.4; r.grounded = false; hitBuzz(r, [45, 20, 35]); if (r === me) sfx('punch'); }
+    else { const v = r.vel.x * mx + r.vel.z * mz; if (v < bv) { r.vel.x += mx * (bv - v); r.vel.z += mz * (bv - v); } }
+  } else { const v = r.vel.x * nx + r.vel.z * nz; if (v < 0) { r.vel.x -= nx * v; r.vel.z -= nz * v; } }
+}
 function step(r, inp, dt) {
   if (r.out) return;
   if (inp.punch) doPunch(r);
@@ -2442,13 +2459,12 @@ function step(r, inp, dt) {
   r.airT = r.grounded ? 0 : (r.airT || 0) + dt; if (r.grounded) { r.jumped = false; r.taps = 0; if (r.slam) { r.slam = false; r.dive = 0; burst(r.pos.x, r.pos.y + 0.2, r.pos.z, 12); if (r === me) buzz(25); } }
   if (r.gp && r.gp.rail && r.pos.y > r.gp.top - 0.5 && r.pos.z >= r.gp.z0 - 0.5 && r.pos.z <= r.gp.z1 + 0.5) r.pos.x = clamp(r.pos.x, r.gp.x0 + 0.45, r.gp.x1 - 0.45);
   if (r.grounded) for (let i = r.cpi + 1; i < cps.length; i++) if (r.pos.z >= cps[i].z && r.pos.y >= cps[i].y - 0.3) { r.cpi = i; if (r === me) qAdd('cp'); }
+  for (const s of sweepers) barSolid(s, r);
   if (r.inv <= 0) {
     for (const s of sweepers) {
       if (Math.abs(r.pos.z - s.z) > s.L + 0.7 || Math.abs(r.pos.y - s.y) > 1.6) continue;
-      const h = barHit(s, r.pos.x, r.pos.z);
-      if (h.d < 0.8 && r.pos.y - s.y < 1.15 && r.pos.y - s.y > -0.6) { const sg = Math.sign(h.t * s.w) || 1; r.vel.set(h.dz * sg * 10, 5, -h.dx * sg * 10); r.stun = 0.7; r.inv = 0.4; r.grounded = false; hitBuzz(r, [45, 20, 35]); if (r === me) sfx('punch'); }
       const scx = s.cx || 0, pd = Math.hypot(r.pos.x - scx, r.pos.z - s.z);
-      if (pd < 1 && pd > 0.001 && r.pos.y - s.y < 1.7) { r.pos.x = scx + (r.pos.x - scx) / pd; r.pos.z = s.z + (r.pos.z - s.z) / pd; }
+      if (pd < 1 && pd > 0.001 && r.pos.y - s.y < 1.7) { r.pos.x = scx + (r.pos.x - scx) / pd; r.pos.z = s.z + (r.pos.z - s.z) / pd; if (Math.abs(r.pos.x - scx) < 0.95) r.pos.x -= Math.sign(s.w) * 4 * dt; } // poteau : on glisse sur le côté au lieu de rester collé
     }
     for (const b of balls) {
       const p = b.m.position, dx = r.pos.x - p.x, dy = r.pos.y + 0.7 - p.y, dz = r.pos.z - p.z, d = Math.hypot(dx, dy, dz);
@@ -5423,6 +5439,7 @@ function guestLocal(dt) {
     if (me.done && state === 'end') { inp.x = 0; inp.z = 0; }
     step(me, inp, dt);
     for (const o of field) { if (o === me || o.out) continue; const dx = me.pos.x - o.pos.x, dz = me.pos.z - o.pos.z, d = Math.hypot(dx, dz); if (d < 0.9 && d > 0.001 && Math.abs(me.pos.y - o.pos.y) < 1) { me.pos.x += dx / d * (0.9 - d); me.pos.z += dz / d * (0.9 - d); } }
+    for (const s of sweepers) barSolid(s, me, true);
     const hs = Math.hypot(me.vel.x, me.vel.z); if (hs > 0.6 && me.stun <= 0 && me.dive <= 0) me.yaw = lerpAngle(me.yaw, Math.atan2(me.vel.x, me.vel.z), 1 - Math.exp(-12 * dt));
   } else { jumpQ = diveQ = punchQ = slamQ = false; }
   if (NET.client && state !== 'result') {
@@ -5522,7 +5539,7 @@ function loop(now) {
       count -= dt; { const cv = count > 0.2 ? String(Math.ceil(count - 0.2)) : 'GO !'; if (countEl.textContent !== cv) { countEl.textContent = cv; countEl.classList.remove('pop'); void countEl.offsetWidth; countEl.classList.add('pop'); if (cv === 'GO !') sfx('win'); else sfx('tap'); } }
       if (count <= 0 && NET.role !== 'guest') { state = 'play'; setTimeout(() => { if (state !== 'count') countEl.textContent = ''; }, 700); }
     }
-    if (NET.role === 'guest') { guestLocal(dt); guestFrame(dt); }
+    if (NET.role === 'guest') { guestLocal(dt); guestFrame(dt); if (state === 'play' || state === 'end') for (const r of field) for (const s of sweepers) barSolid(s, r, true); } // l'affichage des autres (en léger retard réseau) ne passe pas non plus dans les barres
     else if (state === 'play' || state === 'end') {
       for (const r of field) { if (r.remote) remoteApply(r, dt); else step(r, r.bot ? botInput(r, dt) : (state === 'play' && !r.done ? playerInput() : (r === me && playerInput(), { x: 0, z: 0 })), dt); }
       for (let i = 0; i < field.length; i++) for (let j = i + 1; j < field.length; j++) {
@@ -5530,6 +5547,7 @@ function loop(now) {
         const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
         if (d < 0.9 && d > 0.001 && Math.abs(a.pos.y - b.pos.y) < 1) { const o = (0.9 - d) / 2, nx = dx / d, nz = dz / d; a.pos.x -= nx * o; a.pos.z -= nz * o; b.pos.x += nx * o; b.pos.z += nz * o; }
       }
+      for (const r of field) if (!r.remote) for (const s of sweepers) barSolid(s, r, true); // personne ne reste poussé dans une barre
     }
     if (state === 'play' && NET.role !== 'guest') {
       clock -= dt;
