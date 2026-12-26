@@ -1776,7 +1776,7 @@ function tourniBuild(M) {
   M.rings = TRN.map((q, i) => { const p = discPlat(0, 10, q.r1, 0, 0xffffff); p.mesh.visible = false; p.rin = q.r0; p.spin = 0; return { ...q, p, g: null, vy: 0, i }; });
   sweeper(10, 0.42, 0, 13.6); sweeper(10, -0.55, 1.95, 9.5); const [a, b] = sweepers; a.fn = () => accel(M.el || 0, 0.42, 0.0095, 1.5) + 0.2; b.fn = () => -accel(M.el || 0, 0.55, 0.006, 1.1) - 0.9; M.arms = [a, b]; b.piv.parent.children.filter(o => o !== b.piv).forEach(o => { o.visible = false; });
   mPut('tourni_cle', g => { M.cle = g; g.position.set(0, 0, 10); world.add(g); });
-  [1, 2, 3].forEach(i => mPut('tourni_anneau' + i, g => { M.rings[i - 1].g = g; g.position.set(0, 0, 10); world.add(g); }));
+  [1, 2, 3].forEach(i => mPut('tourni_anneau' + i, g => { M.rings[i - 1].g = g; g.scale.z = M.rings[i - 1].d; /* les flèches suivent le sens de l'anneau */ g.position.set(0, 0, 10); world.add(g); }));
   mPut('tourni_roue', g => { M.gears = [[17.6, -2.6, 2, 0.55, 1], [-17.4, -3, 5, 0.7, -1], [-15.5, -3.2, 22, 0.6, 1], [16.5, -2.8, 19.5, -0.6, -1], [0, -4.4, -6.5, 0, 1]].map(([x, y, z, ry, s]) => { const o = g.clone(); o.position.set(x, y, z); o.rotation.y = Math.atan2(x, z - 10); o.scale.setScalar(1.25); world.add(o); return { o, s }; }); });
 }
 function tourniTick() {
@@ -1860,7 +1860,7 @@ function ronfBuild(M) {
   for (let i = 0; i < 15; i++) for (let k = 0; k < 2; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x5a3a9a : 0xffffff, -7 + i, 0.03, 250.5 + k);
   cp(-6); cp(28); cp(53.4); cp(93, -2, 2); cp(149, -4, 4, 8.8); cp(213, -4, 4); forMerge(0);
   for (const p of M.pil) p.mesh.visible = false; mPut('ronf_oreiller', g => M.pil.forEach(p => { p.tramp.parent.visible = false; const o = mTint(g, p.pil); o.position.set((p.x0 + p.x1) / 2, -0.75, (p.z0 + p.z1) / 2); o.scale.z = (p.z1 - p.z0) / 5; world.add(o); p.o3 = o; }));
-  mPut('ronf_mouton', g => M.mob.forEach(c => { c.g = g.clone(); world.add(c.g); })); mPut('ronf_reveil', g => blocks.forEach(b => { if (!b.mk) return; b.m.children.slice().forEach(o => b.m.remove(o)); const o = g.clone(); o.scale.setScalar(1.02); b.m.add(o); }));
+  mPut('ronf_mouton', g => M.mob.forEach(c => { c.g = g.clone(); world.add(c.g); })); mPut('ronf_reveil', g => blocks.forEach(b => { if (!b.mk) return; b.m.children.slice().forEach(o => b.m.remove(o)); const o = g.clone(); o.scale.setScalar(0.92); b.m.add(o); }));
   mPut('ronf_lit', g => { g.position.set(0, -0.3, 251.5); g.scale.set(1.1, 1.55, 1.1); const lit = g; lit.children.forEach(o => { o.material.side = T.DoubleSide; }); world.add(lit); lit.visible = false; });
   const w1 = PM(0xb87a44, 60); [-8.4, 8.4].forEach(x => { const c = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 9, 14), w1); c.position.set(x, 4.5, 250); world.add(c); const s = new T.Mesh(new T.SphereGeometry(1.15, 16, 12), GM(0xffd98a, 0.5)); s.position.set(x, 9.6, 250); world.add(s); }); const S = new T.Shape(); S.absarc(0, 0, 8.4, 0, Math.PI, false); S.absarc(0, 0, 6.2, Math.PI, 0, true); const ar = new T.Mesh(new T.ExtrudeGeometry(S, { depth: 0.7, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 1, curveSegments: 22 }), PM(0x9a7cf0, 60)); ar.scale.y = 0.55; ar.position.set(0, 8, 249.65); world.add(ar); for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI, st = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.28), { depth: 0.2, bevelEnabled: false }), GM(0xffe27a, 0.6)); st.position.set(Math.cos(a) * 7.3, 8 + Math.sin(a) * 7.3 * 0.55, 249.3); world.add(st); }
   M.gust = []; const gm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }); for (let i = 0; i < 22; i++) { const R = rng(i + 60), o = new T.Mesh(new T.BoxGeometry(2.4 + R() * 2, 0.07, 0.07), gm); world.add(o); M.gust.push({ o, y: 0.5 + R() * 4, z: 95 + R() * 27, p: R() * 30, v: 17 + R() * 9 }); } M.gm = gm;
@@ -1929,7 +1929,7 @@ function flipBuild(M) {
   if (FINAL) crownAt(0, 15.7, 135); else { finishZ = 132; for (let i = 0; i < 18; i++) for (let k = 0; k < 2; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x1b1b4f : 0xffffff, -8.5 + i, 13.43, 132.5 + k); }
   cp(-6, -5, 5); cp(31, -5, 5, flipY(31)); cp(47, -5, 5, 5.1); cp(65, -5, 5, flipY(65)); cp(96, -5, 5, 10.2); cp(127.5, -5, 5, 13.4); forMerge(0);
   M.buns.forEach((b, i) => mkBun(M, b, [0x4fe8ff, 0xff5ad0, 0x9aff5a][i % 3], 0xffffff, [0x2a78ff, 0xe8249a, 0x3ac04a][i % 3]));
-  M.bats = [[-7.9, 18, 1], [7.9, 18, -1]].map(([x, z, s]) => ({ x, z, s, y: flipY(z), g: null })); mPut('flip_bat', g => M.bats.forEach(b => { b.g = g.clone(); b.g.position.set(b.x, b.y, b.z); world.add(b.g); }));
+  M.bats = [[-7.9, 18, 1], [7.9, 18, -1]].map(([x, z, s]) => ({ x, z, s, y: flipY(z), g: null })); mPut('flip_bat', g => M.bats.forEach(b => { b.g = g.clone(); b.g.position.set(b.x, b.y, b.z); b.g.rotation.x = -Math.atan(0.17); /* couché sur la pente */ world.add(b.g); }));
   loadMapGlb('maps/flip_bille.glb', null, null).then(g => { MAP_ROLL.bille = g; });
 }
 const batA = (b, t) => { const a = 0.5 - flipA(t) * 1.0; return b.s > 0 ? a : Math.PI - a; }; // angle du batteur (au repos il descend vers les joueurs, puis il claque vers le haut)
