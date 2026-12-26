@@ -180,7 +180,15 @@ const CHARS = [
   ['CitronZaki', 'citron', 0xffe02a, 'Inhabituel'],
   ['PêcheZaki', 'peche', 0xffa070, 'Inhabituel'],
   ['KiwiZaki', 'kiwi', 0x8a6a3a, 'Inhabituel'],
-  ['CeriseZaki', 'cerise', 0xd8142a, 'Inhabituel'] // premier skin passé en 3D (fait avec Blender)
+  ['CeriseZaki', 'cerise', 0xd8142a, 'Inhabituel'], // premier skin passé en 3D (fait avec Blender)
+  ['Toupidou', 'toupie', 0xc22a5e, 'Épique'], // skins assortis aux maps Tournicotron, Glouglouville, Ronflopolis, Gribouillistan et Flipperator
+  ['Maestro Zinzin', 'maestro', 0x9c2048, 'Légendaire'],
+  ['Savonou', 'savon', 0xffb0c4, 'Épique'],
+  ['Capitaine Coincoin', 'coincoin', 0xffd21e, 'Légendaire'],
+  ['Dormidou', 'dormidou', 0xb498e8, 'Épique'],
+  ['Réveillator', 'reveil', 0xe0201e, 'Légendaire'],
+  ['Gribouillon', 'gribouille', 0xfffaf0, 'Légendaire'],
+  ['Tiltador', 'tiltador', 0xc4cee0, 'Légendaire']
 ];
 const CLS = { 'Commun': '#8a8a99', 'Inhabituel': '#3fb84a', 'Rare': '#3d7bff', 'Épique': '#9b4dff', 'Légendaire': '#ff8a1c', 'Premium': '#d4a000', 'Noël': '#d62828' };
 const store = {
@@ -229,7 +237,7 @@ function setSky(t, m, h, l) {
 }
 { const sky = new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky); window.__sky = sky; }
 /* ---- fonds 2D cartoon par map (images Higgsfield) : ciel tout autour + décor sous la map ---- */
-const PANOS = { toboggan: 0xbfe6ec, marteaux: 0xd8e4f4, bonbon: 0xfdc1e0, nuit: 0x6a52b8, atelier: 0xc4dcea, volcan: 0xdc6e58, arcenciel: 0xfad9fa, pirate: 0xe3a85b, jungle: 0xc4d088, hexa: 0x9a64d8, couronne: 0xf7de76, foraine: 0x57348a };
+const PANOS = { toboggan: 0xbfe6ec, marteaux: 0xd8e4f4, bonbon: 0xfdc1e0, nuit: 0x6a52b8, atelier: 0xc4dcea, volcan: 0xdc6e58, arcenciel: 0xfad9fa, pirate: 0xe3a85b, jungle: 0xc4d088, hexa: 0x9a64d8, couronne: 0xf7de76, foraine: 0x57348a, tourni: 0xf6b48c, glou: 0xc8eef4, ronf: 0xd8b8e8, grib: 0xdcecf4, flip: 0x3a1c7c };
 const PANO_URL = new RegExp('(?:^|/)(?:' + Object.keys(PANOS).join('|') + ')\\.glb$'); // clé de map -> couleur de brume (horizon de l'image)
 let PANO_ON = false;
 const skyPano = new T.Mesh(new T.SphereGeometry(320, 48, 24), new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide, fog: false, depthWrite: false }));
@@ -277,6 +285,11 @@ const UNIV = {
   atelier:  { cl: 0xffffff, gd: [0xf4fbff, 0x8fb0d8, 0x6a8ab8], items: ['arbre', 'cadeau', 'arbre', 'cadeau', 'arbre', 'cadeau'], sky: [0x2f6fe8, 0x7fbcff, 0xdcefff, 0x9cc8ee], fog: 0xc8e2ff, fn: 70, ff: 220, hemi: [0xffffff, 0x8fb0d8, 0.78], sun: [0xfff4e0, 0.85], rim: [0x9fd8ff, 0.35] },
   // fête foraine : nuit violette, ampoules chaudes
   foraine:  { cl: 0x6a5ab0, gd: [0x7a3fd0, 0x6a2a86, 0x3a2470], items: ['cadeau', 'cadeau', 'cadeau', 'cadeau', 'cadeau', 'cadeau'], sky: [0x120c3a, 0x3a2478, 0x9a4ed0, 0x1a2a80], fog: 0x57348a, fn: 80, ff: 260, hemi: [0xe0d0ff, 0x6a3a8a, 0.86], sun: [0xffe2c0, 0.62], rim: [0xff6ad0, 0.4] },
+  tourni:   { cl: 0xffe0b0, gd: [0xc87838, 0x8a4a24, 0x6a3424], items: ['cadeau'], sky: [0x4a58a8, 0xffa878, 0xffd68c, 0xc87a80], fog: 0xf6b48c, fn: 90, ff: 260, hemi: [0xfff0d8, 0xb06a6a, 0.84], sun: [0xffe0b0, 0.8], rim: [0xff9a6a, 0.35] },
+  glou:     { cl: 0xffffff, gd: [0x8ff0d8, 0xff9ac4, 0x8ad4ff], items: ['cadeau'], sky: [0xffc4d4, 0xffe0ea, 0xc8f4ee, 0x9fe6dc], fog: 0xc8eef4, fn: 90, ff: 260, hemi: [0xffffff, 0xa8dcec, 0.86], sun: [0xfff8f0, 0.68], rim: [0x9fe8ff, 0.3] },
+  ronf:     { cl: 0xd8c8ff, gd: [0xb49cf0, 0x7a5ac0, 0x5a3a9a], items: ['cadeau'], sky: [0x2c1e68, 0x563ea8, 0xa080dc, 0x8cced6], fog: 0xb8b4e8, fn: 90, ff: 260, hemi: [0xe8e0ff, 0x6a5ab0, 0.86], sun: [0xfff0d8, 0.62], rim: [0x9ad8ff, 0.4] },
+  grib:     { cl: 0xffffff, gd: [0xfff6df, 0xe8a04a, 0xb87a34], items: ['cadeau'], sky: [0x9ed4f6, 0xd6eefa, 0xfff8e4, 0xf4e2be], fog: 0xdcecf4, fn: 90, ff: 260, hemi: [0xffffff, 0xd8c8a8, 0.8], sun: [0xfff8e8, 0.78], rim: [0xbfe0ff, 0.3] },
+  flip:     { cl: 0x5a3ab0, gd: [0x3a2a9a, 0x1a1250, 0x0c0830], items: ['cadeau'], sky: [0x0c082c, 0x1c0e58, 0x46188c, 0x1a0e50], fog: 0x3a1c7c, fn: 90, ff: 280, hemi: [0xc8c0ff, 0x4a2a9a, 0.86], sun: [0xffffff, 0.6], rim: [0xff5ad0, 0.5] },
   // volcan au crépuscule : ciel rouge-orangé, lave en bas
   volcan:   { cl: 0xffb0a0, gd: [0x4a8a3a, 0x5a3a3a, 0x3a2626], items: ['palmier', 'tonneau', 'palmier', 'arbre', 'palmier', 'tonneau'], sky: [0x3a0a3a, 0x9a2a4a, 0xff8a3c, 0x6a1a1a], fog: 0xa04a4a, fn: 60, ff: 210, hemi: [0xffd8c0, 0x6a2a2a, 0.8], sun: [0xffc890, 0.85], rim: [0xff5a1a, 0.45] },
   pirate:   { cl: 0xffd0b0, gd: [0xffd98a, 0xb0623a, 0x8a4a2e], items: ['palmier', 'tonneau', 'palmier', 'canon', 'palmier', 'tonneau'], sky: [0x3a1a6a, 0xd8507a, 0xffa860, 0xff7a5a], fog: 0xff9a7a, fn: 60, ff: 210, hemi: [0xffe0c0, 0x6a3a5a, 0.7], sun: [0xffc080, 0.95], rim: [0xff7ab0, 0.3] },
@@ -367,7 +380,7 @@ function bean(c) {
   g.userData.bones = null; g.userData.isBean = true; return g;
 }
 const qTmp = new T.Quaternion(), axX = new T.Vector3(1, 0, 0);
-const H_FIX = { cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2, avocat: 1.043 / 1.2, croissant: 0.906 / 1.2, popcorn: 1.091 / 1.2, ananas: 1.202 / 1.2, burger: 1.013 / 1.2, brocoli: 1.086 / 1.2, cupcake: 1.255 / 1.2, cactus: 1.166 / 1.2, slime: 0.960 / 1.2, fantome: 1.064 / 1.2, champi: 1.190 / 1.2, bonbon: 1.041 / 1.2, pingouin: 1.049 / 1.2, meduse: 1.043 / 1.2, fugu: 1.076 / 1.2, cadeau: 1.161 / 1.2, soleil: 1.256 / 1.2, etoilemer: 1.136 / 1.2, gateau: 1.130 / 1.2, cyclope: 1.236 / 1.2, hotdog: 1.105 / 1.2, sushi: 0.954 / 1.2, taco: 0.967 / 1.2, frites: 1.159 / 1.2, pieuvre: 1.228 / 1.2, crabe: 1.103 / 1.2, baleine: 1.182 / 1.2, tortue: 1.105 / 1.2, poulpe: 1.084 / 1.2, sapin: 1.217 / 1.2, tournesol: 1.299 / 1.2, ballon: 1.217 / 1.2, etoile: 1.187 / 1.2, saturne: 1.043 / 1.2, ovni: 1.136 / 1.2, troisyeux: 1.070 / 1.2, yeti: 1.097 / 1.2, hibou: 1.090 / 1.2, lapin: 1.300 / 1.2, herisson: 1.188 / 1.2, dauphin: 1.125 / 1.2, painepice: 1.043 / 1.2, hippocampe: 1.176 / 1.2, fleur: 1.248 / 1.2, flocon: 1.075 / 1.2, lunaire: 1.054 / 1.2, comete: 1.168 / 1.2, meteore: 1.034 / 1.2, momie: 1.043 / 1.2, golem: 1.154 / 1.2, sucreorge: 1.207 / 1.2, arcenciel: 1.076 / 1.2, orage: 1.125 / 1.2, disco: 1.146 / 1.2, koala: 1.074 / 1.2, lion: 1.207 / 1.2, renard: 1.172 / 1.2, tigre: 1.095 / 1.2, raton: 1.112 / 1.2, elephant: 1.033 / 1.2, flamant: 1.105 / 1.2, croco: 1.033 / 1.2, loup: 1.152 / 1.2, marais: 1.212 / 1.2, ombre: 1.200 / 1.2, lave: 1.134 / 1.2, oeuf: 1.054 / 1.2, bouleneige: 1.084 / 1.2, automne: 1.125 / 1.2, paresseux: 1.033 / 1.2, requin: 1.196 / 1.2, licorne: 1.344 / 1.2, grenouille: 1.171 / 1.2, squelette: 1.166 / 1.2, loupgarou: 1.251 / 1.2, sorciere: 1.456 / 1.2, gargouille: 1.196 / 1.2, fee: 1.156 / 1.2, genie: 1.438 / 1.2, sirene: 1.168 / 1.2, sorcier: 1.255 / 1.2, roidore: 1.331 / 1.2, griffon: 1.252 / 1.2, troll: 1.136 / 1.2, ange: 1.367 / 1.2, druide: 1.035 / 1.2, galaxie: 1.136 / 1.2, poisson: 1.287 / 1.2, corail: 1.358 / 1.2, fusee: 1.466 / 1.2, samourai: 1.359 / 1.2, chef: 1.476 / 1.2, chevalier: 1.163 / 1.2, mage: 1.575 / 1.2, robodj: 1.215 / 1.2, corsaire: 1.268 / 1.2, super: 1.136 / 1.2, pompier: 1.279 / 1.2, docteur: 1.136 / 1.2, agent: 1.175 / 1.2, chantier: 1.270 / 1.2, fermier: 1.184 / 1.2, peintre: 1.169 / 1.2, mecano: 1.245 / 1.2, savant: 1.136 / 1.2, facteur: 1.175 / 1.2, sauveteur: 1.136 / 1.2, pilote: 1.175 / 1.2, cowboy: 1.183 / 1.2, rockeur: 1.335 / 1.2, dj: 1.223 / 1.2, boulanger: 1.516 / 1.2, elfe: 1.337 / 1.2, nain: 1.358 / 1.2, princesse: 1.251 / 1.2, paladin: 1.136 / 1.2, basket: 1.136 / 1.2, tennis: 1.337 / 1.2, boxeur: 1.136 / 1.2, skateur: 1.365 / 1.2, surfeur: 1.240 / 1.2, skieur: 1.185 / 1.2, karate: 1.136 / 1.2, nageur: 1.136 / 1.2, cycliste: 1.246 / 1.2, baseball: 1.186 / 1.2, golfeur: 1.257 / 1.2, sumo: 1.214 / 1.2, pompom: 1.266 / 1.2, hockey: 1.269 / 1.2, pilotef: 1.136 / 1.2, grimpeur: 1.236 / 1.2, cosmo: 1.136 / 1.2, cyborg: 1.234 / 1.2, pirateespace: 1.268 / 1.2, laser: 1.136 / 1.2, mecha: 1.136 / 1.2, androide: 1.136 / 1.2, chatcosmique: 1.202 / 1.2, scaphandre: 1.206 / 1.2, marin: 1.176 / 1.2, capitaine: 1.195 / 1.2, amiral: 1.175 / 1.2, bouee: 1.176 / 1.2, spationaute: 1.136 / 1.2, cornet: 1.321 / 1.2, pandaroux: 1.136 / 1.2, poire: 1.279 / 1.2, braise: 1.322 / 1.2, jardin: 1.164 / 1.2, pasteque: 1.149 / 1.2, pomme: 1.189 / 1.2, orange: 1.229 / 1.2, citron: 1.269 / 1.2, peche: 1.229 / 1.2, kiwi: 1.076 / 1.2, cerise: 1.367 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
+const H_FIX = { toupie: 1.2 / 1.2, maestro: 1.42 / 1.2, savon: 1.36 / 1.2, coincoin: 1.26 / 1.2, dormidou: 1.36 / 1.2, reveil: 1.24 / 1.2, gribouille: 1.3 / 1.2, tiltador: 1.26 / 1.2, cyberninja: 1.19 / 1.2, alien: 1.32 / 1.2, jardinier: 1.1 / 1.2, fromage: 1.1 / 1.2, poussin: 1.09 / 1.2, cookie: 1.06 / 1.2, diablotin: 1.16 / 1.2, donut: 1.07 / 1.2, citrouille: 1.28 / 1.2, fraise: 1.18 / 1.2, avocat: 1.043 / 1.2, croissant: 0.906 / 1.2, popcorn: 1.091 / 1.2, ananas: 1.202 / 1.2, burger: 1.013 / 1.2, brocoli: 1.086 / 1.2, cupcake: 1.255 / 1.2, cactus: 1.166 / 1.2, slime: 0.960 / 1.2, fantome: 1.064 / 1.2, champi: 1.190 / 1.2, bonbon: 1.041 / 1.2, pingouin: 1.049 / 1.2, meduse: 1.043 / 1.2, fugu: 1.076 / 1.2, cadeau: 1.161 / 1.2, soleil: 1.256 / 1.2, etoilemer: 1.136 / 1.2, gateau: 1.130 / 1.2, cyclope: 1.236 / 1.2, hotdog: 1.105 / 1.2, sushi: 0.954 / 1.2, taco: 0.967 / 1.2, frites: 1.159 / 1.2, pieuvre: 1.228 / 1.2, crabe: 1.103 / 1.2, baleine: 1.182 / 1.2, tortue: 1.105 / 1.2, poulpe: 1.084 / 1.2, sapin: 1.217 / 1.2, tournesol: 1.299 / 1.2, ballon: 1.217 / 1.2, etoile: 1.187 / 1.2, saturne: 1.043 / 1.2, ovni: 1.136 / 1.2, troisyeux: 1.070 / 1.2, yeti: 1.097 / 1.2, hibou: 1.090 / 1.2, lapin: 1.300 / 1.2, herisson: 1.188 / 1.2, dauphin: 1.125 / 1.2, painepice: 1.043 / 1.2, hippocampe: 1.176 / 1.2, fleur: 1.248 / 1.2, flocon: 1.075 / 1.2, lunaire: 1.054 / 1.2, comete: 1.168 / 1.2, meteore: 1.034 / 1.2, momie: 1.043 / 1.2, golem: 1.154 / 1.2, sucreorge: 1.207 / 1.2, arcenciel: 1.076 / 1.2, orage: 1.125 / 1.2, disco: 1.146 / 1.2, koala: 1.074 / 1.2, lion: 1.207 / 1.2, renard: 1.172 / 1.2, tigre: 1.095 / 1.2, raton: 1.112 / 1.2, elephant: 1.033 / 1.2, flamant: 1.105 / 1.2, croco: 1.033 / 1.2, loup: 1.152 / 1.2, marais: 1.212 / 1.2, ombre: 1.200 / 1.2, lave: 1.134 / 1.2, oeuf: 1.054 / 1.2, bouleneige: 1.084 / 1.2, automne: 1.125 / 1.2, paresseux: 1.033 / 1.2, requin: 1.196 / 1.2, licorne: 1.344 / 1.2, grenouille: 1.171 / 1.2, squelette: 1.166 / 1.2, loupgarou: 1.251 / 1.2, sorciere: 1.456 / 1.2, gargouille: 1.196 / 1.2, fee: 1.156 / 1.2, genie: 1.438 / 1.2, sirene: 1.168 / 1.2, sorcier: 1.255 / 1.2, roidore: 1.331 / 1.2, griffon: 1.252 / 1.2, troll: 1.136 / 1.2, ange: 1.367 / 1.2, druide: 1.035 / 1.2, galaxie: 1.136 / 1.2, poisson: 1.287 / 1.2, corail: 1.358 / 1.2, fusee: 1.466 / 1.2, samourai: 1.359 / 1.2, chef: 1.476 / 1.2, chevalier: 1.163 / 1.2, mage: 1.575 / 1.2, robodj: 1.215 / 1.2, corsaire: 1.268 / 1.2, super: 1.136 / 1.2, pompier: 1.279 / 1.2, docteur: 1.136 / 1.2, agent: 1.175 / 1.2, chantier: 1.270 / 1.2, fermier: 1.184 / 1.2, peintre: 1.169 / 1.2, mecano: 1.245 / 1.2, savant: 1.136 / 1.2, facteur: 1.175 / 1.2, sauveteur: 1.136 / 1.2, pilote: 1.175 / 1.2, cowboy: 1.183 / 1.2, rockeur: 1.335 / 1.2, dj: 1.223 / 1.2, boulanger: 1.516 / 1.2, elfe: 1.337 / 1.2, nain: 1.358 / 1.2, princesse: 1.251 / 1.2, paladin: 1.136 / 1.2, basket: 1.136 / 1.2, tennis: 1.337 / 1.2, boxeur: 1.136 / 1.2, skateur: 1.365 / 1.2, surfeur: 1.240 / 1.2, skieur: 1.185 / 1.2, karate: 1.136 / 1.2, nageur: 1.136 / 1.2, cycliste: 1.246 / 1.2, baseball: 1.186 / 1.2, golfeur: 1.257 / 1.2, sumo: 1.214 / 1.2, pompom: 1.266 / 1.2, hockey: 1.269 / 1.2, pilotef: 1.136 / 1.2, grimpeur: 1.236 / 1.2, cosmo: 1.136 / 1.2, cyborg: 1.234 / 1.2, pirateespace: 1.268 / 1.2, laser: 1.136 / 1.2, mecha: 1.136 / 1.2, androide: 1.136 / 1.2, chatcosmique: 1.202 / 1.2, scaphandre: 1.206 / 1.2, marin: 1.176 / 1.2, capitaine: 1.195 / 1.2, amiral: 1.175 / 1.2, bouee: 1.176 / 1.2, spationaute: 1.136 / 1.2, cornet: 1.321 / 1.2, pandaroux: 1.136 / 1.2, poire: 1.279 / 1.2, braise: 1.322 / 1.2, jardin: 1.164 / 1.2, pasteque: 1.149 / 1.2, pomme: 1.189 / 1.2, orange: 1.229 / 1.2, citron: 1.269 / 1.2, peche: 1.229 / 1.2, kiwi: 1.076 / 1.2, cerise: 1.367 / 1.2 }; // skins Blender : même taille que les autres (le corps de base mesure 1.2 avec ses mèches)
 function prepModel(root, key) {
   root.updateMatrixWorld(true);
   let sk = null; const sks = [];
@@ -569,7 +582,8 @@ function block(z, bx, amp, spd, ph, o) {
   o = o || {};
   const y = o.y || 0, hammer = !!o.hammer, hw = hammer ? 0.75 : 1.5, hd = hammer ? 0.75 : 0.8, h = 1.6;
   let m;
-  if (hammer) {
+  if (o.mk && !hammer) { m = new T.Group(); m.position.set(bx, 0, z); world.add(m); } // habillage fourni par la map
+  else if (hammer) {
     // pendule : boule rose à étoile sous un portique violet/jaune
     m = new T.Group(); world.add(m);
     // marteau géant : tête rayée rose/blanc, bouts jaunes à étoile, manche violet (comme l'illustration)
@@ -610,7 +624,7 @@ function block(z, bx, amp, spd, ph, o) {
       else [-1, 1].forEach(sd => { const c = p.clone(); c.scale.setScalar(1.5); c.rotation.z = -sd * Math.PI / 2; c.position.set(sd * 0.05, y + 1.05, 0); mm.add(c); });
     });
   }
-  blocks.push({ z, bx, amp, spd, ph, x: bx, y, hw, hd, h, hammer, m, vx: 0 });
+  blocks.push({ z, bx, amp, spd, ph, x: bx, y, hw, hd, h, hammer, m, vx: 0, mk: !!o.mk });
 }
 function ballZone(zs, ze, x0, x1, every, top) { spawners.push({ zs, ze, x0, x1, every, top: top || 0, t: 1 }); }
 /* objets roulants Higgsfield : ballon de plage, donut, tonneau, pièce d'or, météorite (selon MAP.roll) */
@@ -683,6 +697,7 @@ function rollMesh() {
   let spin;
   if (kind === 'meteorite' || kind === 'lave') { spin = meteorMesh(); }
   else if (kind === 'lune') { spin = moonRock(); }
+  else if (MAP_ROLL[kind]) { spin = new T.Group(); spin.add(MAP_ROLL[kind].clone()); }
   else if (rollTpl[kind]) { spin = new T.Group(); spin.add(rollTpl[kind].clone()); }
   else spin = new T.Mesh(ballGeo, ballMats[(Math.random() * 4) | 0]);
   g.add(spin); world.add(g);
@@ -865,6 +880,28 @@ const MAPS = {
     build() { foraineBuild(this); },
     botX(r) { return foraineBot(this, r); },
     noJump: z => (z > 119 && z < 127) || (z > 137 && z < 144) || (z > 154 && z < 161) || (z > 170 && z < 232)
+  },
+  tourni: {
+    name: 'Tournicotron', type: 'survival', time: 120, tag: 'Survie', col: '#c4483c', img: 'img/tourni3d.jpg', dglb: 'maps/tourni.glb', tick: tourniTick, hit: tourniHit, botS: tourniBot,
+    build() { tourniBuild(this); },
+    spawn(i, n) { const a = i / n * Math.PI * 2, d = 6.4 + (i % 3) * 2.3; return [Math.cos(a) * d, 1, 10 + Math.sin(a) * d]; }
+  },
+  glou: {
+    name: 'Glouglouville', deep: true, type: 'survival', time: 95, tag: 'Survie', col: '#1496aa', img: 'img/glou3d.jpg', dglb: 'maps/glou.glb', tick: glouTick, hit() { }, botS: glouBot, deathY() { return (this.wy == null ? -4 : this.wy) - 0.7; },
+    build() { glouBuild(this); },
+    spawn(i, n) { return [-8.75 + (i % 6) * 3.5, 1, 4 + ((i / 6) | 0) * 2.6]; }
+  },
+  ronf: {
+    name: 'Ronflopolis', deep: true, type: 'race', time: 200, tag: 'Course', col: '#7850c8', img: 'img/ronf3d.jpg', dglb: 'maps/ronf.glb', tick: ronfTick, hit: ronfHit,
+    build() { ronfBuild(this); }, botX(r) { return ronfBot(this, r); }, noJump: z => (z > 26 && z < 52.4) || (z > 156 && z < 212)
+  },
+  grib: {
+    name: 'Gribouillistan', deep: true, type: 'race', time: 200, tag: 'Course', col: '#e16e1e', img: 'img/grib3d.jpg', roll: 'colle', dglb: 'maps/grib.glb', tick: gribTick, hit: gribHit,
+    build() { gribBuild(this); }, botX(r) { return gribBot(this, r); }, noJump: z => z > 168 && z < 206
+  },
+  flip: {
+    name: 'Flipperator', type: 'final', type0: 'final', finY: 12, time: 130, tag: 'Finale', col: '#d728a0', img: 'img/flip3d.jpg', roll: 'bille', dglb: 'maps/flip.glb', tick: flipTick, hit: flipHit, ballY: z => flipY(z),
+    build() { flipBuild(this); }, botX(r) { return flipBot(this, r); }
   },
   volcan: {
     name: 'Volcan Pétillant', type: 'race', time: 200, tag: 'Course', col: '#ff6a1a', img: 'img/volcan3d.jpg', roll: 'lave', dglb: 'maps/volcan.glb', tick: volcanTick, hit: volcanHit,
@@ -1660,7 +1697,256 @@ function slidePose(r, dt) { // toboggan : le perso plonge sur le ventre, bras en
   r.inner.rotation.x = r.inner.rotation.x * (1 - r.slP) + a * r.slP; r.inner.position.y = 0.42 * r.slP; r.inner.rotation.z = clamp(-r.vel.x * 0.04, -0.35, 0.35) * r.slP;
   const b = r.look && r.look.userData.bones; if (b) for (const n of ['LeftArm', 'RightArm']) if (b[n]) { qTmp.setFromAxisAngle(FOR_AX, (n === 'LeftArm' ? 1 : -1) * 2.1 * r.slP); b[n].o.quaternion.copy(b[n].q).multiply(qTmp); }
 }
-const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle', 'foraine'];
+/* ================= 5 maps : Tournicotron, Glouglouville, Ronflopolis, Gribouillistan, Flipperator ================= */
+// temps écoulé depuis le « GO ! », identique chez l'hôte et chez les invités
+function mapEl(M) { if (state !== 'play' && state !== 'end') { M.t0 = null; return 0; } const e = time - (M.time - clock); if (M.t0 == null || (state === 'play' && e < M.t0)) M.t0 = e; return Math.max(0, time - M.t0); }
+const mapTexC = {};
+function mapTex(kind) { // sols dessinés : patchwork, papier à carreaux
+  if (mapTexC[kind]) return mapTexC[kind];
+  const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext && cv.getContext('2d'); let map = null; const R = rng(kind.length * 7);
+  if (x && x.fillRect) {
+    if (kind === 'quilt') { const C = ['#ff9ac0', '#8ee0c8', '#b49cf0', '#ffd98a', '#8cc4ff', '#ffb0a0', '#c8f0a0', '#f4c0f0']; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const X = i * 128, Y = j * 128, t = (i * 3 + j * 5) % 4; x.fillStyle = C[(i * 3 + j * 5 + (j >> 1)) % 8]; x.fillRect(X, Y, 128, 128); x.fillStyle = 'rgba(255,255,255,0.38)'; if (t === 0) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { x.beginPath(); x.arc(X + 16 + a * 32, Y + 16 + b * 32, 7, 0, 6.3); x.fill(); } if (t === 1) for (let a = 0; a < 4; a++) { x.fillRect(X + a * 32, Y, 14, 128); x.fillRect(X, Y + a * 32, 128, 14); } if (t === 2) for (let a = 0; a < 4; a++) x.fillRect(X + a * 32, Y, 14, 128); x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 4; x.setLineDash([12, 8]); x.strokeRect(X + 6, Y + 6, 116, 116); x.setLineDash([]); } }
+    else if (kind === 'papier') { x.fillStyle = '#efdfb8'; x.fillRect(0, 0, N, N); x.strokeStyle = '#6f9fdc'; x.lineWidth = 4; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, N); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(N, i * 64); x.stroke(); } x.strokeStyle = '#f0606a'; x.lineWidth = 7; x.beginPath(); x.moveTo(3, 0); x.lineTo(3, N); x.stroke(); }
+    else if (kind === 'flip') { x.fillStyle = '#1b1a58'; x.fillRect(0, 0, N, N); x.strokeStyle = '#3a3fb0'; x.lineWidth = 5; for (let i = 0; i <= 2; i++) { x.beginPath(); x.moveTo(i * 256, 0); x.lineTo(i * 256, N); x.stroke(); x.beginPath(); x.moveTo(0, i * 256); x.lineTo(N, i * 256); x.stroke(); } x.fillStyle = '#5a5ae0'; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.beginPath(); x.arc(128 + i * 256, 128 + j * 256, 9, 0, 6.3); x.fill(); } }
+    map = new T.CanvasTexture(cv); map.encoding = T.sRGBEncoding; map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 4;
+  }
+  return mapTexC[kind] = new T.MeshPhongMaterial({ color: kind === 'flip' ? 0x9a90c0 : kind === 'papier' ? 0xe8e8e8 : 0xe0e0e0, map, shininess: kind === 'flip' ? 90 : 12, specular: kind === 'flip' ? 0x5555aa : 0x111111, emissive: kind === 'flip' ? 0x0c0c26 : 0x000000 });
+}
+function mplat(M, x0, x1, z0, z1, top, o) { // plateforme habillée : matière, bandeau, dessous, rambardes
+  o = o || {}; const p = plat(x0, x1, z0, z1, top, 0xffffff), w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; p.mesh.visible = false; if (o.rail != null) p.rail = true; if (o.ice) p.ice = true; if (o.deep) p.deep = o.deep;
+  const g = new T.BoxGeometry(w, 0.6, d); g.translate(cx, top - 0.3, cz); if (typeof o.mat === 'string') worldUV(g, o.sz || 8); world.add(new T.Mesh(g, typeof o.mat === 'string' ? mapTex(o.mat) : PM(o.mat, 60)));
+  if (o.trim != null) { const b = rbox(w + 0.5, 0.75, d + 0.12, 0.18, PM(o.trim, 60)); b.position.set(cx, top - 0.92, cz); world.add(b); }
+  if (o.under != null) { const u = rbox(w - 0.7, 1.4, d - 0.7, 0.3, PM(o.under, 30)); u.position.set(cx, top - 1.95, cz); world.add(u); }
+  if (o.rail != null) for (const ex of [x0, x1]) { for (const h of [0.55, 1.05]) { const b = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, d, 8), PM(o.rail, 80)); b.rotation.x = Math.PI / 2; b.position.set(ex, top + h, cz); world.add(b); } for (let z = z0 + 0.3; z <= z1; z += 3.2) { const c = new T.Mesh(new T.SphereGeometry(0.26, 10, 8), PM(o.post || o.rail, 80)); c.position.set(ex, top + 1.3, z); world.add(c); const q = new T.Mesh(new T.CylinderGeometry(0.14, 0.17, 1.3, 8), PM(o.rail, 80)); q.position.set(ex, top + 0.6, z); world.add(q); } }
+  return p;
+}
+const mapCol = (n, C) => loadMapGlb('maps/' + n + '.glb', null, null).then(g => { if (g) g.traverse(m => { if (m.isMesh && C[m.material.name] != null) m.material.color.setHex(C[m.material.name]).convertSRGBToLinear(); }); });
+const mPut = (n, f) => { const w = world; loadMapGlb('maps/' + n + '.glb', null, null).then(g => { if (g && world === w) f(g); }); };
+const mTint = (g, c) => { const o = g.clone(); o.traverse(m => { if (m.isMesh && m.material.name === 'corps') m.material = PM(c, 90); }); return o; };
+function mkSlide(M, o) { // toboggan générique : profil doux, deux pentes, tremplin
+  const z1 = o.z0 + o.L + o.kick, y = z => { const u = z - o.z0; if (u <= 0) return o.H; if (u < o.L) { const t = u / o.L; return o.H * (1 - t + 0.06 * Math.sin(4 * Math.PI * t)); } const k = (u - o.L) / o.kick; return k * k * 0.9; };
+  const S = M.slide = { z0: o.z0, z1, y, grade: z => (y(z - 0.1) - y(z + 0.1)) / 0.2, half: o.half, boost: o.boost || [] };
+  const p = plat(-o.half, o.half, o.z0, z1, o.H, 0xffffff); p.mesh.visible = false; p.slope = y;
+  const NZ = 64, zs = []; for (let i = 0; i <= NZ; i++) zs.push(o.z0 + (z1 - o.z0) * i / NZ);
+  const glow = c => { const q = new T.Color(c).convertSRGBToLinear(); return new T.MeshPhongMaterial({ color: q, emissive: q.clone().multiplyScalar(0.2), shininess: 50, specular: 0x2a2a2a, side: T.DoubleSide }); };
+  const ribbon = (pts, mat, sel) => { const m = pts.length, P = [], I = []; zs.forEach(z => { const h = y(z); pts.forEach(([x, dy]) => P.push(x, h + dy, z)); }); for (let i = 0; i < NZ; i++) { if (sel && !sel(i)) continue; for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = a + m, e = c + 1; I.push(a, c, b, b, c, e); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); world.add(new T.Mesh(g, mat)); };
+  const n = o.cols.length, h = o.half;
+  if (o.bands) o.cols.forEach((c, k) => ribbon([[-h, 0.25], [-h * 0.8, 0.05], [-h * 0.4, 0], [0, 0], [h * 0.4, 0], [h * 0.8, 0.05], [h, 0.25]], glow(c), i => ((i / 4) | 0) % n === k));
+  else o.cols.forEach((c, i) => { const lw = 2 * h / n, x0 = -h + i * lw, pts = []; for (let k = 0; k <= 6; k++) { const t = k / 6; pts.push([x0 + t * lw, 0.14 * Math.pow(Math.abs(t * 2 - 1), 4)]); } ribbon(pts, glow(c)); });
+  for (const sd of [-1, 1]) { const pts = []; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; pts.push([sd * (h + 0.55) - sd * 0.6 * Math.cos(a), 1.2 * Math.sin(a) + 0.02]); } if (o.bands) o.cols.forEach((c, k) => ribbon(pts, glow(c), i => ((i / 4) | 0) % n === k)); else ribbon(pts, glow(o.rim)); ribbon([[sd * (h + 1.15), 0.05], [sd * (h + 1.15), -1.1]], glow(o.rim)); }
+  ribbon([[-h - 1.1, -1.1], [h + 1.1, -1.1]], glow(o.rim));
+  M.chev = []; if (!atlChevGeo) { const s = new T.Shape(); s.moveTo(-0.7, 0); s.lineTo(0, 0.55); s.lineTo(0.7, 0); s.lineTo(0.7, -0.3); s.lineTo(0, 0.25); s.lineTo(-0.7, -0.3); s.closePath(); atlChevGeo = new T.ShapeGeometry(s); }
+  for (const [x, z] of S.boost) for (let k = 0; k < 3; k++) { const zz = z + k * 1.1, g = new T.Group(); g.position.set(x, y(zz) + 0.12, zz); g.rotation.x = Math.atan(S.grade(zz)); const m = new T.Mesh(atlChevGeo, new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide, transparent: true })); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.scale.setScalar(1.7); g.add(m); world.add(g); M.chev.push({ m, k }); }
+}
+function slideHit(r) {
+  const S = MAP.slide; if (!S || !onSlide(r)) return; r.pos.x = clamp(r.pos.x, -S.half + 0.45, S.half - 0.45);
+  if (r.grounded) for (const [x, z] of S.boost) if (Math.abs(r.pos.x - x) < 1.4 && r.pos.z > z - 0.6 && r.pos.z < z + 2.8) r.vel.z = Math.max(r.vel.z, 20);
+  if (!(r.fly > 0) && r.pos.z > S.z1 - 0.6) { r.vel.y = Math.max(r.vel.y, 8.5); r.vel.z = Math.max(r.vel.z, 11); r.grounded = false; r.airT = 1; r.fly = 1.4; if (r === me) { buzz(30); sfx('jump'); } }
+}
+function mkBun(M, b, c1, c2, cap) { // champignon rebondissant
+  const g = new T.Group(); g.position.set(b.x, b.y, b.z); if (b.tilt) g.rotation.x = b.tilt; world.add(g); b.g = g; b.t = 0; b.x0 = b.x;
+  for (let k = 0; k < 3; k++) { const s = new T.Mesh(new T.TorusGeometry(b.R - 0.32, 0.32, 10, 22), k === 1 ? PM(c2, 80) : GM(c1, 0.55)); s.rotation.x = Math.PI / 2; s.position.y = 0.3 + k * 0.42; g.add(s); }
+  const q = new T.Mesh(new T.CylinderGeometry(b.R - 0.3, b.R - 0.3, 1.1, 20), GM(cap, 0.55)); q.position.y = 0.7; g.add(q); const st = new T.Mesh(new T.ShapeGeometry(starShape(b.R * 0.6, b.R * 0.26)), PM(0xffffff)); st.rotation.x = -Math.PI / 2; st.position.y = 1.27; g.add(st);
+  const rg = new T.Mesh(new T.RingGeometry(b.R + 0.15, b.R + 0.45, 28), new T.MeshBasicMaterial({ color: c1 })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.05; g.add(rg);
+}
+function bunHit(r, M) {
+  for (const b of M.buns) { const dx = r.pos.x - b.x, dz = r.pos.z - b.z, d = Math.hypot(dx, dz) || 0.01, R = b.R + 0.5; if (d > R || Math.abs(r.pos.y - b.y) > 1.5) continue; const nx = dx / d, nz = dz / d; r.pos.x = b.x + nx * R; r.pos.z = b.z + nz * R; b.t = 1; if (r.inv <= 0) { r.vel.set(nx * 10, 5, nz * 9); r.stun = 0.35; r.inv = 0.4; r.grounded = false; if (r === me) { buzz(25); sfx('punch'); } } }
+}
+const mobPos = (c, t) => { const u = ((t * c.v + c.p) % 2 + 2) % 2, k = u < 1 ? u : 2 - u; return { x: c.x0 + (c.x1 - c.x0) * k, dir: u < 1 ? 1 : -1 }; };
+function mobHit(r, L, R, h) { // moutons, canards... qui traversent la piste
+  for (const c of L) { const dx = r.pos.x - c.x, dz = r.pos.z - c.z, d = Math.hypot(dx, dz) || 0.01, ry = r.pos.y - (c.y || 0); if (d > R || ry > h || ry < -0.8) continue; const nx = dx / d, nz = dz / d; r.pos.x = c.x + nx * R; r.pos.z = c.z + nz * R; if (r.inv <= 0) { r.vel.set(nx * 8 + (c.dir || 0) * 3, 4.5, nz * 8); r.stun = 0.5; r.inv = 0.5; r.grounded = false; hitBuzz(r, [40, 20, 30]); if (r === me) sfx('punch'); } }
+}
+function bestLane(r, lo, hi, danger, step) { // les bots choisissent le passage le plus sûr
+  if (r.lnT > time && r.lnT < time + 1) return r.tx; let best = r.pos.x, bs = 1e9;
+  for (let x = lo; x <= hi + 0.01; x += step || 1.6) { let s = Math.abs(x - r.pos.x) * 0.22 + Math.random() * (1.3 - r.react); for (let k = 1; k < 6; k++) s += danger(x, r.pos.z + k * 1.5, time + k * 0.25); if (s < bs) { bs = s; best = x; } }
+  r.lnT = time + 0.25; return best;
+}
+function barJump(r, s, inp, p) { // le bot saute au bon moment par-dessus une barre qui arrive, en courant vers elle ; p = chance de réussir
+  const h = barHit(s, r.pos.x, r.pos.z), sg = Math.sign(h.t * s.w) || 1, qx = r.pos.x - (s.cx || 0) - h.dx * h.t, qz = r.pos.z - s.z - h.dz * h.t, mx = h.dz * sg, mz = -h.dx * sg;
+  if (!r.grounded && r.bjOk && r.bjK) { inp.x = -mx; inp.z = -mz; return; } if (Math.abs(r.pos.y - s.y) > 1 || qx * mx + qz * mz < 0) { r.bjK = 0; return; }
+  const v = Math.max(0.3, Math.abs((s.w - (r.gp && r.gp.spin || 0)) * h.t)) + 4, t = (h.d - 0.92) / v; if (t < 0.6 && !r.bjK) { r.bjK = 1; r.bjOk = Math.random() < p; r.bjT = 0.215 + Math.random() * 0.05; } if (t > 0.8) r.bjK = 0;
+  if (r.bjK && r.bjOk && t < 0.5) { inp.x = -mx; inp.z = -mz; if (t < r.bjT && r.grounded) inp.jump = true; }
+}
+
+/* ---- A. Tournicotron : boîte à musique géante, trois anneaux qui tournent de plus en plus vite ---- */
+const TRN = [{ r0: 0, r1: 6.65, d: 1, w: 0.26, a: 0.0075, m: 0.8 }, { r0: 6.65, r1: 10.65, d: -1, w: 0.2, a: 0.006, m: 0.6, out: 72 }, { r0: 10.65, r1: 14.8, d: 1, w: 0.16, a: 0.005, m: 0.42, out: 38 }];
+const accel = (e, w, a, m) => { const t = (m - w) / a; return e < t ? w * e + a * e * e / 2 : w * t + a * t * t / 2 + m * (e - t); };
+function tourniBuild(M) {
+  ['tourni', 'tourni_cle', 'tourni_roue', 'tourni_anneau1', 'tourni_anneau2', 'tourni_anneau3'].forEach(n => mapCol(n, { creme: 0xffeccc, cuivre: 0xd08a4a, cuivref: 0x8a5230, peau: 0xffd8c0, framb: 0xc0305e, sarcelle: 0x22a49c }));
+  M.rings = TRN.map((q, i) => { const p = discPlat(0, 10, q.r1, 0, 0xffffff); p.mesh.visible = false; p.rin = q.r0; p.spin = 0; return { ...q, p, g: null, vy: 0, i }; });
+  sweeper(10, 0.42, 0, 13.6); sweeper(10, -0.55, 1.95, 9.5); const [a, b] = sweepers; a.fn = () => accel(M.el || 0, 0.42, 0.0095, 1.5) + 0.2; b.fn = () => -accel(M.el || 0, 0.55, 0.006, 1.1) - 0.9; M.arms = [a, b]; b.piv.parent.children.filter(o => o !== b.piv).forEach(o => { o.visible = false; });
+  mPut('tourni_cle', g => { M.cle = g; g.position.set(0, 0, 10); world.add(g); });
+  [1, 2, 3].forEach(i => mPut('tourni_anneau' + i, g => { M.rings[i - 1].g = g; g.position.set(0, 0, 10); world.add(g); }));
+  mPut('tourni_roue', g => { M.gears = [[17.6, -2.6, 2, 0.55, 1], [-17.4, -3, 5, 0.7, -1], [-15.5, -3.2, 22, 0.6, 1], [16.5, -2.8, 19.5, -0.6, -1], [0, -4.4, -6.5, 0, 1]].map(([x, y, z, ry, s]) => { const o = g.clone(); o.position.set(x, y, z); o.rotation.y = Math.atan2(x, z - 10); o.scale.setScalar(1.25); world.add(o); return { o, s }; }); });
+}
+function tourniTick() {
+  const M = MAP; if (!M || !M.rings) return; const e = M.el = mapEl(M);
+  for (const q of M.rings) {
+    const w = Math.min(q.m, q.w + q.a * e); q.p.spin = q.d * w; const on = !q.out || e < q.out; q.p.alive = on;
+    if (q.g) { q.g.rotation.y = q.d * accel(e, q.w, q.a, q.m); if (q.out && e > q.out - 3.5 && on) q.g.position.y = Math.sin(time * 40) * 0.07; else if (!on) { const f = e - q.out; q.g.position.y = -12 * f * f; q.g.visible = f < 3; } else { q.g.position.y = 0; q.g.visible = true; } }
+    if (q.out && state === 'play' && Math.abs(e - (q.out - 3.5)) < 0.05 && M.warn !== q.i) { M.warn = q.i; toast('Attention, le bord va tomber !'); }
+  }
+  M.arms[0].w = Math.min(1.5, 0.42 + 0.0095 * e); M.arms[1].y = 1.95 + Math.max(0, 26 - e) * 0.3; M.arms[1].piv.parent.position.y = M.arms[1].y; M.arms[1].w = -Math.min(1.1, 0.55 + 0.006 * e); if (e === 0) M.warn = -1;
+  if (M.cle) M.cle.rotation.y = -time * 0.6; if (M.gears) for (const q of M.gears) q.o.rotation.z = time * 0.5 * q.s;
+}
+function tourniHit(r) { const dx = r.pos.x, dz = r.pos.z - 10, d = Math.hypot(dx, dz) || 0.01; if (d < 3.1 && r.pos.y < 5 && r.pos.y > -1) { r.pos.x = dx / d * 3.1; r.pos.z = 10 + dz / d * 3.1; } }
+function tourniBot(r, inp) {
+  const M = MAP, e = M.el || 0, dx = r.pos.x, dz = r.pos.z - 10, d = Math.hypot(dx, dz) || 0.01, lim = e > 66 ? 6.3 : e > 32 ? 10.2 : 14.2;
+  if (r.gR == null || r.tt < 0) { r.gR = 4 + Math.random() * (lim - 5.2); r.gA = (Math.random() - 0.5) * 1.4; r.tt = 1.5 + Math.random() * 2.5; } r.gR = Math.min(r.gR, lim - 1.1);
+  const nx = dx / d, nz = dz / d, sp = r.gp && r.gp.spin ? r.gp.spin * d : 0, k = clamp((r.gR - d) * 0.8, -1, 1), t = clamp(r.gA - sp * 0.12, -1, 1); inp.x = nx * k + nz * t; inp.z = nz * k - nx * t; const l = Math.hypot(inp.x, inp.z); if (l > 1) { inp.x /= l; inp.z /= l; }
+  barJump(r, M.arms[0], inp, 0.93 + r.react * 0.07 - e * 0.0026); return inp;
+}
+
+/* ---- B. Glouglouville : la baignoire se remplit, on grimpe sur les savons ---- */
+function glouLayout() { // rangées : z, profondeur, hauteur, colonnes présentes
+  const R = [], X = [-7.5, -2.5, 2.5, 7.5], T = [[0, 1, 2, 3], [0, 1, 3], [1, 2, 3], [0, 1, 2, 3], [0, 2, 3], [0, 1, 2]]; let z = 18, y = 0;
+  for (let i = 0; i < 20; i++) { y += 1.1; const big = i === 6 || i === 13; if (big) { R.push({ z0: z, z1: z + 9.6, y, big: true, xs: X }); z += 9.6; } else { R.push({ z0: z, z1: z + 3, y, xs: T[i % 6].map(k => X[k]), slip: i % 5 === 3 }); z += 3; } }
+  return { R, z, y };
+}
+const GLO = glouLayout(), GLO_TOP = GLO.y + 1.1;
+const glouW = e => Math.min(GLO_TOP - 1.0, -4 + Math.max(0, e - 4) * 0.36 + Math.pow(Math.max(0, e - 4), 2) * 0.0056);
+function glouBuild(M) {
+  mapCol('glou', { creme: 0xe2c8d8, blanc: 0xffffff, mousse: 0xffffff, rose: 0xff9ac4, menthe: 0x8ff0d8, violet: 0x9a7cf0, turq: 0x3ad0c4 });
+  M.el = 0; const C = [0xff9ac4, 0x8ff0d8, 0xffe45a, 0xb9a0ff, 0xffb27a, 0x8ad4ff];
+  mplat(M, -11, 11, 1, 18, 0, { mat: 0xffd84a, trim: 0xff9a3a });
+  for (let i = 0; i < 40; i++) { const R = rng(i + 4), h = new T.Mesh(new T.CylinderGeometry(0.2 + R() * 0.5, 0.2 + R() * 0.5, 0.05, 12), PM(0xf0b020, 20)); h.position.set((R() - 0.5) * 20, 0.02, 2 + R() * 15); world.add(h); }
+  GLO.R.forEach((q, i) => q.xs.forEach((x, j) => {
+    const p = plat(x - 2.5, x + 2.5, q.z0, q.z1, q.y, 0xffffff), c = C[(i * 2 + j * 3) % 6]; p.mesh.visible = false; p.deep = 3.4; if (q.slip) p.ice = true; const b = rbox(4.8, 3.4, q.z1 - q.z0 - 0.06, 0.32, PM(q.big ? 0xffd84a : c, q.slip ? 130 : 60)); b.position.set(x, q.y - 1.7, (q.z0 + q.z1) / 2); world.add(b);
+    if (j === 0 && !q.big) for (const mx of [-7.5, -2.5, 2.5, 7.5]) if (!q.xs.includes(mx)) { const lo = plat(mx - 2.55, mx + 2.55, q.z0, q.z1, q.y - 1.1, 0xffffff); lo.mesh.visible = false; lo.deep = 2.4; const u = rbox(5.0, 2.4, 3, 0.3, PM(0xffffff, 40)); u.position.set(mx, q.y - 2.3, (q.z0 + q.z1) / 2); world.add(u); } // creux de mousse : on ne tombe pas, mais il faut contourner
+    if (!q.big) { const m = rbox(2.6, 0.12, 1.2, 0.05, PM(0xffffff, 80)); m.position.set(x, q.y + 0.0, (q.z0 + q.z1) / 2); world.add(m); }
+    if (q.slip) for (let k = 0; k < 5; k++) { const R = rng(i * 9 + j * 5 + k), f = new T.Mesh(new T.SphereGeometry(0.25 + R() * 0.3, 9, 6), PM(0xffffff, 30)); f.scale.y = 0.4; f.position.set(x + (R() - 0.5) * 4, q.y + 0.05, q.z0 + 0.4 + R() * 2.2); world.add(f); }
+  }));
+  const tz = GLO.z; M.topZ = tz + 6; mplat(M, -8, 8, tz, tz + 12, GLO_TOP, { mat: 0xff8ab8, trim: 0xffffff, deep: 3 }); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, f = new T.Mesh(new T.SphereGeometry(0.7, 10, 8), PM(0xffffff, 20)); f.position.set(Math.cos(a) * 8, GLO_TOP - 0.6, tz + 6 + Math.sin(a) * 6); world.add(f); }
+  const b1 = GLO.R[6], b2 = GLO.R[13]; sweeper((b1.z0 + b1.z1) / 2, 1.3, b1.y, 4.4, -5); sweeper((b1.z0 + b1.z1) / 2, -1.3, b1.y, 4.4, 5); sweeper((b2.z0 + b2.z1) / 2, -1.5, b2.y, 4.4, -5); sweeper((b2.z0 + b2.z1) / 2, 1.5, b2.y, 4.4, 5); sweeper(tz + 6, 1.7, GLO_TOP, 7.4); M.topArm = sweepers[4];
+  forMerge(0);
+  const g = new T.PlaneGeometry(74, 140, 18, 30); M.water = new T.Mesh(g, new T.MeshPhongMaterial({ color: new T.Color(0x35c4ec).convertSRGBToLinear(), emissive: new T.Color(0x1a7aa8).convertSRGBToLinear(), transparent: true, opacity: 0.86, shininess: 140, specular: 0xffffff, side: T.DoubleSide })); M.water.rotation.x = -Math.PI / 2; M.water.position.set(0, -4, 42); world.add(M.water);
+  M.foam = []; const R = rng(8), fm = PM(0xffffff, 15); for (let i = 0; i < 46; i++) { const f = new T.Mesh(new T.SphereGeometry(0.6 + R() * 1.1, 10, 7), fm), x = (R() < 0.5 ? -1 : 1) * (11 + R() * 14), z = -8 + R() * 104; f.scale.y = 0.55; f.position.set(x, 0, z); world.add(f); M.foam.push({ f, x, z, ph: R() * 6 }); }
+  M.bub = []; const bm = new T.MeshPhongMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.34, shininess: 160, specular: 0xffffff, depthWrite: false }); for (let i = 0; i < 26; i++) { const f = new T.Mesh(new T.SphereGeometry(0.35 + R() * 0.8, 14, 10), bm); world.add(f); M.bub.push({ f, x: (R() - 0.5) * 34, z: R() * 96, v: 1.2 + R() * 1.6, ph: R() * 40 }); }
+  M.ducks = []; mPut('glou_canard', q => { [[-16, 6, 1.5], [16, 20, 1.2], [-17, 44, 1.7], [17, 58, 1.3], [-15, 80, 1.2], [15, -4, 1.9]].forEach(([x, z, s], i) => { const o = q.clone(); o.scale.setScalar(s); world.add(o); M.ducks.push({ o, x, z, i }); }); });
+  M.jet = new T.Mesh(new T.CylinderGeometry(1.5, 2.1, 46, 16, 1, true), new T.MeshPhongMaterial({ color: new T.Color(0x7fe4ff).convertSRGBToLinear(), emissive: new T.Color(0x2a9ac8).convertSRGBToLinear(), transparent: true, opacity: 0.8, shininess: 120, side: T.DoubleSide })); world.add(M.jet);
+}
+function glouTick() {
+  const M = MAP; if (!M || !M.water) return; const e = M.el = mapEl(M), w = M.wy = glouW(e); M.water.position.y = w;
+  const P = M.water.geometry.attributes.position; if (!M.wx) M.wx = Float32Array.from(P.array); for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(M.wx[i * 3] * 0.35 + time * 1.7) * 0.2 + Math.cos(M.wx[i * 3 + 1] * 0.3 - time * 1.3) * 0.2); P.needsUpdate = true;
+  for (const f of M.foam) f.f.position.set(f.x + Math.sin(time * 0.4 + f.ph) * 0.8, w + 0.15 + Math.sin(time * 1.4 + f.ph) * 0.15, f.z);
+  for (const b of M.bub) { const h = ((time * b.v + b.ph) % 34); b.f.position.set(b.x + Math.sin(time + b.ph) * 0.8, w + h, b.z); b.f.visible = h < 32; }
+  for (const d of M.ducks) { d.o.position.set(d.x + Math.sin(time * 0.3 + d.i * 2) * 2, w - 0.2 + Math.sin(time * 1.6 + d.i) * 0.2, d.z + Math.cos(time * 0.24 + d.i) * 3); d.o.rotation.set(Math.sin(time * 1.6 + d.i) * 0.08, Math.sin(time * 0.3 + d.i) * 1.2 + Math.PI, 0); }
+  M.jet.position.set(-27, w + 23, 45); M.jet.rotation.y = time * 3; M.jet.scale.y = Math.max(0.05, (30.5 - w) / 46); M.jet.position.y = (30.5 + w) / 2;
+}
+function glouBot(r, inp) {
+  const M = MAP, z = r.pos.z, e = M.el || 0;
+  if (z > GLO.z + 1.5) { const s = M.topArm; if (r.tt < 0) { r.tx = (Math.random() - 0.5) * 10; r.gz = M.topZ + (Math.random() - 0.5) * 7; r.tt = 1.2 + Math.random() * 2; } inp.x = clamp((r.tx - r.pos.x) * 0.6, -1, 1); inp.z = clamp((r.gz - z) * 0.6, -1, 1); barJump(r, s, inp, 0.68 + r.react * 0.22); return inp; }
+  const y = r.grounded ? r.pos.y : (r.gy || 0); r.gy = y; const q = GLO.R.find(k => k.y > y + 0.25 && k.z1 > z - 0.1), xs = q ? q.xs : [-4, 0, 4]; if (r.lane == null) r.lane = clamp(r.pos.x + (Math.random() - 0.5) * 7, -8, 8);
+  const tx = q ? nearest(xs, r.pos.x + (r.lane - r.pos.x) * 0.35) + clamp(r.lane * 0.12, -1, 1) : clamp(r.pos.x, -6, 6), nz = q ? q.z0 : GLO.z, side = nz < z - 0.05, off = Math.abs(tx - r.pos.x);
+  if (r.wait > 0) { r.wait -= 1 / 60; inp.z = 0; inp.x = 0; } else { if (Math.random() < 0.012 * (1.2 - r.react)) r.wait = 0.3 + Math.random() * 1.0; // les moins bons hésitent
+    inp.x = clamp((tx - r.pos.x) * 0.9, -1, 1); inp.z = side ? 0 : off > 2.3 && nz - z < 1 ? -0.1 : 1; if (r.grounded && (side ? off < 4.2 : nz - z < 1.3 && off < 2.4) && (q ? q.y : GLO_TOP) > r.pos.y + 0.3) inp.jump = true; }
+  for (const s of sweepers) if (Math.abs(z - s.z) < 5 && Math.abs(r.pos.x - (s.cx || 0)) < 5) barJump(r, s, inp, 0.5 + r.react * 0.4); return inp;
+}
+
+/* ---- C. Ronflopolis : lit géant, moutons, oreillers trampolines, réveils, vent de la lune, chaussette-toboggan ---- */
+const RON_L = [-4.6, 0, 4.6];
+function ronfBuild(M) {
+  ['ronf', 'ronf_mouton'].forEach(n => mapCol(n, { nuage: 0xf0eaff, mousse: 0xffffff, blanc: 0xffffff, lavande: 0xb8a4f4, menthe: 0x9af0dc, creme: 0xfff0dc }));
+  const Q = { mat: 'quilt', sz: 8, trim: 0xb87a44, under: 0x7a5ac0, rail: 0xb87a44, post: 0xffd98a }; M.mob = []; const sheep = (z, v, p, y) => { for (const k of [0, 1]) M.mob.push({ z, x0: -5.6, x1: 5.6, v, p: p + k, y: y || 0, g: null }); };
+  mplat(M, -8, 8, -9.6, 14, 0, Q); mplat(M, -6.5, 6.5, 14, 30, 0, Q); sheep(19.5, 0.36, 0); sheep(25.5, 0.42, 0.5);
+  const pad = (z0, z1) => RON_L.forEach((x, i) => { const p = plat(x - 1.95, x + 1.95, z0, z1, 0.2, 0xffffff, { kind: 'pad' }); p.pil = [0xff9ac0, 0x8ee0c8, 0xb49cf0, 0xffd98a, 0x8cc4ff][(i + (z0 | 0)) % 5]; M.pil.push(p); }); M.pil = [];
+  pad(30.2, 34.8); pad(36.4, 41.4); pad(44.4, 49.4);
+  mplat(M, -6.5, 6.5, 52.3, 92, 0, Q); M.bells = [60, 69, 78]; M.bells.forEach((z, i) => block(z, 0, 3.7, 1.5 + i * 0.2, i * 1.6, { hammer: true, span: 13, mk: true })); sheep(86, 0.44, 0.2);
+  mplat(M, -5, 5, 92, 124, 0, { ...Q, rail: null }); M.wind = [95, 122];
+  for (let i = 0; i < 8; i++) mplat(M, -5.5, 5.5, 124 + i * 3, 127 + i * 3, 1.1 * (i + 1), { mat: [0xb49cf0, 0x8ee0c8, 0xff9ac0, 0xffe08a][i % 4], trim: 0xffffff, deep: 3 });
+  mplat(M, -6.5, 6.5, 148, 158, 8.8, { ...Q, deep: 3 }); mkSlide(M, { z0: 158, L: 42, kick: 5, H: 8.8, half: 6.5, bands: true, cols: [0xff7ab0, 0xfff0d8, 0x5fd0c0, 0xfff0d8, 0x9a7cf0, 0xfff0d8], rim: 0xfff0d8, boost: [[-3, 166], [3.2, 178], [-1, 190]] });
+  mplat(M, -7.5, 7.5, 211, 262, 0, Q); sheep(222, 0.4, 0); sheep(229, 0.5, 0.6); block(237, 0, 4.2, 1.8, 0, { hammer: true, span: 15, mk: true }); M.bells.push(237); finishZ = 250;
+  for (let i = 0; i < 15; i++) for (let k = 0; k < 2; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x5a3a9a : 0xffffff, -7 + i, 0.03, 250.5 + k);
+  cp(-6); cp(28); cp(53.4); cp(93, -2, 2); cp(149, -4, 4, 8.8); cp(213, -4, 4); forMerge(0);
+  for (const p of M.pil) p.mesh.visible = false; mPut('ronf_oreiller', g => M.pil.forEach(p => { p.tramp.parent.visible = false; const o = mTint(g, p.pil); o.position.set((p.x0 + p.x1) / 2, -0.75, (p.z0 + p.z1) / 2); o.scale.z = (p.z1 - p.z0) / 5; world.add(o); p.o3 = o; }));
+  mPut('ronf_mouton', g => M.mob.forEach(c => { c.g = g.clone(); world.add(c.g); })); mPut('ronf_reveil', g => blocks.forEach(b => { if (!b.mk) return; b.m.children.slice().forEach(o => b.m.remove(o)); const o = g.clone(); o.scale.setScalar(1.02); b.m.add(o); }));
+  mPut('ronf_lit', g => { g.position.set(0, -0.3, 251.5); g.scale.set(1.1, 1.55, 1.1); const lit = g; lit.children.forEach(o => { o.material.side = T.DoubleSide; }); world.add(lit); lit.visible = false; });
+  const w1 = PM(0xb87a44, 60); [-8.4, 8.4].forEach(x => { const c = new T.Mesh(new T.CylinderGeometry(0.7, 0.8, 9, 14), w1); c.position.set(x, 4.5, 250); world.add(c); const s = new T.Mesh(new T.SphereGeometry(1.15, 16, 12), GM(0xffd98a, 0.5)); s.position.set(x, 9.6, 250); world.add(s); }); const S = new T.Shape(); S.absarc(0, 0, 8.4, 0, Math.PI, false); S.absarc(0, 0, 6.2, Math.PI, 0, true); const ar = new T.Mesh(new T.ExtrudeGeometry(S, { depth: 0.7, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 1, curveSegments: 22 }), PM(0x9a7cf0, 60)); ar.scale.y = 0.55; ar.position.set(0, 8, 249.65); world.add(ar); for (let i = 1; i < 8; i++) { const a = i / 8 * Math.PI, st = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.28), { depth: 0.2, bevelEnabled: false }), GM(0xffe27a, 0.6)); st.position.set(Math.cos(a) * 7.3, 8 + Math.sin(a) * 7.3 * 0.55, 249.3); world.add(st); }
+  M.gust = []; const gm = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }); for (let i = 0; i < 22; i++) { const R = rng(i + 60), o = new T.Mesh(new T.BoxGeometry(2.4 + R() * 2, 0.07, 0.07), gm); world.add(o); M.gust.push({ o, y: 0.5 + R() * 4, z: 95 + R() * 27, p: R() * 30, v: 17 + R() * 9 }); } M.gm = gm;
+  M.zz = []; for (let i = 0; i < 3; i++) { const g = new T.Group(), m = GM(0xffffff, 0.8); [[0, 0.8, 1.6, 0.35, 0], [0, 0, 2.0, 0.35, 0.78], [0, -0.8, 1.6, 0.35, 0]].forEach(([x, y, w, h, a]) => { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.35), m); b.position.set(x, y, 0); b.rotation.z = a; g.add(b); }); world.add(g); M.zz.push(g); }
+}
+const ronWind = t => { const u = ((t % 4.4) + 4.4) % 4.4; return u < 2.2 ? 0 : u < 2.6 ? (u - 2.2) / 0.4 : u < 4.0 ? 1 : (4.4 - u) / 0.4; };
+function ronfTick() {
+  const M = MAP; if (!M || !M.mob) return;
+  for (const c of M.mob) { const p = mobPos(c, time), h = Math.abs(Math.sin(time * 5 + c.p * 9)); c.x = p.x; c.dir = p.dir; if (c.g) { c.g.position.set(p.x, (c.y || 0) + h * 0.7, c.z); c.g.rotation.set(0, p.dir > 0 ? 0 : Math.PI, Math.sin(time * 10 + c.p) * 0.09); } }
+  for (const p of M.pil) if (p.o3) { const k = p.squash || 0; p.o3.scale.y = 1 - k * 0.5; }
+  const w = ronWind(time); M.gm.opacity = 0.6 * w; for (const g of M.gust) g.o.position.set(-16 + ((time * g.v + g.p) % 34), g.y, g.z);
+  M.zz.forEach((g, i) => { const u = ((time * 0.35 + i / 3) % 1); g.position.set(-24 + u * 9, 24 + u * 11, 138); g.scale.setScalar(0.6 + u * 1.5); g.rotation.z = Math.sin(time * 2 + i) * 0.2; }); if (M.chev) M.chev.forEach(c => { c.m.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(time * 9 - c.k * 1.3)); });
+}
+function ronfHit(r, dt) { const M = MAP; if (!M || !M.mob) return; mobHit(r, M.mob, 1.45, 1.35); if (r.pos.z > M.wind[0] && r.pos.z < M.wind[1] && r.pos.y > -1 && r.pos.y < 6) r.pos.x += ronWind(time) * 4.3 * (dt || 0.0167); slideHit(r); }
+function ronfBot(M, r) {
+  const z = r.pos.z; if (z > 26 && z < 51.5) return nearest(RON_L, r.pos.x) + (r.miss && z < 36 ? 2 : 0);
+  if (z > 90 && z < 123) return -1.6 - ronWind(time + 0.3) * (2.2 + r.react * 1.6);
+  const near = M.mob.some(c => c.z > z - 1 && c.z - z < 9); if (near) return bestLane(r, -5, 5, (x, zz, t) => { let s = 0; for (const c of M.mob) { const d = Math.hypot(mobPos(c, t).x - x, c.z - zz); if (d < 2.3) s += (2.3 - d) * 2; } return s; });
+  if (z > 156 && z < 206) return wander(r, -5, 5); return wander(r, -4.2, 4.2);
+}
+
+/* ---- D. Gribouillistan : cahier géant, ponts-crayons, règle, gommes, avions en papier, peinture qui glisse, taille-crayon ---- */
+const GRI_L = [-4.6, 0, 4.6];
+function gribBuild(M) {
+  ['grib', 'grib_avion', 'grib_colle', 'grib_gomme'].forEach(n => mapCol(n, { papier: 0xfffaf0, blanc: 0xffffff }));
+  const Q = { mat: 'papier', sz: 8, trim: 0x2a7ae0, under: 0xe8a04a, rail: 0xffc62e, post: 0xe8303f }, regle = s => { mPut('grib_regle', g => { s.piv.children.slice().forEach(o => s.piv.remove(o)); s.piv.parent.children.filter(o => o !== s.piv).forEach(o => { o.visible = false; }); const o = g.clone(); o.scale.x = s.L / 6.1; s.piv.add(o); }); };
+  const gom = (z, a, v, p, y) => { block(z, 0, a, v, p, { y: y || 0, mk: true }); }; const ruler = (z, w, y, L) => { sweeper(z, w, y, L); regle(sweepers[sweepers.length - 1]); };
+  mplat(M, -8, 8, -9.6, 14, 0, Q); GRI_L.forEach(x => { const p = plat(x - 1.2, x + 1.2, 13.9, 31.1, 0, 0xffffff); p.mesh.visible = false; });
+  mplat(M, -6.5, 6.5, 31, 66, 0, Q); ruler(39, 1.6); gom(48, 3.6, 1.5, 0); gom(56, 3.6, -1.7, 2);
+  M.av = [mover(0, 6.6, 68, 74.6, 0.1, 2.2, 0.9, 0), mover(0, 6.6, 76.6, 83.2, 0.1, 2.2, -1.0, 1.6)];
+  mplat(M, -6.5, 6.5, 85.2, 126, 0, Q); ballZone(125, 87, -5, 5, 1.7); M.pud = [];
+  [[-3, 94, 3.1, 0xff5a7a], [3.2, 100, 3, 0x3a9aff], [-1.6, 107.5, 3.4, 0xffc61a], [3.4, 115, 2.9, 0x5ac84a], [-3.4, 118.5, 2.8, 0xa05aff]].forEach(([x, z, r, c]) => { const p = discPlat(x, z, r, 0.02, c); p.mesh.visible = false; p.ice = true; const R = rng(z | 0), S = new T.Shape(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, q = r * (i % 26 % 3 === 0 ? 1.12 : 0.9) * (0.94 + R() * 0.12); i ? S.lineTo(Math.cos(a) * q, Math.sin(a) * q) : S.moveTo(Math.cos(a) * q, Math.sin(a) * q); } const m = new T.Mesh(new T.ShapeGeometry(S), PM(c, 140)); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.035, z); world.add(m); for (let k = 0; k < 5; k++) { const a = R() * 6.28, d = r * (1.2 + R() * 0.4), q = new T.Mesh(new T.CircleGeometry(0.16 + R() * 0.3, 12), PM(c, 140)); q.rotation.x = -Math.PI / 2; q.position.set(x + Math.cos(a) * d, 0.035, z + Math.sin(a) * d); world.add(q); } });
+  const BK = [0xe8303f, 0x2a8fe0, 0x4fd05a, 0xffc62e, 0x7a3fd0, 0xff8a2a]; for (let i = 0; i < 6; i++) { mplat(M, -5.5, 5.5, 126 + i * 3, 129 + i * 3, 1.1 * (i + 1), { mat: BK[i], trim: 0xfff4dc, under: BK[i], deep: 3 }); }
+  mplat(M, -6.5, 6.5, 144, 170, 6.6, { ...Q, deep: 3 }); ruler(151, 1.8, 6.6); ruler(162, -1.9, 6.6);
+  mkSlide(M, { z0: 170, L: 26, kick: 5, H: 6.6, half: 6.5, cols: [0xff5a7a, 0xff9a2a, 0xffd23f, 0x5ac84a, 0x3a9aff, 0xa05aff], rim: 0xfff4dc, boost: [[0, 178], [-4, 186]] });
+  mplat(M, -7.5, 7.5, 206, 262, 0, Q); gom(216, 4.2, 1.9, 0); ruler(230, 2.0); ballZone(243, 208, -5.6, 5.6, 1.9); finishZ = 246;
+  for (let i = 0; i < 15; i++) for (let k = 0; k < 2; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x2a5ae0 : 0xffffff, -7 + i, 0.03, 246.5 + k);
+  cp(-6, -4.6, 4.6); cp(12.4, 0, 0, 0, GRI_L); cp(32); cp(64.5); cp(86.4); cp(145, -4, 4, 6.6); cp(207.4, -4, 4); forMerge(0);
+  mPut('grib_crayon', g => { GRI_L.forEach((x, i) => { const o = mTint(g, [0xe8303f, 0x2a8fe0, 0x4fd05a][i]); o.position.set(x, 0, 22.6); o.scale.set(1.42, 1.3, 1.03); world.add(o); }); [-8.7, 8.7].forEach((x, i) => { const o = mTint(g, i ? 0x2a8fe0 : 0xe8303f); o.position.set(x, 4.4, 246); o.rotation.x = -Math.PI / 2; o.scale.set(1.5, 1.5, 0.72); world.add(o); }); });
+  mPut('grib_gomme', g => blocks.forEach(b => { if (!b.mk) return; b.m.children.slice().forEach(o => b.m.remove(o)); const o = g.clone(); o.scale.set(0.8, 0.9, 0.86); o.position.y = b.y; b.m.add(o); }));
+  mPut('grib_avion', g => M.av.forEach(p => { p.mesh.children.slice().forEach(o => p.mesh.remove(o)); p.mesh.material = new T.MeshBasicMaterial({ visible: false }); const o = g.clone(); o.traverse(m => { if (m.isMesh) m.material.side = T.DoubleSide; }); o.scale.set(1.2, 1, 1.07); o.position.set(0, 0.53, -0.4); p.mesh.add(o); p.pl = o; }));
+  const ban = new T.Group(), cols = [0xe8303f, 0xffc62e, 0x2a8fe0, 0x4fd05a, 0xff8a2a]; for (let i = 0; i < 12; i++) { const t = i / 11, s = new T.Shape(); s.moveTo(-0.7, 0); s.lineTo(0.7, 0); s.lineTo(0, -1.5); const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshLambertMaterial({ color: new T.Color(cols[i % 5]).convertSRGBToLinear(), side: T.DoubleSide })); m.position.set(-7.7 + 15.4 * t, 10.4 - 6 * t * (1 - t), 246); ban.add(m); } world.add(ban);
+  loadMapGlb('maps/grib_colle.glb', null, null).then(g => { MAP_ROLL.colle = g; });
+}
+const MAP_ROLL = {};
+function gribTick() { const M = MAP; if (!M || !M.av) return; for (const p of M.av) if (p.pl) { p.pl.rotation.z = Math.cos(time * p.spd + p.ph) * -0.12 * Math.sign(p.spd); p.pl.position.y = 0.53; } if (M.chev) M.chev.forEach(c => { c.m.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(time * 9 - c.k * 1.3)); }); }
+function gribHit(r) { slideHit(r); }
+function gribBot(M, r) {
+  const z = r.pos.z; if (z > 9 && z < 32) { if (r.pl == null || z < 9.6) r.pl = nearest(GRI_L, r.pos.x + (Math.random() - 0.5) * 3); return r.pl + (r.miss && z > 18 && z < 21 ? 1.6 : 0); }
+  if (z > 64 && z < 84) return moverBot(r, M.av, 0); if (z > 168 && z < 202) return wander(r, -5, 5); return wander(r, -4.2, 4.2);
+}
+
+/* ---- E. Flipperator : flipper géant à escalader, la couronne tout en haut ---- */
+const FLP = [[-10, 0], [14, 0], [44, 5.1], [64, 5.1], [94, 10.2], [110, 10.2], [126, 13.4], [146, 13.4]];
+const flipY = z => { for (let i = 1; i < FLP.length; i++) if (z <= FLP[i][0]) { const [a, b] = FLP[i - 1], [c, d] = FLP[i]; return b + (d - b) * clamp((z - a) / (c - a), 0, 1); } return 13.4; };
+const flipA = t => { const u = ((t % 2.6) + 2.6) % 2.6; return u < 0.14 ? u / 0.14 : u < 0.5 ? 1 : u < 1.0 ? 1 - (u - 0.5) / 0.5 : 0; };
+function flipBuild(M) {
+  const S = (x0, x1, z0, z1) => { const p = plat(x0, x1, z0, z1, 0, 0xffffff); p.mesh.visible = false; p.slope = flipY; p.rail = false;
+    const cuts = [z0, ...FLP.map(f => f[0]).filter(z => z > z0 && z < z1), z1], P = [], I = [], U = []; cuts.forEach((z, i) => { const y = flipY(z); P.push(x0, y, z, x1, y, z); U.push(x0 / 8, z / 8, x1 / 8, z / 8); if (i) { const a = i * 2 - 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); const h = g.toNonIndexed(); h.computeVertexNormals(); world.add(new T.Mesh(h, mapTex('flip'))); const P2 = P.map((v, i) => i % 3 === 1 ? v - 1.6 : v), g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); g2.setIndex(I); g2.computeVertexNormals(); world.add(new T.Mesh(g2, new T.MeshPhongMaterial({ color: 0x140a3a, side: T.DoubleSide }))); };
+  S(-9.4, 9.4, -10, 25); S(-9.4, -3, 25, 30); S(3, 9.4, 25, 30); S(-9.4, 9.4, 30, 146);
+  const hole = GM(0xff3a7a, 1); [[-3, 27.5, 0.2, 5], [3, 27.5, 0.2, 5], [0, 25, 6, 0.2], [0, 30, 6, 0.2]].forEach(([x, z, w, d]) => { const m = new T.Mesh(new T.BoxGeometry(w, 0.12, d), hole); m.position.set(x, flipY(z) + 0.05, z); m.rotation.x = -Math.atan(0.17); world.add(m); });
+  M.arr = []; [[0, 6], [0, 9], [0, 36], [0, 40], [-5, 66], [5, 66], [0, 80], [0, 84], [0, 112], [0, 116], [0, 120]].forEach(([x, z], i) => { const s = new T.Shape(); s.moveTo(-1.6, 0); s.lineTo(0, 1.2); s.lineTo(1.6, 0); s.lineTo(1.6, -0.7); s.lineTo(0, 0.5); s.lineTo(-1.6, -0.7); s.closePath(); const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshBasicMaterial({ color: [0x4fe8ff, 0xff5ad0, 0xffe04a][i % 3], side: T.DoubleSide, transparent: true })), h = new T.Group(), gr = (flipY(z + 0.5) - flipY(z - 0.5)); h.position.set(x, flipY(z) + 0.07, z); h.rotation.x = -Math.atan(gr); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.scale.y = 1; h.add(m); world.add(h); M.arr.push({ m, i }); });
+  M.buns = [[-5.5, 34], [0, 34.5], [5.5, 34], [-3, 40], [3, 40], [-6, 70], [0, 71], [6, 70], [-3, 77, 2.6], [4, 83, 3], [-5, 88, 2.4], [2, 90, 3], [-4, 115], [4, 115], [0, 121.5, 4.5]].map(([x, z, amp], i) => ({ x, z, R: 1.2, y: flipY(z), amp: amp || 0, v: 1.1 + (i % 3) * 0.25, p: i, tilt: -Math.atan(flipY(z + 0.5) - flipY(z - 0.5)) }));
+  sweeper(51, 1.7, 5.1, 7.6); sweeper(59, -1.9, 5.1, 7.6); sweeper(102, 2.1, 10.2, 7.8); ballZone(126, 66, -7.5, 7.5, 1.35, 13.4); ballZone(62, 31, -7.5, 7.5, 2.2, 5.1);
+  if (FINAL) crownAt(0, 15.1, 135); else { finishZ = 132; for (let i = 0; i < 18; i++) for (let k = 0; k < 2; k++) box(1, 0.05, 1, (i + k) % 2 ? 0x1b1b4f : 0xffffff, -8.5 + i, 13.43, 132.5 + k); }
+  cp(-6, -5, 5); cp(31, -5, 5, flipY(31)); cp(47, -5, 5, 5.1); cp(65, -5, 5, flipY(65)); cp(96, -5, 5, 10.2); cp(127.5, -5, 5, 13.4); forMerge(0);
+  M.buns.forEach((b, i) => mkBun(M, b, [0x4fe8ff, 0xff5ad0, 0x9aff5a][i % 3], 0xffffff, [0x2a78ff, 0xe8249a, 0x3ac04a][i % 3]));
+  M.bats = [[-7.9, 18, 1], [7.9, 18, -1]].map(([x, z, s]) => ({ x, z, s, y: flipY(z), g: null })); mPut('flip_bat', g => M.bats.forEach(b => { b.g = g.clone(); b.g.position.set(b.x, b.y, b.z); world.add(b.g); }));
+  loadMapGlb('maps/flip_bille.glb', null, null).then(g => { MAP_ROLL.bille = g; });
+}
+const batA = (b, t) => { const a = 0.5 - flipA(t) * 1.0; return b.s > 0 ? a : Math.PI - a; }; // angle du batteur (au repos il descend vers les joueurs, puis il claque vers le haut)
+function flipTick(dt) {
+  const M = MAP; if (!M || !M.bats) return; for (const b of M.bats) if (b.g) b.g.rotation.y = batA(b, time);
+  for (const b of M.buns) { if (b.amp) { b.x = b.x0 + b.amp * Math.sin(time * b.v + b.p); b.g.position.x = b.x; } if (b.t > 0) b.t = Math.max(0, b.t - dt * 4); const k = 1 + 0.22 * Math.sin(b.t * Math.PI); b.g.scale.set(k, 2 - k, k); }
+  for (const a of M.arr) a.m.material.opacity = 0.3 + 0.7 * Math.max(0, Math.sin(time * 5 - a.i * 0.9));
+}
+function flipHit(r) {
+  const M = MAP; if (!M || !M.bats) return; bunHit(r, M); if (r.pos.y > flipY(r.pos.z) - 2) r.pos.x = clamp(r.pos.x, -8.5, 8.5); if (r.pos.z < -9.5) r.pos.z = -9.5; if (r.pos.z > 137.5) r.pos.z = 137.5;
+  for (const b of M.bats) { const a = batA(b, time), ux = Math.cos(a), uz = -Math.sin(a), px = r.pos.x - b.x, pz = r.pos.z - b.z, t = clamp(px * ux + pz * uz, 0, 5.7), dx = px - ux * t, dz = pz - uz * t, d = Math.hypot(dx, dz) || 0.01, ry = r.pos.y - b.y; if (d > 1.35 || ry > 1.5 || ry < -0.8) continue;
+    const u = ((time % 2.6) + 2.6) % 2.6; if (u < 0.32) { if (!(r.fly > 0)) { r.pos.z += 0.3; r.vel.set(ux * 1.5 * b.s * 0, 9, 13); r.grounded = false; r.fly = 0.85; r.inv = 0.5; if (r === me) { buzz(40); sfx('jump'); } } } else { r.pos.x = b.x + ux * t + dx / d * 1.35; r.pos.z = b.z + uz * t + dz / d * 1.35; } }
+}
+function flipBot(M, r) {
+  const z = r.pos.z; if (z > 125) { if (z > 132 && MAP.type === 'final') { r.extHold = true; r.holdZ = 135; } return 0; }
+  if (z > 9 && z < 19) return r.react > 0.5 ? 0 : wander(r, -5, 5); if (z >= 19 && z < 31) return r.pos.x >= 0 ? 5.8 : -5.8;
+  return bestLane(r, -7.4, 7.4, (x, zz, t) => { let s = 0; for (const b of M.buns) { const bx = b.amp ? b.x0 + b.amp * Math.sin(t * b.v + b.p) : b.x, d = Math.hypot(bx - x, b.z - zz); if (d < 2.3) s += (2.3 - d) * 1.6; } for (const b of balls) { const p = b.m.position, bz = p.z - 7 * (t - time), d = Math.hypot(p.x - x, bz - zz); if (d < 2.2) s += (2.2 - d) * 1.6; } return s; }, 1.85);
+}
+const RACES = ['toboggan', 'marteaux', 'bonbon', 'nuit', 'atelier', 'volcan', 'arcenciel', 'pirate', 'jungle', 'foraine', 'ronf', 'grib'];
 /* ---- objets 3D Higgsfield (props) : remplacent les formes simples du décor ---- */
 const PROP_HIDE = /^(CLD\d+_|ISL\d+_|ISN\d+_|BLP_|DEC_donut|DEC_spr\d|DEC_l(stick|pop|sw)\d|DEC_gum\d|ENV_pad\d|ENV_bear)/;
 const PROP_FIX = { donut: [Math.PI / 2, 0, 0], sucette: [Math.PI / 2, 0, 0], tr_etoile: [0, Math.PI / 2, 0], tr_coeur: [0, Math.PI / 2, 0], tr_flocon: [0, Math.PI / 2, 0], tr_flamme: [0, Math.PI / 2, 0], tr_piece: [0, Math.PI / 2, 0] };
@@ -1991,6 +2277,7 @@ const MAP_PROPS = {
     startDeco(w, 11, 6); finishDeco(w, 312, 3, 6);
     hotAir(w, 26, 18, 70, 7); prop('dirigeable', -28, 20, 150, 7, -0.6, w);
   },
+  tourni() { }, glou() { }, ronf(w) { balloons(w, -9.6, -0.3, 11, 1.1); balloons(w, 9.6, -0.3, 11, 1.1); }, grib(w) { balloons(w, -10.4, -0.3, 9, 1.1); balloons(w, 10.4, -0.3, 9, 1.1); }, flip() { },
   foraine(w) { // stands, îles, grande roue et manège sont dans maps/foraine*.glb
     hotAir(w, 34, 22, 60, 7); hotAir(w, -34, 26, 200, 8); prop('dirigeable', -30, 24, 130, 7, -0.6, w);
   },
@@ -2379,7 +2666,7 @@ function attachLook(r) {
   r.look = l; r.inner.add(l); l.position.set(0, 0, 0); l.rotation.set(0, 0, 0);
 }
 function platCovers(p, x, z) { // (x, z) est sur le sol de cette plateforme (rond, rectangle, ou plaque découpée)
-  if (p.hex) { const dx = x - p.cx, dz = z - p.cz; if (dx * dx + dz * dz > p.rad * p.rad) return false; }
+  if (p.hex) { const dx = x - p.cx, dz = z - p.cz, dd = dx * dx + dz * dz; if (dd > p.rad * p.rad || (p.rin && dd < p.rin * p.rin)) return false; }
   else if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) return false;
   if (p.mask) { const m = p.mask, i = Math.min(m.nx - 1, ((x - p.x0) / 0.5) | 0), j = Math.min(m.nz - 1, ((z - p.z0) / 0.5) | 0); if (!m.b[j * m.nx + i]) return false; } // pas de sol visible ici : on tombe
   return true;
@@ -2398,7 +2685,7 @@ function sideBlock(r, x0, y0, z0) {
   let hit = false;
   const lo = Math.min(y0, r.pos.y), hi = Math.max(y0, r.pos.y);
   for (const p of plats) {
-    if (!p.alive || p.mov || p.vert || p.slope || p.kind === 'pad' || hi < p.top - 0.95 || lo > p.top - 0.37) continue;
+    if (!p.alive || p.mov || p.vert || p.slope || p.kind === 'pad' || hi < p.top - (p.deep || 0.95) || lo > p.top - 0.37) continue; // p.deep : bloc plein (on ne passe pas dessous)
     const x1 = r.pos.x, z1 = r.pos.z;
     if (!platCovers(p, x1, z1) || platCovers(p, x0, z0)) continue;
     const ex = platCovers(p, x1, z0), ez = platCovers(p, x0, z1);
@@ -2543,6 +2830,7 @@ function botInput(r, dt) {
   if (r.done || r.out) { inp.z = 0; return inp; }
   r.tt -= dt;
   const z = r.pos.z;
+  if (MAP.type === 'survival' && MAP.botS) return MAP.botS(r, inp);
   if (MAP.type === 'survival') {
     const layerTop = r.gp ? r.gp.top : r.pos.y;
     const dGoal = r.goal ? Math.hypot(r.goal.cx - r.pos.x, r.goal.cz - z) : 0;
@@ -2630,8 +2918,12 @@ function barSolid(s, r, posOnly) {
   } else { const v = r.vel.x * nx + r.vel.z * nz; if (v < 0) { r.vel.x -= nx * v; r.vel.z -= nz * v; } }
 }
 const onSlide = r => !!(MAP && MAP.slide) && r.pos.z > MAP.slide.z0 + 0.4 && r.pos.z < MAP.slide.z1 && r.pos.y < MAP.slide.y(r.pos.z) + 5 && r.pos.y > MAP.slide.y(r.pos.z) - 1;
+function deepFix(r) { // bousculé à l'intérieur d'un bloc plein : on ressort par sa face avant
+  for (const p of plats) if (p.deep && r.pos.x > p.x0 && r.pos.x < p.x1 && r.pos.z > p.z0 && r.pos.z < p.z1 && r.pos.y < p.top - 0.36 && r.pos.y > p.top - p.deep) { r.pos.z = p.z0 - 0.02; if (r.vel.z > 0) r.vel.z = 0; }
+}
 function step(r, inp, dt) {
   if (r.out) return;
+  if (MAP && MAP.deep) deepFix(r);
   if (inp.punch) doPunch(r);
   if (r.gp && r.gp.mov && r.grounded) r.pos.x += r.gp.vx * dt;
   if (r.gp && r.gp.conv && r.grounded) r.pos.z += r.gp.conv * dt;
@@ -2694,8 +2986,8 @@ function step(r, inp, dt) {
       }
     }
   }
-  if (MAP.hit) MAP.hit(r);
-  if (MAP.type === 'survival') { if (r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; refreshHq(); if (r === me) { bannerShow('ÉLIMINÉ', 'tu regardes les autres', 4000); sfx('lose'); camSnap = true; } } }
+  if (MAP.hit) MAP.hit(r, dt);
+  if (MAP.type === 'survival') { if (r.pos.y < (MAP.deathY ? MAP.deathY() : -28)) { r.out = true; outList.push(r); r.mesh.visible = false; refreshHq(); if (r === me) { bannerShow('ÉLIMINÉ', 'tu regardes les autres', 4000); sfx('lose'); camSnap = true; } } }
   else if (r.pos.y < (MAP.slide && r.pos.z > MAP.slide.z0 ? -9 : -9 + (cps[r.cpi] ? cps[r.cpi].y : 0))) { // on suit la chute un moment avant de réapparaître
     r.fallT = (r.fallT == null ? 1.1 : r.fallT) - dt; if (r.fallT <= 0) { r.fallT = null; respawn(r); }
   }
@@ -3447,7 +3739,7 @@ function buildGrid() {
   $('charsOkTxt').textContent = !hasChar(chPick) ? TR('ch_buy') + ' · ' + charCost(chPick) : eq ? TR('ch_equipped') : TR('ch_equip');
   $('charsOk').classList.toggle('on', eq);
 }
-const MAP_ORDER = ['toboggan', 'foraine', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
+const MAP_ORDER = ['toboggan', 'foraine', 'glou', 'ronf', 'tourni', 'grib', 'flip', 'pirate', 'nuit', 'marteaux', 'jungle', 'hexa', 'arcenciel', 'bonbon', 'atelier', 'volcan', 'couronne'];
 let mapSel = 0;
 const mapAt = i => MAP_ORDER[((i % MAP_ORDER.length) + MAP_ORDER.length) % MAP_ORDER.length]; // index toujours dans la liste, quel que soit le nombre de maps
 function buildMaps() {
@@ -4504,7 +4796,7 @@ function onTrack(r) {
   if (!r || r.out) return false;
   const g = groundAt(r.pos.x, r.pos.z, r.pos.y + 8);
   if (g) return r.pos.y >= g.top - 5;
-  if (MAP && MAP.type === 'survival') return r.pos.y > -24;
+  if (MAP && MAP.type === 'survival') return r.pos.y > (MAP.deathY ? MAP.deathY() : -24);
   return r.pos.y > -3;
 }
 function pickSpec() {
@@ -5632,7 +5924,7 @@ function remoteApply(r, dt) {
   r.pcd -= dt; r.punch -= dt; r.inv -= dt;
   if (r.tackleT > 0) { r.tackleT -= dt; tackleHits(r); }
   if (r.grounded) { const gp = groundAt(r.pos.x, r.pos.z, r.pos.y + 0.05); if (gp && gp.hex && !gp.disc && gp.t < 0) gp.t = 2.5; }
-  if (MAP.type === 'survival' && r.pos.y < -28) { r.out = true; outList.push(r); r.mesh.visible = false; return; }
+  if (MAP.type === 'survival' && r.pos.y < (MAP.deathY ? MAP.deathY() : -28)) { r.out = true; outList.push(r); r.mesh.visible = false; return; }
   if (state === 'play' && !r.done) {
     if (MAP.type === 'race' && r.pos.z > finishZ && r.pos.y > (MAP.finY != null && MAP.type0 === 'final' ? MAP.finY : MAP.ext ? MAP.ext.finTop - 1 : -1)) { r.done = true; qual.push(r); if (FINAL && !winner) { winner = r; crownOnHead(r); } }
     if (MAP.type === 'final' && crown && !winner && Math.hypot(r.pos.x - crown.x, r.pos.y + 0.7 - crown.y, r.pos.z - crown.z) < 1.4) { winner = r; r.done = true; qual = [r]; crownOnHead(r); toast(r.name + ' a la couronne'); }
@@ -5703,7 +5995,7 @@ const camT = new T.Vector3(), look = new T.Vector3();
 let last = performance.now();
 function updateWorld(dt) {
   if (MAP && MAP.tick) MAP.tick(dt);
-  for (const s of sweepers) { s.a = s.a0 + s.w * time; s.piv.rotation.y = s.a; }
+  for (const s of sweepers) { s.a = s.fn ? s.fn() : s.a0 + s.w * time; s.piv.rotation.y = s.a; }
   for (const b of blocks) {
     if (b.hitT > 0) { b.hitT -= dt; const k = Math.sin((0.45 - b.hitT) / 0.45 * Math.PI * 3) * Math.max(0, b.hitT) * 0.5; b.m.scale.set(1 + k, 1 - k, 1 + k); b.m.position.y = b.y * k; } else if (b.m.scale.y !== 1) { b.m.scale.set(1, 1, 1); b.m.position.y = 0; }
     if (b.laugh) { b.laughT -= dt; const t = 1.3 - b.laughT, k = t < 0.2 ? t / 0.2 * 1.2 : b.laughT < 0.25 ? Math.max(0, b.laughT / 0.25) : 1.1; b.laugh.scale.setScalar(1.2 * k); b.laugh.position.set(b.x, b.y + 3.1 + Math.sin(t * 8) * 0.08, b.z); if (b.laughT <= 0) { world.remove(b.laugh); b.laugh = null; } }
@@ -5719,6 +6011,7 @@ function updateWorld(dt) {
   if (crown && crown.fly) crownFly(dt);
   else if (crown && !crown.head) { crown.g.rotation.y += dt * 1.5; crown.g.position.y = crown.y + Math.sin(time * 2) * 0.15; }
   if (state === 'play' && NET.role !== 'guest') for (const s of spawners) { s.t -= dt; if (s.t <= 0) { s.t = s.every; const b = rollMesh(); b.m.position.set(s.x0 + Math.random() * (s.x1 - s.x0), s.top + 1, s.zs); b.ze = s.ze; balls.push(b); } }
+  if (MAP && MAP.ballY) for (const b of balls) b.m.position.y = MAP.ballY(b.m.position.z) + 1; // boules qui suivent la pente
   if (state === 'play' && NET.role !== 'guest' && MAP.meteors) meteorTick(dt);
   if (NET.role !== 'guest') for (let i = balls.length - 1; i >= 0; i--) {
     const b = balls[i], m = b.m;
