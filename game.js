@@ -5910,7 +5910,7 @@ function guestRound(o) {
   if (FINAL && MAP.type !== 'final') { const fz = MAP.type === 'survival' ? 10 : (finishZ || 0) + 1, gp = groundAt(0, fz, 300); crownAt(0, (gp ? gp.top : 0) + (MAP.type === 'survival' ? 6 : 6.5), fz); }
   field = o.f.map(i => runners[i]).filter(Boolean); specR = null; specOn = false; show('spec', false); show('joy', true); show('bJump', true);
   qual = []; winner = null; clock = MAP.time; NET.snap = null;
-  for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.buf = null; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
+  for (const r of runners) { const inF = field.includes(r); r.mesh.visible = inF; r.out = !inF; r.done = false; r.pos.set(0, -50, 0); r.tgt = null; r.buf = null; r.nx = null; r.ox = r.oz = 0; r.vel.set(0, 0, 0); r.cpi = 0; r.stun = 0; r.dive = 0; }
   NET.snapNew = false; NET.sendT = 0;
   introUI(field.length); netAck();
 }
@@ -6052,7 +6052,9 @@ function guestFrame(dt) {
   const rt = NET.clk ? clkAt(NET.clk, dt) : 0;
   for (const r of runners) {
     const a = r.tgt; if (!a || r === me) continue;
-    const p = bufAt(r, rt); if (p) { r.pos.set(p[0], p[1], p[2]); r.yaw = p[3]; }
+    const p = bufAt(r, rt); if (p) { // ox/oz : décalage laissé par une barre qui l'a poussé, résorbé en douceur
+      if (r.nx != null && Math.hypot(p[0] - r.nx, p[2] - r.nz) > 3) r.ox = r.oz = 0; const f = Math.exp(-5 * dt); r.ox = (r.ox || 0) * f; r.oz = (r.oz || 0) * f; r.nx = p[0]; r.nz = p[2];
+      r.pos.set(p[0] + r.ox, p[1], p[2] + r.oz); r.yaw = p[3]; }
     r.stun = a[5] & 1 ? 0.1 : 0; r.dive = a[5] & 2 ? 0.1 : 0; r.punch = a[5] & 4 ? 0.1 : 0; r.out = !!(a[5] & 8); r.done = !!(a[5] & 16); r.grounded = !!(a[5] & 32);
     r.vel.set(0, 0, a[6]); r.pcd = a[7]; r.mesh.visible = !r.out;
   }
@@ -6111,7 +6113,7 @@ function loop(now) {
       count -= dt; { const cv = count > 0.2 ? String(Math.ceil(count - 0.2)) : 'GO !'; if (countEl.textContent !== cv) { countEl.textContent = cv; countEl.classList.remove('pop'); void countEl.offsetWidth; countEl.classList.add('pop'); if (cv === 'GO !') sfx('win'); else sfx('tap'); } }
       if (count <= 0 && NET.role !== 'guest') { state = 'play'; setTimeout(() => { if (state !== 'count') countEl.textContent = ''; }, 700); }
     }
-    if (NET.role === 'guest') { guestLocal(dt); guestFrame(dt); if (state === 'play' || state === 'end') for (const r of field) for (const s of sweepers) barSolid(s, r, true); } // l'affichage des autres (en léger retard réseau) ne passe pas non plus dans les barres
+    if (NET.role === 'guest') { guestLocal(dt); guestFrame(dt); if (state === 'play' || state === 'end') for (const r of field) { for (const s of sweepers) barSolid(s, r, true); if (r !== me && r.nx != null) { r.ox = clamp(r.pos.x - r.nx, -3, 3); r.oz = clamp(r.pos.z - r.nz, -3, 3); } } } // l'affichage des autres (en léger retard réseau) ne passe pas non plus dans les barres
     else if (state === 'play' || state === 'end') {
       for (const r of field) { if (r.remote) remoteApply(r, dt); else step(r, r.bot ? botInput(r, dt) : (state === 'play' && !r.done ? playerInput() : (r === me && playerInput(), { x: 0, z: 0 })), dt); }
       for (let i = 0; i < field.length; i++) for (let j = i + 1; j < field.length; j++) {
