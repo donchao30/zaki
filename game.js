@@ -6394,7 +6394,8 @@ window.onZakiAuth = r => {
 window.onZakiAuthError = r => {
   const m = r && r.message;
   if (m === 'google-ios-client-manquant') { toast('Connexion Google iPhone pas encore configurée'); return; }
-  toast('Connexion annulée');
+  if (!m || m === 'annulé' || m === 'cancelled' || m === 'canceled') { toast('Connexion annulée'); return; }
+  toast(typeof TR === 'function' ? TR('lg_err_generic') : 'Connexion impossible, réessaie');
 };
 // appli web installée (écran d'accueil) ou appli intégrée : la fenêtre Google ne revient pas au jeu
 function useGoogleRedirect() {
