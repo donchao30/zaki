@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Zaki — Connexion Apple</title>
+  <style>
+    html,body{margin:0;height:100%;background:#2a1460;color:#fff;font:18px/1.4 sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}
+  </style>
+</head>
+<body>
+  <p>Retour à Zaki…</p>
+  <script>
+    (function () {
+      var raw = location.hash && location.hash.charAt(0) === '#' ? location.hash.slice(1) : location.search.slice(1);
+      var q = new URLSearchParams(raw);
+      var err = q.get('error');
+      var state = q.get('state') || '';
+      var idToken = q.get('id_token') || '';
+      var next = 'zaki://apple-auth?state=' + encodeURIComponent(state);
+      if (err) next += '&error=' + encodeURIComponent(err);
+      else if (idToken) next += '&id_token=' + encodeURIComponent(idToken);
+      else next += '&error=' + encodeURIComponent('missing_token');
+      location.replace(next);
+    })();
+  </script>
+</body>
+</html>

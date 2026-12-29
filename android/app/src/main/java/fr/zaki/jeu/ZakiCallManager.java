@@ -496,14 +496,8 @@ public final class ZakiCallManager {
     /** Récupère le jeton FCM si google-services.json est configuré (sans jamais planter sinon). */
     public static void fetchFcmTokenIfConfigured(Context context) {
         try {
-            // Même comportement que la 2.1 : FCM seulement si google-services.json est empaqueté.
-            // L'init manuelle de Firebase Auth (Apple) ne doit pas activer FCM.
-            if (!ZakiFirebase.isGoogleServicesPackaged(context)) {
-                Log.d(TAG, "google-services.json absent — FCM en attente.");
-                return;
-            }
             if (FirebaseApp.getApps(context).isEmpty()) {
-                Log.d(TAG, "FirebaseApp non initialisé — FCM en attente.");
+                Log.d(TAG, "FirebaseApp non initialisé (google-services.json absent) — FCM en attente.");
                 return;
             }
             FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {

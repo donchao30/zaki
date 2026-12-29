@@ -66,7 +66,7 @@ il appelle `AndroidAuth.signIn('google')` et attend `window.onZakiAuth(...)`.
 3. **Empreinte SHA-1** de la clé qui signe l'APK
    (`keytool -list -v -keystore ta-cle.jks` ; si l'appli est sur Google Play : Play Console >
    Intégrité de l'appli > Signature d'application > SHA-1). Ajoute aussi la SHA-1 de la clé d'importation.
-4. Enregistrer. `google-services.json` n'est pas nécessaire pour Google (Credential Manager) ni pour Apple (Firebase Auth initialisé à la main). Ne l'ajoute que pour activer FCM (notifications d'appel).
+4. Enregistrer. `google-services.json` n'est pas nécessaire pour Google (Credential Manager) ni pour Apple (Custom Tabs). Ne l'ajoute que pour activer FCM (notifications d'appel).
 
 ### 4.2 Code à ajouter dans l'APK (Credential Manager)
 
@@ -118,14 +118,17 @@ Le jeu se connecte alors à Firebase avec ce jeton (`signInWithCredential`) : m�
 
 ### 4.2b Apple sur Android
 
-Apple n'a pas de SDK natif Android. Une WebView embarquée n'est pas fiable : Apple répond en `form_post`, `shouldOverrideUrlLoading` ignore les POST, et `HTMLFormElement.submit()` ne déclenche pas l'événement `submit`.
+Apple n'a pas de SDK natif Android. Le SDK Firebase Auth Android consomme le jeton Apple : le renvoyer ensuite au jeu JS provoque `Duplicate credential received`.
 
-L'APK utilise donc le flux documenté Firebase Auth Android : `OAuthProvider` `apple.com` + Custom Tabs.
-Firebase reçoit le `form_post` sur `https://zaki-14cfe.firebaseapp.com/__/auth/handler` (Services ID `fr.zaki.jeu.signin`),
-puis renvoie le résultat à l'appli. Le pont récupère l'`idToken` Apple et le nonce brut, puis appelle
-`window.onZakiAuth({ provider: 'apple', idToken, nonce })`. Le jeu JS se connecte au même compte Firebase.
+L'APK ouvre donc Custom Tabs vers Apple avec un nonce généré par l'appli :
+- Services ID `fr.zaki.jeu.signin`
+- Return URL à ajouter : `https://donchao30.github.io/zaki/apple-callback.html`
+- `response_type=code id_token`, `response_mode=fragment` (pas de scope, sinon Apple impose `form_post`)
 
-Firebase Auth est initialisé à la main pour ce flux. `google-services.json` n'est pas empaqueté, donc FCM reste inactif comme en 2.1.
+La page `apple-callback.html` lit le fragment et renvoie `id_token` + `state` à `zaki://apple-auth`.
+Le pont appelle `window.onZakiAuth({ provider: 'apple', idToken, nonce })`. Le jeu JS utilise le jeton **une seule fois**.
+
+Les empreintes SHA-256 Firebase ne sont pas nécessaires pour ce flux Apple. `google-services.json` non plus.
 
 ### 4.3 Facebook (plus tard)
 

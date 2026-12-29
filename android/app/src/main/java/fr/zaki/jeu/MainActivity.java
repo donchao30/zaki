@@ -66,7 +66,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
     static final int REQ_AUDIO_PERM = 1001;
     static final int REQ_NOTIF_PERM = 1002;
     boolean appleAuthInFlight = false;
-    String lastAppleIdToken = null;
+    boolean appleCallbackReceived = false;
     String pendingAuthJs = null;
 
     WebView web;
@@ -183,7 +183,6 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         });
 
         initBilling();
-        ZakiAppleAuth.resumePending(this, appleAuthCallback());
         CallPayload incoming = CallPayload.fromIntent(getIntent());
         if (incoming != null && incoming.isValid()) {
             web.loadUrl(incoming.toDeepLinkUrl(URL));
@@ -192,6 +191,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         } else {
             web.loadUrl(URL);
         }
+        handleAppleCallback(getIntent());
     }
 
     @Override
@@ -202,6 +202,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         if (incoming != null && incoming.isValid()) {
             deliverIncomingCallToWebView(incoming);
         }
+        handleAppleCallback(intent);
     }
 
     void deliverIncomingCallToWebView(CallPayload payload) {
@@ -291,7 +292,14 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         super.onResume();
         web.onResume();
         if (billingReady) queryPendingPurchases();
-        ZakiAppleAuth.resumePending(this, appleAuthCallback());
+        if (appleAuthInFlight && !appleCallbackReceived) {
+            uiHandler.postDelayed(() -> {
+                if (appleAuthInFlight && !appleCallbackReceived) {
+                    appleAuthInFlight = false;
+                    ZakiAppleAuth.cancelIfPending(MainActivity.this, appleAuthCallback());
+                }
+            }, 900);
+        }
     }
     @Override protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
@@ -511,8 +519,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
             @Override
             public void onSuccess(String idToken, String rawNonce) {
                 appleAuthInFlight = false;
-                if (idToken != null && idToken.equals(lastAppleIdToken)) return;
-                lastAppleIdToken = idToken;
+                appleCallbackReceived = true;
                 String payload = "{provider:'apple',idToken:" + JSONObject.quote(idToken);
                 if (rawNonce != null && !rawNonce.isEmpty()) {
                     payload += ",nonce:" + JSONObject.quote(rawNonce);
@@ -524,6 +531,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
             @Override
             public void onError(String message) {
                 appleAuthInFlight = false;
+                appleCallbackReceived = true;
                 deliverAuthJs("window.onZakiAuthError({message:" + JSONObject.quote(message != null ? message : "erreur") + "})");
             }
         };
@@ -534,9 +542,17 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         else pendingAuthJs = code;
     }
 
+    void handleAppleCallback(Intent intent) {
+        if (!ZakiAppleAuth.isCallback(intent)) return;
+        appleCallbackReceived = true;
+        appleAuthInFlight = false;
+        ZakiAppleAuth.handleCallback(this, intent, appleAuthCallback());
+    }
+
     void appleSignIn() {
         if (appleAuthInFlight) return;
         appleAuthInFlight = true;
+        appleCallbackReceived = false;
         try {
             ZakiAppleAuth.start(this, appleAuthCallback());
         } catch (Exception e) {
