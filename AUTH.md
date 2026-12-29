@@ -66,7 +66,7 @@ il appelle `AndroidAuth.signIn('google')` et attend `window.onZakiAuth(...)`.
 3. **Empreinte SHA-1** de la clé qui signe l'APK
    (`keytool -list -v -keystore ta-cle.jks` ; si l'appli est sur Google Play : Play Console >
    Intégrité de l'appli > Signature d'application > SHA-1). Ajoute aussi la SHA-1 de la clé d'importation.
-4. Enregistrer (le fichier `google-services.json` n'est pas nécessaire pour ce pont).
+4. Enregistrer. `google-services.json` n'est pas nécessaire pour Google (Credential Manager) ni pour Apple (Custom Tabs). Ne l'ajoute que pour activer FCM (notifications d'appel).
 
 ### 4.2 Code à ajouter dans l'APK (Credential Manager)
 
@@ -107,13 +107,29 @@ void googleSignIn() {
         web.evaluateJavascript("window.onZakiAuth({provider:'google',idToken:" + tok + "})", null);
       }
       public void onError(androidx.credentials.exceptions.GetCredentialException e) {
-        web.evaluateJavascript("window.onZakiAuthError({message:'annulé'})", null);
+        boolean cancelled = e instanceof androidx.credentials.exceptions.GetCredentialCancellationException;
+        web.evaluateJavascript("window.onZakiAuthError({message:'" + (cancelled ? "annulé" : "erreur") + "'})", null);
       }
     });
 }
 ```
 
 Le jeu se connecte alors à Firebase avec ce jeton (`signInWithCredential`) : même compte que sur le site.
+
+### 4.2b Apple sur Android
+
+Apple n'a pas de SDK natif Android. Le SDK Firebase Auth Android consomme le jeton Apple : le renvoyer ensuite au jeu JS provoque `Duplicate credential received`.
+
+L'APK ouvre donc Custom Tabs vers Apple avec un nonce généré par l'appli :
+- Services ID `fr.zaki.jeu.signin`
+- Return URL à ajouter : `https://donchao30.github.io/zaki/apple-callback.html`
+- `response_type=code id_token`, `response_mode=fragment` (pas de scope, sinon Apple impose `form_post`)
+
+La page `apple-callback.html` lit le fragment, l'efface de l'historique, puis propose le bouton **Revenir à Zaki**.
+Le lien utilise `intent://apple-auth…#Intent;scheme=zaki;package=fr.zaki.jeu;…` pour ouvrir uniquement l'appli Zaki.
+Le pont appelle `window.onZakiAuth({ provider: 'apple', idToken, nonce })`. Le jeu JS utilise le jeton **une seule fois**.
+
+Les empreintes SHA-256 Firebase ne sont pas nécessaires pour ce flux Apple. `google-services.json` non plus.
 
 ### 4.3 Facebook (plus tard)
 

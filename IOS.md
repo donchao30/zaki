@@ -55,6 +55,7 @@ Le compte Apple Developer individuel a été payé le 22/12/2026. Attendre l'act
 3. Télécharger `GoogleService-Info.plist` (ne pas le committer s'il contient des IDs que tu préfères garder hors dépôt). Recopier :
    - `CLIENT_ID` → secret GitHub `GOOGLE_IOS_CLIENT_ID` **et** `ios/Config.xcconfig`
    - `REVERSED_CLIENT_ID` → secret `GOOGLE_REVERSED_CLIENT_ID` **et** `ios/Config.xcconfig`
+   Ces deux valeurs publiques sont déjà renseignées dans `ios/Config.xcconfig`.
 4. Authentication > Settings > Domaines autorisés : `donchao30.github.io` (déjà nécessaire pour le web).
 5. Les règles Firestore actuelles suffisent : chaque joueur lit / écrit / supprime uniquement `joueurs/{uid}`.
 

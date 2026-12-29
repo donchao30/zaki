@@ -35,12 +35,11 @@ final class IOSAuth: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
     }
 
     func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
-        presenter?.view.window
-            ?? UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
-                .first { $0.isKeyWindow }
-            ?? UIWindow()
+        if let window = presenter?.view.window { return window }
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        return windows.first { $0.isKeyWindow } ?? windows.first ?? UIWindow()
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
@@ -68,20 +67,33 @@ final class IOSAuth: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
     private func googleSignIn() {
         guard let presenter else { fail("erreur"); return }
         let iosClient = (Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let serverClient = (Bundle.main.object(forInfoDictionaryKey: "GIDServerClientID") as? String) ?? "465976346725-n1g4m10fnvl6kik5dacgfumt1f6db56q.apps.googleusercontent.com"
-        guard !iosClient.isEmpty, !iosClient.contains("REMPLACER") else {
+        let serverClient = ((Bundle.main.object(forInfoDictionaryKey: "GIDServerClientID") as? String) ?? "465976346725-n1g4m10fnvl6kik5dacgfumt1f6db56q.apps.googleusercontent.com")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !iosClient.isEmpty, !iosClient.contains("REMPLACER"), !iosClient.hasPrefix("$(") else {
             fail("google-ios-client-manquant")
             return
         }
         GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: iosClient, serverClientID: serverClient)
         GIDSignIn.sharedInstance.signIn(withPresenting: presenter) { [weak self] result, error in
             if let error {
+                let ns = error as NSError
                 let cancelled = (error as? GIDSignInError)?.code == .canceled
+                    || (ns.domain == "com.google.GIDSignIn" && ns.code == GIDSignInError.canceled.rawValue)
                 self?.fail(cancelled ? "annulé" : "erreur")
                 return
             }
-            guard let token = result?.user.idToken?.tokenString else { self?.fail("erreur"); return }
-            self?.succeed(["provider": "google", "idToken": token])
+            guard let user = result?.user else { self?.fail("erreur"); return }
+            user.refreshTokensIfNeeded { refreshed, refreshError in
+                if refreshError != nil {
+                    self?.fail("erreur")
+                    return
+                }
+                guard let token = (refreshed ?? user).idToken?.tokenString, !token.isEmpty else {
+                    self?.fail("erreur")
+                    return
+                }
+                self?.succeed(["provider": "google", "idToken": token])
+            }
         }
     }
 

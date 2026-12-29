@@ -1,4 +1,4 @@
-# Fabrique l'appli iPhone de Zaki (dossier ios/) sur un Mac GitHub (macos-latest).
+# Fabrique l'appli iPhone de Zaki (dossier ios/) sur un Mac GitHub (macos-15-intel).
 # Ori n'a pas besoin de Mac : la compilation, la signature et l'envoi TestFlight se font ici.
 #
 # Sur une pull request : build simulateur (pas de signature).
@@ -32,13 +32,19 @@ on:
 jobs:
   simulator:
     name: Build simulateur
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode.app
+          # macos-15-intel defaults to Xcode 16.4; Zaki uses APIs from the iOS 26 SDK.
+          XCODE_APP=""
+          for v in 26.3 26.2 26.1.1 26.1 26.0.1 26.0; do
+            if [ -d "/Applications/Xcode_${v}.app" ]; then XCODE_APP="/Applications/Xcode_${v}.app"; break; fi
+          done
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=/Applications/Xcode.app; fi
+          sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
           xcrun simctl list devices available | head -n 40
       - name: XcodeGen
@@ -74,7 +80,7 @@ jobs:
   testflight:
     name: Archive signée + TestFlight
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 60
     needs: simulator
     steps:
@@ -102,7 +108,14 @@ jobs:
           fi
       - name: Xcode
         if: steps.secrets.outputs.ready == 'true'
-        run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
+        run: |
+          XCODE_APP=""
+          for v in 26.3 26.2 26.1.1 26.1 26.0.1 26.0; do
+            if [ -d "/Applications/Xcode_${v}.app" ]; then XCODE_APP="/Applications/Xcode_${v}.app"; break; fi
+          done
+          if [ -z "$XCODE_APP" ]; then XCODE_APP=/Applications/Xcode.app; fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
       - name: XcodeGen
         if: steps.secrets.outputs.ready == 'true'
         run: brew install xcodegen
@@ -148,8 +161,6 @@ jobs:
       - name: Archiver
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           xcodebuild \
             -project Zaki.xcodeproj \
@@ -157,10 +168,6 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Zaki.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive
       - name: Exporter l'IPA
