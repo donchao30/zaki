@@ -31,14 +31,6 @@
         </activity>
 
         <activity
-            android:name=".AppleSignInActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:screenOrientation="sensorLandscape"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode" />
-
-        <activity
             android:name=".IncomingCallActivity"
             android:exported="false"
             android:excludeFromRecents="true"

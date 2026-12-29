@@ -65,7 +65,9 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
     static final String WEB_CLIENT_ID = "465976346725-n1g4m10fnvl6kik5dacgfumt1f6db56q.apps.googleusercontent.com";
     static final int REQ_AUDIO_PERM = 1001;
     static final int REQ_NOTIF_PERM = 1002;
-    static final int REQ_APPLE_SIGN_IN = 1003;
+    boolean appleAuthInFlight = false;
+    String lastAppleIdToken = null;
+    String pendingAuthJs = null;
 
     WebView web;
     long backAt = 0;
@@ -168,6 +170,11 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
                 super.onPageFinished(view, url);
                 if (url != null && url.startsWith("https://" + HOST + "/")) {
                     pageLoaded = true;
+                    if (pendingAuthJs != null) {
+                        String pending = pendingAuthJs;
+                        pendingAuthJs = null;
+                        js(pending);
+                    }
                     ensureBillingConnected(() -> queryPendingPurchases());
                     injectSavedPushTokenWithRetry();
                     syncSpeakerphoneToJs(ZakiCallManager.isSpeakerphoneOn(MainActivity.this));
@@ -176,6 +183,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         });
 
         initBilling();
+        ZakiAppleAuth.resumePending(this, appleAuthCallback());
         CallPayload incoming = CallPayload.fromIntent(getIntent());
         if (incoming != null && incoming.isValid()) {
             web.loadUrl(incoming.toDeepLinkUrl(URL));
@@ -269,24 +277,6 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         }
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_APPLE_SIGN_IN) return;
-        if (resultCode == RESULT_OK && data != null) {
-            String idToken = data.getStringExtra(AppleSignInActivity.EXTRA_ID_TOKEN);
-            String nonce = data.getStringExtra(AppleSignInActivity.EXTRA_NONCE);
-            if (idToken != null && !idToken.isEmpty() && nonce != null && !nonce.isEmpty()) {
-                js("window.onZakiAuth({provider:'apple',idToken:" + JSONObject.quote(idToken)
-                        + ",nonce:" + JSONObject.quote(nonce) + "})");
-                return;
-            }
-        }
-        String err = data != null ? data.getStringExtra(AppleSignInActivity.EXTRA_ERROR) : null;
-        if (err == null || err.isEmpty()) err = resultCode == RESULT_CANCELED ? "annulé" : "erreur";
-        js("window.onZakiAuthError({message:" + JSONObject.quote(err) + "})");
-    }
-
     void immersive() {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                 | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -301,6 +291,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         super.onResume();
         web.onResume();
         if (billingReady) queryPendingPurchases();
+        ZakiAppleAuth.resumePending(this, appleAuthCallback());
     }
     @Override protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
@@ -515,10 +506,41 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
                 + "})"));
     }
 
+    ZakiAppleAuth.Callback appleAuthCallback() {
+        return new ZakiAppleAuth.Callback() {
+            @Override
+            public void onSuccess(String idToken, String rawNonce) {
+                appleAuthInFlight = false;
+                if (idToken != null && idToken.equals(lastAppleIdToken)) return;
+                lastAppleIdToken = idToken;
+                String payload = "{provider:'apple',idToken:" + JSONObject.quote(idToken);
+                if (rawNonce != null && !rawNonce.isEmpty()) {
+                    payload += ",nonce:" + JSONObject.quote(rawNonce);
+                }
+                payload += "}";
+                deliverAuthJs("window.onZakiAuth(" + payload + ")");
+            }
+
+            @Override
+            public void onError(String message) {
+                appleAuthInFlight = false;
+                deliverAuthJs("window.onZakiAuthError({message:" + JSONObject.quote(message != null ? message : "erreur") + "})");
+            }
+        };
+    }
+
+    void deliverAuthJs(String code) {
+        if (pageLoaded) js(code);
+        else pendingAuthJs = code;
+    }
+
     void appleSignIn() {
+        if (appleAuthInFlight) return;
+        appleAuthInFlight = true;
         try {
-            startActivityForResult(new Intent(this, AppleSignInActivity.class), REQ_APPLE_SIGN_IN);
+            ZakiAppleAuth.start(this, appleAuthCallback());
         } catch (Exception e) {
+            appleAuthInFlight = false;
             Log.w(TAG, "appleSignIn", e);
             js("window.onZakiAuthError({message:'erreur'})");
         }
