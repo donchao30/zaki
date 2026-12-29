@@ -41,7 +41,10 @@
       var link = document.getElementById('back');
       link.href = intentUrl;
       link.addEventListener('click', function () {
-        setTimeout(function () { location.href = fallbackUrl; }, 700);
+        // Si intent:// n'ouvre pas l'appli, un seul repli zaki://. Le natif ignore un second callback.
+        setTimeout(function () {
+          if (document.visibilityState === 'visible') location.href = fallbackUrl;
+        }, 700);
       });
 
       if (err || !idToken) {

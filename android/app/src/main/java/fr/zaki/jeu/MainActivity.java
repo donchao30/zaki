@@ -170,11 +170,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
                 super.onPageFinished(view, url);
                 if (url != null && url.startsWith("https://" + HOST + "/")) {
                     pageLoaded = true;
-                    if (pendingAuthJs != null) {
-                        String pending = pendingAuthJs;
-                        pendingAuthJs = null;
-                        js(pending);
-                    }
+                    flushPendingAuthJs();
                     ensureBillingConnected(() -> queryPendingPurchases());
                     injectSavedPushTokenWithRetry();
                     syncSpeakerphoneToJs(ZakiCallManager.isSpeakerphoneOn(MainActivity.this));
@@ -188,6 +184,7 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
             web.loadUrl(incoming.toDeepLinkUrl(URL));
         } else if (b != null) {
             web.restoreState(b);
+            pendingAuthJs = b.getString("pendingAuthJs");
         } else {
             web.loadUrl(URL);
         }
@@ -286,7 +283,11 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
     }
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        web.saveState(b);
+        if (pendingAuthJs != null) b.putString("pendingAuthJs", pendingAuthJs);
+    }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() {
         super.onResume();
@@ -534,15 +535,52 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
     }
 
     void deliverAuthJs(String code) {
-        if (pageLoaded) js(code);
-        else pendingAuthJs = code;
+        pendingAuthJs = code;
+        flushPendingAuthJs();
+    }
+
+    void flushPendingAuthJs() {
+        if (pendingAuthJs == null || web == null) return;
+        final String code = pendingAuthJs;
+        // game.js peut arriver après onPageFinished si le script est lent ou rechargé.
+        String wrapped = "(function(){if(typeof window.onZakiAuth!=='function'||typeof window.onZakiAuthError!=='function')return false;"
+                + code + ";return true;})()";
+        web.evaluateJavascript(wrapped, value -> {
+            if ("true".equals(value)) {
+                if (code.equals(pendingAuthJs)) pendingAuthJs = null;
+            } else {
+                uiHandler.postDelayed(this::flushPendingAuthJs, 200);
+            }
+        });
+    }
+
+    void clearAppleCallbackIntent(Intent intent) {
+        if (intent != null) {
+            intent.setData(null);
+            if (Intent.ACTION_VIEW.equals(intent.getAction())) intent.setAction(Intent.ACTION_MAIN);
+        }
+        Intent current = getIntent();
+        if (current != null && current != intent && ZakiAppleAuth.isCallback(current)) {
+            current.setData(null);
+            if (Intent.ACTION_VIEW.equals(current.getAction())) current.setAction(Intent.ACTION_MAIN);
+            setIntent(current);
+        } else if (intent != null) {
+            setIntent(intent);
+        }
     }
 
     void handleAppleCallback(Intent intent) {
         if (!ZakiAppleAuth.isCallback(intent)) return;
-        appleCallbackReceived = true;
-        appleAuthInFlight = false;
-        ZakiAppleAuth.handleCallback(this, intent, appleAuthCallback());
+        boolean handled = false;
+        if (ZakiAppleAuth.isPending(this)) {
+            handled = ZakiAppleAuth.handleCallback(this, intent, appleAuthCallback());
+        }
+        // Toujours effacer l'URI : sinon onCreate la rejoue après recreation.
+        clearAppleCallbackIntent(intent);
+        if (handled) {
+            appleCallbackReceived = true;
+            appleAuthInFlight = false;
+        }
     }
 
     void appleSignIn() {

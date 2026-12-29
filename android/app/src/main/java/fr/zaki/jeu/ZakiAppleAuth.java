@@ -25,6 +25,7 @@ final class ZakiAppleAuth {
     static final String KEY_NONCE = "nonce";
     static final String KEY_STATE = "state";
     static final String KEY_PENDING = "pending";
+    static final String KEY_CONSUMED_STATE = "consumed_state";
 
     static final String CLIENT_ID = "fr.zaki.jeu.signin";
     static final String REDIRECT_URI = "https://donchao30.github.io/zaki/apple-callback.html";
@@ -52,6 +53,7 @@ final class ZakiAppleAuth {
                 .putString(KEY_NONCE, rawNonce)
                 .putString(KEY_STATE, state)
                 .putBoolean(KEY_PENDING, true)
+                .remove(KEY_CONSUMED_STATE)
                 .apply();
         Uri auth = Uri.parse(AUTH_URL).buildUpon()
                 .appendQueryParameter("client_id", CLIENT_ID)
@@ -79,33 +81,51 @@ final class ZakiAppleAuth {
         return prefs(context).getBoolean(KEY_PENDING, false);
     }
 
-    static void handleCallback(Context context, Intent intent, Callback callback) {
-        if (!isCallback(intent)) return;
+    static boolean handleCallback(Context context, Intent intent, Callback callback) {
+        if (!isCallback(intent)) return false;
         Uri u = intent.getData();
         String error = u.getQueryParameter("error");
         String state = u.getQueryParameter("state");
         String idToken = u.getQueryParameter("id_token");
         SharedPreferences sp = prefs(context);
+        String consumed = sp.getString(KEY_CONSUMED_STATE, "");
+        // Deuxième livraison (fallback 700 ms, recreation d'activité) : ignorer.
+        if (!sp.getBoolean(KEY_PENDING, false)) return false;
+        if (state != null && !state.isEmpty() && state.equals(consumed)) return false;
         String expectedState = sp.getString(KEY_STATE, "");
         String rawNonce = sp.getString(KEY_NONCE, "");
-        clear(context);
+        consume(context, state);
         if (error != null && !error.isEmpty()) {
             callback.onError(isCancel(error) ? "annulé" : "erreur");
-            return;
+            return true;
         }
         if (idToken == null || idToken.isEmpty() || rawNonce == null || rawNonce.isEmpty()) {
             callback.onError("erreur");
-            return;
+            return true;
         }
         if (expectedState == null || expectedState.isEmpty() || !expectedState.equals(state)) {
             callback.onError("erreur");
-            return;
+            return true;
         }
         callback.onSuccess(idToken, rawNonce);
+        return true;
+    }
+
+    static void consume(Context context, String state) {
+        prefs(context).edit()
+                .remove(KEY_NONCE)
+                .remove(KEY_STATE)
+                .putBoolean(KEY_PENDING, false)
+                .putString(KEY_CONSUMED_STATE, state != null ? state : "")
+                .apply();
     }
 
     static void clear(Context context) {
-        prefs(context).edit().clear().apply();
+        prefs(context).edit()
+                .remove(KEY_NONCE)
+                .remove(KEY_STATE)
+                .putBoolean(KEY_PENDING, false)
+                .apply();
     }
 
     static boolean isCancel(String error) {
