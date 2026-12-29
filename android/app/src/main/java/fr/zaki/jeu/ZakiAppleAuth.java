@@ -104,12 +104,6 @@ final class ZakiAppleAuth {
         callback.onSuccess(idToken, rawNonce);
     }
 
-    static void cancelIfPending(Context context, Callback callback) {
-        if (!isPending(context)) return;
-        clear(context);
-        callback.onError("annulé");
-    }
-
     static void clear(Context context) {
         prefs(context).edit().clear().apply();
     }

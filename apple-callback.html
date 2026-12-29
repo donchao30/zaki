@@ -6,10 +6,18 @@
   <title>Zaki — Connexion Apple</title>
   <style>
     html,body{margin:0;height:100%;background:#2a1460;color:#fff;font:18px/1.4 sans-serif;display:flex;align-items:center;justify-content:center;text-align:center}
+    main{padding:24px;max-width:420px}
+    h1{font-size:28px;margin:0 0 10px;color:#ffd23f}
+    p{margin:0 0 22px}
+    a.btn{display:inline-block;font-size:22px;font-weight:900;color:#4a1d8f;background:linear-gradient(#ffe36a,#ffc21a);border:4px solid #fff;border-radius:999px;padding:12px 28px;text-decoration:none;box-shadow:0 5px 0 #c07a00}
   </style>
 </head>
 <body>
-  <p>Retour à Zaki…</p>
+  <main>
+    <h1>ZAKI</h1>
+    <p id="msg">Connexion Apple terminée. Appuie pour revenir au jeu.</p>
+    <a class="btn" id="back" href="#">Revenir à Zaki</a>
+  </main>
   <script>
     (function () {
       var raw = location.hash && location.hash.charAt(0) === '#' ? location.hash.slice(1) : location.search.slice(1);
@@ -17,11 +25,32 @@
       var err = q.get('error');
       var state = q.get('state') || '';
       var idToken = q.get('id_token') || '';
-      var next = 'zaki://apple-auth?state=' + encodeURIComponent(state);
-      if (err) next += '&error=' + encodeURIComponent(err);
-      else if (idToken) next += '&id_token=' + encodeURIComponent(idToken);
-      else next += '&error=' + encodeURIComponent('missing_token');
-      location.replace(next);
+      if (history.replaceState) history.replaceState(null, '', location.pathname);
+
+      var query = 'state=' + encodeURIComponent(state);
+      if (err) query += '&error=' + encodeURIComponent(err);
+      else if (idToken) query += '&id_token=' + encodeURIComponent(idToken);
+      else query += '&error=' + encodeURIComponent('missing_token');
+
+      // intent:// épinglé au package : Chrome ouvre Zaki, pas un autre handler du schéma zaki.
+      var intentUrl = 'intent://apple-auth?' + query
+        + '#Intent;scheme=zaki;package=fr.zaki.jeu;action=android.intent.action.VIEW;'
+        + 'category=android.intent.category.BROWSABLE;end';
+      var fallbackUrl = 'zaki://apple-auth?' + query;
+
+      var link = document.getElementById('back');
+      link.href = intentUrl;
+      link.addEventListener('click', function () {
+        setTimeout(function () { location.href = fallbackUrl; }, 700);
+      });
+
+      if (err || !idToken) {
+        document.getElementById('msg').textContent = 'La connexion Apple n\'a pas abouti. Appuie pour revenir au jeu.';
+      }
+
+      // Tentative automatique : Chrome peut la bloquer sans geste utilisateur.
+      // Le bouton reste visible si l'appli ne s'ouvre pas.
+      try { location.href = intentUrl; } catch (e) { }
     })();
   </script>
 </body>

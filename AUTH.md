@@ -125,7 +125,8 @@ L'APK ouvre donc Custom Tabs vers Apple avec un nonce généré par l'appli :
 - Return URL à ajouter : `https://donchao30.github.io/zaki/apple-callback.html`
 - `response_type=code id_token`, `response_mode=fragment` (pas de scope, sinon Apple impose `form_post`)
 
-La page `apple-callback.html` lit le fragment et renvoie `id_token` + `state` à `zaki://apple-auth`.
+La page `apple-callback.html` lit le fragment, l'efface de l'historique, puis propose le bouton **Revenir à Zaki**.
+Le lien utilise `intent://apple-auth…#Intent;scheme=zaki;package=fr.zaki.jeu;…` pour ouvrir uniquement l'appli Zaki.
 Le pont appelle `window.onZakiAuth({ provider: 'apple', idToken, nonce })`. Le jeu JS utilise le jeton **une seule fois**.
 
 Les empreintes SHA-256 Firebase ne sont pas nécessaires pour ce flux Apple. `google-services.json` non plus.

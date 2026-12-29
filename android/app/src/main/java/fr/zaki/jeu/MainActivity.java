@@ -292,14 +292,10 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         super.onResume();
         web.onResume();
         if (billingReady) queryPendingPurchases();
-        if (appleAuthInFlight && !appleCallbackReceived) {
-            uiHandler.postDelayed(() -> {
-                if (appleAuthInFlight && !appleCallbackReceived) {
-                    appleAuthInFlight = false;
-                    ZakiAppleAuth.cancelIfPending(MainActivity.this, appleAuthCallback());
-                }
-            }, 900);
-        }
+        // Le joueur peut rester sur apple-callback.html (Chrome bloque parfois
+        // la redirection automatique). On ne efface pas le nonce/state ici :
+        // le bouton « Revenir à Zaki » doit encore pouvoir terminer la connexion.
+        if (appleAuthInFlight && !appleCallbackReceived) appleAuthInFlight = false;
     }
     @Override protected void onDestroy() {
         uiHandler.removeCallbacksAndMessages(null);
