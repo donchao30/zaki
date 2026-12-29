@@ -11,7 +11,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.0"
+    MARKETING_VERSION: "2.2"
     CURRENT_PROJECT_VERSION: "1"
     INFOPLIST_FILE: Zaki/Info.plist
     CODE_SIGN_ENTITLEMENTS: Zaki/Zaki.entitlements
@@ -53,6 +53,10 @@ targets:
           PROVISIONING_PROFILE_SPECIFIER: "Zaki App Store"
     entitlements:
       path: Zaki/Zaki.entitlements
+      properties:
+        com.apple.developer.applesignin:
+          - Default
+        aps-environment: production
     dependencies:
       - sdk: WebKit.framework
       - sdk: StoreKit.framework

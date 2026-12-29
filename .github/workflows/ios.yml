@@ -51,7 +51,7 @@ jobs:
         run: brew install xcodegen
       - name: Générer le projet Xcode
         working-directory: ios
-        run: xcodegen generate
+        run: bash scripts/generate.sh
       - name: Compiler pour le simulateur iPhone
         working-directory: ios
         run: |
@@ -74,6 +74,7 @@ jobs:
           test -n "$APP"
           test -f "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -x 'fr.zaki.jeu'
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -x '2.2'
           /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$APP/Info.plist"
           echo "Simulateur OK : $APP"
 
@@ -132,7 +133,7 @@ jobs:
           if [ -n "$GOOGLE_REVERSED_CLIENT_ID" ]; then
             printf 'GOOGLE_REVERSED_CLIENT_ID = %s\n' "$GOOGLE_REVERSED_CLIENT_ID" >> Config.xcconfig
           fi
-          xcodegen generate
+          bash scripts/generate.sh
       - name: Installer certificat et profil
         if: steps.secrets.outputs.ready == 'true'
         env:
@@ -183,6 +184,37 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
           ls -la "$RUNNER_TEMP/export"
+      - name: Vérifier les entitlements signés
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
+          test -n "$IPA"
+          CHECK="$RUNNER_TEMP/ipa-entitlements"
+          rm -rf "$CHECK"
+          mkdir -p "$CHECK"
+          unzip -q "$IPA" -d "$CHECK"
+          APP=$(find "$CHECK/Payload" -name '*.app' -type d | head -n 1)
+          test -n "$APP"
+          ENT="$RUNNER_TEMP/signed.entitlements"
+          codesign -d --entitlements :- "$APP" > "$ENT"
+          echo "Entitlements de l'app signée :"
+          cat "$ENT"
+          if ! /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.applesignin' "$ENT" >/dev/null 2>&1; then
+            echo "Échec : com.apple.developer.applesignin absent de l'app signée."
+            exit 1
+          fi
+          APS=$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$ENT" 2>/dev/null || true)
+          if [ "$APS" != "production" ]; then
+            echo "Échec : aps-environment doit être production pour le profil App Store (actuel : ${APS:-absent})."
+            exit 1
+          fi
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          if [ "$VERSION" != "2.2" ]; then
+            echo "Échec : CFBundleShortVersionString=$VERSION (attendu 2.2)."
+            exit 1
+          fi
+          echo "Entitlements signés OK (Apple Sign In, aps-environment=production, version 2.2)."
       - uses: actions/upload-artifact@v4
         if: steps.secrets.outputs.ready == 'true'
         with:
@@ -195,10 +227,30 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.appstoreconnect/private_keys"
           printf '%s\n' "$ASC_KEY_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
           IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -n 1)
           test -n "$IPA"
-          if ! xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"; then
-            xcrun iTMSTransporter -m upload -assetFile "$IPA" -apiKey "$ASC_KEY_ID" -apiIssuer "$ASC_ISSUER_ID" -v informational
+          LOG="$RUNNER_TEMP/altool-upload.log"
+          set +e
+          xcrun altool --upload-app --type ios --file "$IPA" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" >"$LOG" 2>&1
+          ALTOOL_STATUS=$?
+          set -e
+          cat "$LOG"
+          if [ "$ALTOOL_STATUS" -eq 0 ] && ! grep -q "UPLOAD FAILED" "$LOG"; then
+            echo "Upload TestFlight réussi."
+            exit 0
           fi
+          echo "altool a échoué (code $ALTOOL_STATUS). Nouvelle tentative avec iTMSTransporter."
+          TLOG="$RUNNER_TEMP/itmstransporter-upload.log"
+          set +e
+          xcrun iTMSTransporter -m upload -assetFile "$IPA" -apiKey "$ASC_KEY_ID" -apiIssuer "$ASC_ISSUER_ID" -v informational >"$TLOG" 2>&1
+          TRANS_STATUS=$?
+          set -e
+          cat "$TLOG"
+          if [ "$TRANS_STATUS" -ne 0 ] || grep -q "UPLOAD FAILED" "$TLOG" || grep -qi "Package upload failed" "$TLOG"; then
+            echo "Échec de l'envoi TestFlight."
+            exit 1
+          fi
+          echo "Upload TestFlight réussi via iTMSTransporter."
