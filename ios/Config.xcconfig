@@ -1,7 +1,7 @@
 // Valeurs publiques. Remplir GOOGLE_IOS_CLIENT_ID et GOOGLE_REVERSED_CLIENT_ID
 // après avoir ajouté l'app iOS fr.zaki.jeu dans Firebase / Google Cloud (voir IOS.md).
 PRODUCT_BUNDLE_IDENTIFIER = fr.zaki.jeu
-MARKETING_VERSION = 2.0
+MARKETING_VERSION = 2.2
 CURRENT_PROJECT_VERSION = 1
 GOOGLE_IOS_CLIENT_ID = 465976346725-ngk41mh291p6qouppv2d56ik3e56fbjf.apps.googleusercontent.com
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.465976346725-ngk41mh291p6qouppv2d56ik3e56fbjf
