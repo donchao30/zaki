@@ -210,11 +210,11 @@ jobs:
             exit 1
           fi
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
-          if [ "$VERSION" != "2.2" ]; then
-            echo "Échec : CFBundleShortVersionString=$VERSION (attendu 2.2)."
+          if [ "$VERSION" != "2.3" ]; then
+            echo "Échec : CFBundleShortVersionString=$VERSION (attendu 2.3)."
             exit 1
           fi
-          echo "Entitlements signés OK (Apple Sign In, aps-environment=production, version 2.2)."
+          echo "Entitlements signés OK (Apple Sign In, aps-environment=production, version 2.3)."
       - uses: actions/upload-artifact@v4
         if: steps.secrets.outputs.ready == 'true'
         with:
