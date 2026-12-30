@@ -445,7 +445,38 @@
       del_fail: 'Suppression impossible, réessaie',
       del_reauth: 'Reconnecte-toi pour confirmer la suppression',
       set_restore: 'Achats',
-      set_restore_sub: 'Récupère un achat déjà payé mais pas encore crédité'
+      set_restore_sub: 'Récupère un achat déjà payé mais pas encore crédité',
+      // Noms des maps et type de manche
+      map_toboggan: 'Toboggan Turbo',
+      map_marteaux: 'Marteaux Fous',
+      map_bonbon: 'Bonbon Land',
+      map_nuit: 'Nuit Magique',
+      map_atelier: 'L\'Atelier du Père Glouton',
+      map_foraine: 'Fête Foraine',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Ronflopolis',
+      map_grib: 'Gribouillistan',
+      map_flip: 'Flipperator',
+      map_volcan: 'Volcan Pétillant',
+      map_arcenciel: 'Royaume Arc-en-ciel',
+      map_pirate: 'L\'Île aux Pirates',
+      map_jungle: 'Temple de la Jungle',
+      map_hexa: 'Hexa Chute',
+      map_couronne: 'Tour Dorée',
+      map_warmup: 'Échauffement',
+      map_tag_race: 'Course',
+      map_tag_survival: 'Survie',
+      map_tag_final: 'Finale',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'CHOISIS TA MAP',
+      maps_random: 'Aléatoire',
+      goal_final_race: "FINALE ! Le premier à passer l'arche gagne la couronne !",
+      goal_final_surv: 'FINALE ! Le dernier debout gagne la couronne !',
+      goal_tower_race: "Grimpe la tour et passe l'arche dorée : {a} places sur {b}.",
+      goal_race: "Passe l'arche dans les {a} premiers sur {b}.",
+      goal_surv: 'Les dalles tombent sous tes pieds. Reste en vie : {a} places sur {b}.',
+      goal_crown: 'Grimpe la tour et attrape la couronne en premier !'
     },
 
     en: {
@@ -857,7 +888,38 @@
       del_fail: 'Could not delete the account, try again',
       del_reauth: 'Sign in again to confirm deletion',
       set_restore: 'Purchases',
-      set_restore_sub: 'Recover a purchase that was paid but not credited yet'
+      set_restore_sub: 'Recover a purchase that was paid but not credited yet',
+      // Noms des maps et type de manche
+      map_toboggan: 'Turbo Slide',
+      map_marteaux: 'Crazy Hammers',
+      map_bonbon: 'Candy Land',
+      map_nuit: 'Magic Night',
+      map_atelier: 'Glutton Dad\'s Workshop',
+      map_foraine: 'Funfair',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Snoreopolis',
+      map_grib: 'Doodlistan',
+      map_flip: 'Flipperator',
+      map_volcan: 'Fizzy Volcano',
+      map_arcenciel: 'Rainbow Kingdom',
+      map_pirate: 'Pirate Island',
+      map_jungle: 'Jungle Temple',
+      map_hexa: 'Hex Drop',
+      map_couronne: 'Golden Tower',
+      map_warmup: 'Warm-up',
+      map_tag_race: 'Race',
+      map_tag_survival: 'Survival',
+      map_tag_final: 'Final',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'CHOOSE YOUR MAP',
+      maps_random: 'Random',
+      goal_final_race: 'FINAL! The first to pass the arch wins the crown!',
+      goal_final_surv: 'FINAL! The last one standing wins the crown!',
+      goal_tower_race: 'Climb the tower and pass the golden arch: {a} spots out of {b}.',
+      goal_race: 'Pass the arch among the first {a} out of {b}.',
+      goal_surv: 'The tiles fall under your feet. Stay alive: {a} spots out of {b}.',
+      goal_crown: 'Climb the tower and grab the crown first!'
     },
 
     es: {
@@ -1250,7 +1312,38 @@
       ce_right: 'Cámara y Acciones',
       rotate_msg: 'Gira tu teléfono<br>en horizontal',
       pay_title: 'Disponible en la app Android',
-      pay_desc: 'Las gemas y el Pase Premium se compran en la app Android vía Google Play.'
+      pay_desc: 'Las gemas y el Pase Premium se compran en la app Android vía Google Play.',
+      // Noms des maps et type de manche
+      map_toboggan: 'Tobogán Turbo',
+      map_marteaux: 'Martillos Locos',
+      map_bonbon: 'Mundo Dulce',
+      map_nuit: 'Noche Mágica',
+      map_atelier: 'El Taller del Glotón',
+      map_foraine: 'Feria',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Ronflópolis',
+      map_grib: 'Garabatistán',
+      map_flip: 'Flipperator',
+      map_volcan: 'Volcán Burbujeante',
+      map_arcenciel: 'Reino Arcoíris',
+      map_pirate: 'Isla Pirata',
+      map_jungle: 'Templo de la Jungla',
+      map_hexa: 'Caída Hexagonal',
+      map_couronne: 'Torre Dorada',
+      map_warmup: 'Calentamiento',
+      map_tag_race: 'Carrera',
+      map_tag_survival: 'Supervivencia',
+      map_tag_final: 'Final',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'ELIGE TU MAPA',
+      maps_random: 'Aleatorio',
+      goal_final_race: '¡FINAL! ¡El primero en pasar el arco gana la corona!',
+      goal_final_surv: '¡FINAL! ¡El último en pie gana la corona!',
+      goal_tower_race: 'Sube la torre y pasa el arco dorado: {a} plazas de {b}.',
+      goal_race: 'Pasa el arco entre los {a} primeros de {b}.',
+      goal_surv: 'Las baldosas caen bajo tus pies. Sobrevive: {a} plazas de {b}.',
+      goal_crown: '¡Sube la torre y atrapa la corona primero!'
     },
 
     pt: {
@@ -1643,7 +1736,38 @@
       ce_right: 'Câmera e Ações',
       rotate_msg: 'Gire o celular<br>na horizontal',
       pay_title: 'Disponível no app Android',
-      pay_desc: 'Gemas e o Passe Premium podem ser comprados no app Android via Google Play.'
+      pay_desc: 'Gemas e o Passe Premium podem ser comprados no app Android via Google Play.',
+      // Noms des maps et type de manche
+      map_toboggan: 'Tobogã Turbo',
+      map_marteaux: 'Martelos Loucos',
+      map_bonbon: 'Terra Doce',
+      map_nuit: 'Noite Mágica',
+      map_atelier: 'Oficina do Glutão',
+      map_foraine: 'Parque de Diversões',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Ronflópolis',
+      map_grib: 'Rabiscolândia',
+      map_flip: 'Flipperator',
+      map_volcan: 'Vulcão Borbulhante',
+      map_arcenciel: 'Reino Arco-íris',
+      map_pirate: 'Ilha Pirata',
+      map_jungle: 'Templo da Selva',
+      map_hexa: 'Queda Hexagonal',
+      map_couronne: 'Torre Dourada',
+      map_warmup: 'Aquecimento',
+      map_tag_race: 'Corrida',
+      map_tag_survival: 'Sobrevivência',
+      map_tag_final: 'Final',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'ESCOLHA SEU MAPA',
+      maps_random: 'Aleatório',
+      goal_final_race: 'FINAL! O primeiro a passar pelo arco ganha a coroa!',
+      goal_final_surv: 'FINAL! O último de pé ganha a coroa!',
+      goal_tower_race: 'Suba a torre e passe pelo arco dourado: {a} vagas de {b}.',
+      goal_race: 'Passe pelo arco entre os {a} primeiros de {b}.',
+      goal_surv: 'Os pisos caem sob seus pés. Sobreviva: {a} vagas de {b}.',
+      goal_crown: 'Suba a torre e pegue a coroa primeiro!'
     },
 
     de: {
@@ -2036,7 +2160,38 @@
       ce_right: 'Kamera & Aktionen',
       rotate_msg: 'Drehe dein Handy<br>ins Querformat',
       pay_title: 'In der Android-App verfügbar',
-      pay_desc: 'Juwelen und der Premium-Pass sind in der Android-App über Google Play erhältlich.'
+      pay_desc: 'Juwelen und der Premium-Pass sind in der Android-App über Google Play erhältlich.',
+      // Noms des maps et type de manche
+      map_toboggan: 'Turbo-Rutsche',
+      map_marteaux: 'Wilde Hämmer',
+      map_bonbon: 'Süßigkeitenland',
+      map_nuit: 'Magische Nacht',
+      map_atelier: 'Werkstatt des Vielfraßes',
+      map_foraine: 'Jahrmarkt',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Schnarchopolis',
+      map_grib: 'Kritzelistan',
+      map_flip: 'Flipperator',
+      map_volcan: 'Sprudelvulkan',
+      map_arcenciel: 'Regenbogenreich',
+      map_pirate: 'Pirateninsel',
+      map_jungle: 'Dschungeltempel',
+      map_hexa: 'Hexa-Sturz',
+      map_couronne: 'Goldturm',
+      map_warmup: 'Aufwärmen',
+      map_tag_race: 'Rennen',
+      map_tag_survival: 'Überleben',
+      map_tag_final: 'Finale',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'WÄHLE DEINE MAP',
+      maps_random: 'Zufällig',
+      goal_final_race: 'FINALE! Wer als Erster durch den Bogen geht, gewinnt die Krone!',
+      goal_final_surv: 'FINALE! Wer als Letzter übrig bleibt, gewinnt die Krone!',
+      goal_tower_race: 'Klettere den Turm hoch und durchquere den goldenen Bogen: {a} Plätze von {b}.',
+      goal_race: 'Durchquere den Bogen unter den ersten {a} von {b}.',
+      goal_surv: 'Die Platten fallen unter deinen Füßen weg. Bleib am Leben: {a} Plätze von {b}.',
+      goal_crown: 'Klettere den Turm hoch und schnapp dir als Erster die Krone!'
     },
 
     ar: {
@@ -2429,7 +2584,38 @@
       ce_right: 'الكاميرا والإجراءات',
       rotate_msg: 'أدر هاتفك<br>بالوضع الأفقي',
       pay_title: 'متاح في تطبيق Android',
-      pay_desc: 'يمكن شراء الجواهر والتذكرة المميزة عبر تطبيق Android في Google Play.'
+      pay_desc: 'يمكن شراء الجواهر والتذكرة المميزة عبر تطبيق Android في Google Play.',
+      // Noms des maps et type de manche
+      map_toboggan: 'الزلاجة التوربينية',
+      map_marteaux: 'المطارق المجنونة',
+      map_bonbon: 'أرض الحلوى',
+      map_nuit: 'الليلة السحرية',
+      map_atelier: 'ورشة الأب النهم',
+      map_foraine: 'مدينة الملاهي',
+      map_tourni: 'تورنيكوترون',
+      map_glou: 'غلوغلو فيل',
+      map_ronf: 'مدينة الشخير',
+      map_grib: 'بلاد الخربشة',
+      map_flip: 'فليبراتور',
+      map_volcan: 'البركان الفوّار',
+      map_arcenciel: 'مملكة قوس قزح',
+      map_pirate: 'جزيرة القراصنة',
+      map_jungle: 'معبد الغابة',
+      map_hexa: 'السقوط السداسي',
+      map_couronne: 'البرج الذهبي',
+      map_warmup: 'الإحماء',
+      map_tag_race: 'سباق',
+      map_tag_survival: 'بقاء',
+      map_tag_final: 'نهائي',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'اختر خريطتك',
+      maps_random: 'عشوائي',
+      goal_final_race: 'النهائي! أول من يعبر القوس يفوز بالتاج!',
+      goal_final_surv: 'النهائي! آخر من يبقى صامدًا يفوز بالتاج!',
+      goal_tower_race: 'تسلّق البرج واعبر القوس الذهبي: {a} أماكن من {b}.',
+      goal_race: 'اعبر القوس ضمن أول {a} من {b}.',
+      goal_surv: 'البلاطات تسقط تحت قدميك. ابقَ صامدًا: {a} أماكن من {b}.',
+      goal_crown: 'تسلّق البرج والتقط التاج أولًا!'
     },
 
     it: {
@@ -2581,8 +2767,8 @@
       q_dive6: 'Fai 6 tuffi',
       q_punch3: 'Usa 3 mosse speciali',
       q_pad4: 'Rimbalza 4 volte su un trampolino',
-      q_map_toboggan: 'Gioca su Toboggan Turbo',
-      q_map_nuit: 'Gioca su Nuit Magique',
+      q_map_toboggan: 'Gioca su Scivolo Turbo',
+      q_map_nuit: 'Gioca su Notte Magica',
       q_social: 'Messaggio in Party o partita in Gruppo',
       q_play5: 'Gioca 5 manche',
       q_qual4: 'Qualificati 4 volte',
@@ -2592,9 +2778,9 @@
       q_dive12: 'Fai 12 tuffi',
       q_emote2: 'Usa 2 emote in partita',
       q_cp8: 'Supera 8 checkpoint',
-      q_map_jungle: 'Gioca su Temple de la Jungle',
-      q_map_pirate: 'Gioca su L\'Île aux Pirates',
-      q_map_bonbon: 'Gioca su Bonbon Land',
+      q_map_jungle: 'Gioca su Tempio della Giungla',
+      q_map_pirate: 'Gioca su Isola dei Pirati',
+      q_map_bonbon: 'Gioca su Terra dei Dolci',
       sh_title: 'NEGOZIO',
       sh_offers: 'Offerte',
       sh_free: 'Gratis!',
@@ -2841,7 +3027,38 @@
       del_fail: 'Eliminazione non riuscita, riprova',
       del_reauth: 'Accedi di nuovo per confermare l’eliminazione',
       set_restore: 'Acquisti',
-      set_restore_sub: 'Recupera un acquisto già pagato ma non ancora accreditato'
+      set_restore_sub: 'Recupera un acquisto già pagato ma non ancora accreditato',
+      // Noms des maps et type de manche
+      map_toboggan: 'Scivolo Turbo',
+      map_marteaux: 'Martelli Matti',
+      map_bonbon: 'Terra dei Dolci',
+      map_nuit: 'Notte Magica',
+      map_atelier: 'L\'Officina del Golosone',
+      map_foraine: 'Luna Park',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Ronfolandia',
+      map_grib: 'Scarabocchiopoli',
+      map_flip: 'Flipperator',
+      map_volcan: 'Vulcano Frizzante',
+      map_arcenciel: 'Regno Arcobaleno',
+      map_pirate: 'Isola dei Pirati',
+      map_jungle: 'Tempio della Giungla',
+      map_hexa: 'Caduta Esagonale',
+      map_couronne: 'Torre Dorata',
+      map_warmup: 'Riscaldamento',
+      map_tag_race: 'Corsa',
+      map_tag_survival: 'Sopravvivenza',
+      map_tag_final: 'Finale',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'SCEGLI LA TUA MAPPA',
+      maps_random: 'Casuale',
+      goal_final_race: "FINALE! Il primo a passare l'arco vince la corona!",
+      goal_final_surv: "FINALE! L'ultimo in piedi vince la corona!",
+      goal_tower_race: "Scala la torre e passa l'arco dorato: {a} posti su {b}.",
+      goal_race: "Passa l'arco tra i primi {a} su {b}.",
+      goal_surv: 'Le mattonelle cadono sotto i tuoi piedi. Resta in vita: {a} posti su {b}.',
+      goal_crown: 'Scala la torre e afferra la corona per primo!'
     },
 
     nl: {
@@ -2993,8 +3210,8 @@
       q_dive6: 'Maak 6 duiken',
       q_punch3: 'Gebruik 3 speciale zetten',
       q_pad4: 'Stuiter 4 keer op een trampoline',
-      q_map_toboggan: 'Speel op Toboggan Turbo',
-      q_map_nuit: 'Speel op Nuit Magique',
+      q_map_toboggan: 'Speel op Turboglijbaan',
+      q_map_nuit: 'Speel op Magische Nacht',
       q_social: 'Bericht in Party of potje in Groep',
       q_play5: 'Speel 5 rondes',
       q_qual4: 'Kwalificeer je 4 keer',
@@ -3004,9 +3221,9 @@
       q_dive12: 'Maak 12 duiken',
       q_emote2: 'Gebruik 2 emotes in een wedstrijd',
       q_cp8: 'Passeer 8 checkpoints',
-      q_map_jungle: 'Speel op Temple de la Jungle',
-      q_map_pirate: 'Speel op L\'Île aux Pirates',
-      q_map_bonbon: 'Speel op Bonbon Land',
+      q_map_jungle: 'Speel op Oerwoudtempel',
+      q_map_pirate: 'Speel op Pirateneiland',
+      q_map_bonbon: 'Speel op Snoepland',
       sh_title: 'WINKEL',
       sh_offers: 'Aanbiedingen',
       sh_free: 'Gratis!',
@@ -3253,7 +3470,38 @@
       del_fail: 'Verwijderen mislukt, probeer opnieuw',
       del_reauth: 'Log opnieuw in om het verwijderen te bevestigen',
       set_restore: 'Aankopen',
-      set_restore_sub: 'Haal een aankoop terug die al betaald is maar nog niet is bijgeschreven'
+      set_restore_sub: 'Haal een aankoop terug die al betaald is maar nog niet is bijgeschreven',
+      // Noms des maps et type de manche
+      map_toboggan: 'Turboglijbaan',
+      map_marteaux: 'Gekke Hamers',
+      map_bonbon: 'Snoepland',
+      map_nuit: 'Magische Nacht',
+      map_atelier: 'Vader Gulzigs Werkplaats',
+      map_foraine: 'Kermis',
+      map_tourni: 'Tournicotron',
+      map_glou: 'Glouglouville',
+      map_ronf: 'Snurkopolis',
+      map_grib: 'Krabbelland',
+      map_flip: 'Flipperator',
+      map_volcan: 'Bruisvulkaan',
+      map_arcenciel: 'Regenboogrijk',
+      map_pirate: 'Pirateneiland',
+      map_jungle: 'Oerwoudtempel',
+      map_hexa: 'Hexa-val',
+      map_couronne: 'Gouden Toren',
+      map_warmup: 'Opwarmen',
+      map_tag_race: 'Race',
+      map_tag_survival: 'Overleven',
+      map_tag_final: 'Finale',
+      // Écran de choix de map et objectif de manche
+      maps_title: 'KIES JE MAP',
+      maps_random: 'Willekeurig',
+      goal_final_race: 'FINALE! Wie als eerste door de boog gaat, wint de kroon!',
+      goal_final_surv: 'FINALE! Wie als laatste overeind blijft, wint de kroon!',
+      goal_tower_race: 'Klim de toren op en ga door de gouden boog: {a} plekken van {b}.',
+      goal_race: 'Ga door de boog bij de eerste {a} van {b}.',
+      goal_surv: 'De tegels vallen onder je voeten weg. Blijf in leven: {a} plekken van {b}.',
+      goal_crown: 'Klim de toren op en pak als eerste de kroon!'
     }
   };
 
@@ -3326,6 +3574,11 @@
   function setAttr(id, attr, val) {
     const el = document.getElementById(id);
     if (el && val != null) el.setAttribute(attr, val);
+  }
+
+  function ensureMapCover(id, label) {
+    const el = document.getElementById(id);
+    if (el && label != null) el.textContent = label;
   }
 
   function ensureLobbyCover(btnId, cls, label) {
@@ -3466,6 +3719,12 @@
     setText('rkTitle', t('rk_title'));
     setText('pfTitle', t('pf_title'));
     setText('mapsBack', t('back'));
+    // Libellés dessinés dans l'image de l'écran de choix de map (couverts hors français)
+    ensureMapCover('mapsTitleCover', t('maps_title'));
+    ensureMapCover('mapsRandomCover', t('maps_random'));
+    ensureMapCover('mapsPlayCover', t('lb_play'));
+    setAttr('mapsRandom', 'aria-label', t('maps_random'));
+    setAttr('mapsPlay', 'aria-label', t('lb_play'));
     setText('mapsMode', t('maps_mode'));
 
     // Party modal

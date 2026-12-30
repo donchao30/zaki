@@ -3768,11 +3768,11 @@ function buildMaps() {
     const key = mapAt(mapSel + k - 2), m = MAPS[key], b = $('mslot' + k);
     b.textContent = '';
     const im = document.createElement('img'); im.alt = ''; im.src = m.img || ('img/' + key + '.jpg');
-    const n = document.createElement('b'); n.textContent = m.name;
+    const n = document.createElement('b'); n.textContent = mapLabel(m);
     const sp = document.createElement('span');
-    const e1 = document.createElement('em'); e1.textContent = m.tag; e1.style.background = m.col;
+    const e1 = document.createElement('em'); e1.textContent = mapTagLabel(m); e1.style.background = m.col;
     const e2 = document.createElement('em'); e2.textContent = '⏱ ' + Math.round(m.time / 60) + ' min';
-    sp.append(e1, e2); b.append(im, n, sp); b.setAttribute('aria-label', m.name);
+    sp.append(e1, e2); b.append(im, n, sp); b.setAttribute('aria-label', mapLabel(m));
   }
 }
 for (let k = 0; k < 5; k++) $('mslot' + k).addEventListener('click', () => { if (k === 2) { playSel(); return; } mapSel = MAP_ORDER.indexOf(mapAt(mapSel + k - 2)); buildMaps(); sfx('tap'); });
@@ -4674,7 +4674,7 @@ function roulette(key, ri, cb, title) { // globe 3D des maps : il tourne, ralent
   const n = keys.length, step = 360 / n, ti = keys.indexOf(key);
   const wn = S.parentNode, ob = wn.querySelector('.rball'); if (ob) ob.remove();
   const ball = document.createElement('div'); ball.className = 'rball'; wn.insertBefore(ball, S);
-  const cards = keys.map((k, i) => { const c = document.createElement('div'); c.className = 'rc'; c.style.transform = 'rotateY(' + (i * step) + 'deg) translateZ(var(--gr))'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[k].img; const b = document.createElement('b'); b.textContent = MAPS[k].name; c.append(im, b); S.appendChild(c); return c; });
+  const cards = keys.map((k, i) => { const c = document.createElement('div'); c.className = 'rc'; c.style.transform = 'rotateY(' + (i * step) + 'deg) translateZ(var(--gr))'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[k].img; const b = document.createElement('b'); b.textContent = mapLabel(MAPS[k]); c.append(im, b); S.appendChild(c); return c; });
   show('roul', true);
   setTimeout(() => {
     void S.offsetWidth;
@@ -4682,7 +4682,7 @@ function roulette(key, ri, cb, title) { // globe 3D des maps : il tourne, ralent
     let tk = 0; const tick = setInterval(() => { if (++tk > 20) clearInterval(tick); else sfx('tap'); }, 150);
     autoT = setTimeout(() => {
       const c = cards[ti]; c.classList.add('win'); sfx('win'); buzz(40);
-      const big = document.createElement('div'); big.className = 'rbig'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[key].img; const nb = document.createElement('b'); nb.textContent = MAPS[key].name; big.append(im, nb); W.appendChild(big);
+      const big = document.createElement('div'); big.className = 'rbig'; const im = document.createElement('img'); im.alt = ''; im.src = MAPS[key].img; const nb = document.createElement('b'); nb.textContent = mapLabel(MAPS[key]); big.append(im, nb); W.appendChild(big);
       requestAnimationFrame(() => big.classList.add('on')); setTimeout(() => big.classList.add('on'), 30);
       // le nom est déjà écrit sur la carte qui sort du globe : on ne le répète pas dessous
       autoT = setTimeout(() => fadeTo(() => { show('roul', false); big.remove(); cb(); }), 1500);
@@ -4866,16 +4866,16 @@ function setupRound(key) {
 function introUI(n) {
   show('bPunch', hasPunch); $('bPunch').textContent = SP(mySpecial).e; $('bPunch').setAttribute('aria-label', SP(mySpecial).n);
   if (UI.cur) { stopConfetti(); setShow([]); restoreVictoryLooks(); UI.open(null); }
-  $('hmap').textContent = MAP.name;
+  $('hmap').textContent = mapLabel(MAP);
   const total = tour ? 3 : 1;
   $('introRound').textContent = tour ? (FINAL ? TR('round_final') : TR('round_n', { a: roundIdx + 1, b: total })) : TR('round_quick');
   const ii = $('introImg'); if (MAP.img) { ii.src = MAP.img; ii.style.display = ''; } else ii.style.display = 'none';
-  $('introName').textContent = MAP.name; $('introTag').textContent = MAP.tag; $('introTag').style.background = MAP.col;
-  $('introGoal').textContent = FINAL && MAP.type === 'race' ? 'FINALE ! Le premier à passer l\'arche gagne la couronne !' : FINAL && MAP.type === 'survival' ? 'FINALE ! Le dernier debout gagne la couronne !' : MAP.type0 === 'final' && MAP.type === 'race' ? `Grimpe la tour et passe l'arche dorée : ${target} places sur ${n}.` : MAP.type === 'race' ? `Passe l'arche dans les ${target} premiers sur ${n}.` : MAP.type === 'survival' ? `Les dalles tombent sous tes pieds. Reste en vie : ${target} places sur ${n}.` : 'Grimpe la tour et attrape la couronne en premier !';
+  $('introName').textContent = mapLabel(MAP); $('introTag').textContent = mapTagLabel(MAP); $('introTag').style.background = MAP.col;
+  $('introGoal').textContent = mapGoalText(n);
   // comme Stumble : survol de la caméra de l'arrivée jusqu'au départ, puis 3, 2, 1, Go
   state = 'intro'; show('result', false); show('intro', false); show('playui', false);
   show('roul', false); show('pmenu', false); clearTimeout(autoT);
-  $('flyR').textContent = $('introRound').textContent; $('flyN').textContent = MAP.name; $('flyG').textContent = $('introGoal').textContent;
+  $('flyR').textContent = $('introRound').textContent; $('flyN').textContent = mapLabel(MAP); $('flyG').textContent = $('introGoal').textContent;
   show('flyS', NET.role !== 'guest'); show('fly', true);
   FLY = { t: 0, d: MAP.type === 'survival' ? 4.0 : 4.6 };
   syncPartyHud(true);
@@ -5385,6 +5385,32 @@ function mmStop() { const M = NET.mm; if (!M) return; NET.mm = null; clearInterv
 function mmSolo() { mmStop(); mmUI0(TR('mm_launching')); show('mmCancel', false); UI.open(null); startGame(true, undefined, true); }
 /* ---------- Échauffement 3D jouable + Carrousel 3D des maps Zaki pendant le matchmaking ---------- */
 const WARMUP_MAP = { name: 'Échauffement', type: 'race', time: 999 };
+// Objectif de manche traduit ; n = nombre de joueurs au départ de la manche
+let goalN = 0;
+function mapGoalText(n) {
+  if (n != null) goalN = n;
+  if (!MAP) return '';
+  if (FINAL && MAP.type === 'race') return TR('goal_final_race');
+  if (FINAL && MAP.type === 'survival') return TR('goal_final_surv');
+  if (MAP.type0 === 'final' && MAP.type === 'race') return TR('goal_tower_race', { a: target, b: goalN });
+  if (MAP.type === 'race') return TR('goal_race', { a: target, b: goalN });
+  if (MAP.type === 'survival') return TR('goal_surv', { a: target, b: goalN });
+  return TR('goal_crown');
+}
+// Noms des maps et type de manche traduits (i18n) ; le nom français de MAPS reste la référence interne
+const mapKeyOf = m => Object.keys(MAPS).find(k => MAPS[k] === m);
+function mapLabel(m) {
+  if (!m) return '';
+  if (m === WARMUP_MAP) return TR('map_warmup');
+  const k = mapKeyOf(m); if (!k) return m.name;
+  const v = TR('map_' + k); return v === 'map_' + k ? m.name : v;
+}
+function mapTagLabel(m) {
+  if (!m) return '';
+  const k = m.tag === 'Survie' ? 'map_tag_survival' : m.tag === 'Finale' ? 'map_tag_final' : m.tag === 'Course' ? 'map_tag_race' : null;
+  if (!k) return m.tag;
+  const v = TR(k); return v === k ? m.tag : v;
+}
 let warmupRings = [];
 const warmupPeers = new Map();
 let warmupSendT = 0, warmupLastSig = '';
@@ -5418,7 +5444,7 @@ function mmCarouselStart() {
     im.alt = '';
     im.src = MAPS[k].img;
     const b = document.createElement('b');
-    b.textContent = MAPS[k].name;
+    b.textContent = mapLabel(MAPS[k]);
     c.append(im, b);
     ring.appendChild(c);
     return c;
@@ -5463,7 +5489,7 @@ function mmCarouselTick(dt) {
       const lc = $('mmLockCard'), li = $('mmLockImg'), ln = $('mmLockName'), lt = $('mmLockTag');
       if (lc && li && ln && MAPS[A.key]) {
         li.src = MAPS[A.key].img;
-        ln.textContent = MAPS[A.key].name;
+        ln.textContent = mapLabel(MAPS[A.key]);
         if (lt) lt.textContent = TR('mm_map_locked');
         lc.classList.add('on');
       }
@@ -6541,6 +6567,15 @@ if (window.__zakiI18n) {
     if (!$('panel').classList.contains('hide') && document.querySelector('#panel .pcard.qmodal')) openQuests();
     if ($('loginWin')) loginWindow(false);
     if (NET.mm) mmUI();
+    if (typeof UI !== 'undefined' && UI.cur === 'maps') buildMaps();
+    if (MAP) {
+      if ($('hmap')) $('hmap').textContent = mapLabel(MAP);
+      if ($('introName')) $('introName').textContent = mapLabel(MAP);
+      if ($('introTag')) $('introTag').textContent = mapTagLabel(MAP);
+      if ($('flyN')) $('flyN').textContent = mapLabel(MAP);
+      if ($('introGoal')) $('introGoal').textContent = mapGoalText();
+      if ($('flyG')) $('flyG').textContent = mapGoalText();
+    }
   });
 }
 function playTogetherHost(rawCode) {

@@ -80,6 +80,11 @@ const UI = (() => {
   put('maps', 'button', 'hs', [312, 595, 575, 685], 'mapsRandom').setAttribute('aria-label', 'Aléatoire');
   put('maps', 'button', 'hs', [605, 590, 950, 690], 'mapsPlay').setAttribute('aria-label', 'Jouer');
   put('maps', 'div', 'hide', [0, 0, 1, 1], 'mapGrid');
+  // Libellés dessinés dans l'image : pastilles traduites posées par-dessus (masquées en français)
+  const mapCover = (r, id) => { const e = put('maps', 'div', 'map-i18n', r, id); e.setAttribute('aria-hidden', 'true'); return e; };
+  mapCover([446, 110, 850, 168], 'mapsTitleCover');
+  mapCover([398, 604, 572, 676], 'mapsRandomCover');
+  mapCover([740, 604, 914, 674], 'mapsPlayCover');
   // ---------- Groupe (entrée) puis salon sur l'île
   put('online', 'button', 'backred', [22, 14, 118, 86], 'onClose', '‹').setAttribute('aria-label', 'Retour');
   put('online', 'div', 't big ptitle left grtitle', [130, 10, 620, 92], 'onTitle', 'GROUPE');
