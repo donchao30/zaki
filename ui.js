@@ -85,6 +85,14 @@ const UI = (() => {
   mapCover([446, 110, 850, 168], 'mapsTitleCover');
   mapCover([398, 604, 572, 676], 'mapsRandomCover');
   mapCover([740, 604, 914, 674], 'mapsPlayCover');
+  const bakedCover = (page, r, id, text) => { const e = put(page, 'div', 'baked-i18n', r, id, text); e.setAttribute('aria-hidden', 'true'); return e; };
+  bakedCover('lobby', [1018, 146, 1172, 200], 'lobbyFinishCover', 'ARRIVÉE');
+  bakedCover('victory', [300, 8, 984, 168], 'vicTitleCover', 'VICTOIRE !');
+  bakedCover('victory', [248, 192, 354, 240], 'vicFinishCover', 'ARRIVÉE');
+  bakedCover('victory', [978, 240, 1252, 280], 'vicRewardsCover', 'Récompenses');
+  bakedCover('victory', [655, 628, 985, 708], 'vicContinueCover', 'Continuer');
+  bakedCover('victory', [214, 632, 466, 716], 'vicReplayCover', 'Rejouer');
+  bakedCover('wheel', [400, 28, 950, 168], 'wheelTitleCover', 'ROUE ZAKI');
   // ---------- Groupe (entrée) puis salon sur l'île
   put('online', 'button', 'backred', [22, 14, 118, 86], 'onClose', '‹').setAttribute('aria-label', 'Retour');
   put('online', 'div', 't big ptitle left grtitle', [130, 10, 620, 92], 'onTitle', 'GROUPE');
