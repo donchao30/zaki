@@ -34,7 +34,7 @@ final class ZakiAppleAuth {
     static final String CALLBACK_HOST = "apple-auth";
 
     interface Callback {
-        void onSuccess(String idToken, String rawNonce);
+        void onSuccess(String idToken, String rawNonce, String authorizationCode);
         void onError(String message);
     }
 
@@ -87,6 +87,7 @@ final class ZakiAppleAuth {
         String error = u.getQueryParameter("error");
         String state = u.getQueryParameter("state");
         String idToken = u.getQueryParameter("id_token");
+        String authorizationCode = u.getQueryParameter("code");
         SharedPreferences sp = prefs(context);
         String consumed = sp.getString(KEY_CONSUMED_STATE, "");
         // Deuxième livraison (fallback 700 ms, recreation d'activité) : ignorer.
@@ -107,7 +108,7 @@ final class ZakiAppleAuth {
             callback.onError("erreur");
             return true;
         }
-        callback.onSuccess(idToken, rawNonce);
+        callback.onSuccess(idToken, rawNonce, authorizationCode);
         return true;
     }
 

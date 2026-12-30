@@ -514,12 +514,15 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
     ZakiAppleAuth.Callback appleAuthCallback() {
         return new ZakiAppleAuth.Callback() {
             @Override
-            public void onSuccess(String idToken, String rawNonce) {
+            public void onSuccess(String idToken, String rawNonce, String authorizationCode) {
                 appleAuthInFlight = false;
                 appleCallbackReceived = true;
                 String payload = "{provider:'apple',idToken:" + JSONObject.quote(idToken);
                 if (rawNonce != null && !rawNonce.isEmpty()) {
                     payload += ",nonce:" + JSONObject.quote(rawNonce);
+                }
+                if (authorizationCode != null && !authorizationCode.isEmpty()) {
+                    payload += ",authorizationCode:" + JSONObject.quote(authorizationCode);
                 }
                 payload += "}";
                 deliverAuthJs("window.onZakiAuth(" + payload + ")");
