@@ -36,7 +36,7 @@
   const LS_SPEAKER = 'zaki_party_speaker_v1';
   const LS_BLOCKED = 'zaki_party_blocked_v1';
   const LS_REPORTS = 'zaki_party_reports_v1';
-  const REPORT_MAIL = 'contact@zakom.fr';
+  const REPORT_MAIL = 'ambrelcontact@gmail.com';
   const LS_CALL_RECENTS = 'zaki_call_recents_v1';
   const LS_PUSH_TOKEN = 'zaki_push_token_v1';
   const CALL_TIMEOUT_MS = 30000;

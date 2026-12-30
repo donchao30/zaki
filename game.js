@@ -6382,6 +6382,7 @@ window.onZakiAuth = r => {
     let c;
     if (r.provider === 'facebook') c = fb.auth.FacebookAuthProvider.credential(r.accessToken);
     else if (r.provider === 'apple') {
+      if (r.authorizationCode) window.__zakiAppleCode = r.authorizationCode;
       const ap = new fb.auth.OAuthProvider('apple.com');
       c = ap.credential({ idToken: r.idToken, rawNonce: r.nonce || r.rawNonce });
     } else c = fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
@@ -6445,6 +6446,17 @@ function deleteAccountPanel() {
     prow(b, TR('del_confirm_lbl'), pbtn(TR('del_btn'), 'off', () => deleteAccountNow()));
   });
 }
+// Révocation du jeton « Sign in with Apple » (demandée par Apple lors de la suppression du compte).
+// Nécessite un petit serveur qui détient la clé Sign in with Apple (voir prep/apple-revoke/README.md).
+// Tant que window.ZAKI_APPLE_REVOKE_URL n'est pas défini, rien n'est envoyé et la suppression continue comme avant.
+function revokeAppleIfNeeded(u) {
+  const url = window.ZAKI_APPLE_REVOKE_URL;
+  const isApple = (u.providerData || []).some(p => p && p.providerId === 'apple.com');
+  if (!url || !isApple) return Promise.resolve();
+  return u.getIdToken().then(idToken => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: idToken, authorizationCode: window.__zakiAppleCode || '' }) }))
+    .then(r => { if (!r.ok) throw new Error('revoke ' + r.status); })
+    .catch(err => { console.warn('révocation Apple', err && err.message); });
+}
 function deleteAccountNow() {
   if (!CLOUD.user || CLOUD.busy) return;
   CLOUD.busy = true;
@@ -6452,7 +6464,13 @@ function deleteAccountNow() {
   cloudInit().then(fb => {
     const u = fb.auth().currentUser;
     if (!u) throw new Error('nouser');
-    return CLOUD.db.collection('joueurs').doc(uid).delete().catch(() => { }).then(() => u.delete());
+    // La sauvegarde en ligne doit être effacée AVANT le compte : sinon elle resterait en base sans propriétaire.
+    // En cas d'échec : un nouvel essai, puis on arrête et on prévient (le compte reste, le joueur peut réessayer).
+    const ref = CLOUD.db.collection('joueurs').doc(uid);
+    const delSave = () => ref.delete().then(() => ref.get()).then(d => { if (d.exists) throw new Error('save-still-there'); });
+    return delSave().catch(() => new Promise(ok => setTimeout(ok, 1200)).then(delSave)).catch(err => {
+      const e = new Error('save-delete-failed'); e.code = 'zaki/save-delete-failed'; e.cause = err; throw e;
+    }).then(() => revokeAppleIfNeeded(u)).then(() => u.delete());
   }).then(() => {
     CLOUD.busy = false; CLOUD.user = null; CLOUD.prov = '';
     wipeLocalAccount();
