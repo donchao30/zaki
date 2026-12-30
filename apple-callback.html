@@ -25,11 +25,15 @@
       var err = q.get('error');
       var state = q.get('state') || '';
       var idToken = q.get('id_token') || '';
+      var code = q.get('code') || '';
       if (history.replaceState) history.replaceState(null, '', location.pathname);
 
       var query = 'state=' + encodeURIComponent(state);
       if (err) query += '&error=' + encodeURIComponent(err);
-      else if (idToken) query += '&id_token=' + encodeURIComponent(idToken);
+      else if (idToken) {
+        query += '&id_token=' + encodeURIComponent(idToken);
+        if (code) query += '&code=' + encodeURIComponent(code);
+      }
       else query += '&error=' + encodeURIComponent('missing_token');
 
       // intent:// épinglé au package : Chrome ouvre Zaki, pas un autre handler du schéma zaki.

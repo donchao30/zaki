@@ -6353,7 +6353,7 @@ function cloudDirty() {
 function cloudSave() {
   if (!CLOUD.user || !CLOUD.db || CLOUD.busy || localStorage.getItem('zaki_cloudUid') !== CLOUD.user.uid) return Promise.resolve();
   const t = Number(localStorage.getItem('zaki_cloudT')) || Date.now();
-  return CLOUD.db.collection('joueurs').doc(CLOUD.user.uid).set({ data: localSnap(), t, maj: new Date().toISOString() }).catch(() => { });
+  return CLOUD.db.collection('joueurs').doc(CLOUD.user.uid).set({ data: localSnap(), t, maj: new Date().toISOString() }, { merge: true }).catch(() => { });
 }
 function cloudLoad(cloud) {
   Object.keys(localSnap()).forEach(k => localStorage.removeItem(k));
@@ -6410,13 +6410,19 @@ window.onZakiAuth = r => {
     let c;
     if (r.provider === 'facebook') c = fb.auth.FacebookAuthProvider.credential(r.accessToken);
     else if (r.provider === 'apple') {
-      if (r.authorizationCode) window.__zakiAppleCode = r.authorizationCode;
+      if (window.ZakiAppleRevoke) window.ZakiAppleRevoke.markSignInCode(r.authorizationCode || '');
+      else if (r.authorizationCode) window.__zakiAppleCode = r.authorizationCode;
       const ap = new fb.auth.OAuthProvider('apple.com');
       c = ap.credential({ idToken: r.idToken, rawNonce: r.nonce || r.rawNonce });
     } else c = fb.auth.GoogleAuthProvider.credential(r.idToken || null, r.accessToken || null);
-    return fb.auth().signInWithCredential(c).then(() => {
+    return fb.auth().signInWithCredential(c).then(cred => {
       closeLogin(); bonusOnce();
-      if (store.get('pendingDelete', false)) { store.set('pendingDelete', false); deleteAccountNow(); }
+      const pendingDel = store.get('pendingDelete', false);
+      if (r.provider === 'apple' && window.ZakiAppleRevoke) {
+        if (pendingDel && !r.authorizationCode) window.ZakiAppleRevoke.markReauthWithoutCode();
+        else if (!pendingDel && r.authorizationCode) window.ZakiAppleRevoke.onSignIn((cred && cred.user) || fb.auth().currentUser, r.authorizationCode);
+      }
+      if (pendingDel) { store.set('pendingDelete', false); deleteAccountNow(); }
     });
   }).catch(() => toast('Connexion impossible, réessaie'));
 };
@@ -6478,12 +6484,10 @@ function deleteAccountPanel() {
 // Nécessite un petit serveur qui détient la clé Sign in with Apple (voir prep/apple-revoke/README.md).
 // Tant que window.ZAKI_APPLE_REVOKE_URL n'est pas défini, rien n'est envoyé et la suppression continue comme avant.
 function revokeAppleIfNeeded(u) {
-  const url = window.ZAKI_APPLE_REVOKE_URL;
-  const isApple = (u.providerData || []).some(p => p && p.providerId === 'apple.com');
-  if (!url || !isApple) return Promise.resolve();
-  return u.getIdToken().then(idToken => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: idToken, authorizationCode: window.__zakiAppleCode || '' }) }))
-    .then(r => { if (!r.ok) throw new Error('revoke ' + r.status); })
-    .catch(err => { console.warn('révocation Apple', err && err.message); });
+  if (window.ZakiAppleRevoke && typeof window.ZakiAppleRevoke.revokeBeforeDelete === 'function') {
+    return window.ZakiAppleRevoke.revokeBeforeDelete(u);
+  }
+  return Promise.resolve();
 }
 function deleteAccountNow() {
   if (!CLOUD.user || CLOUD.busy) return;
@@ -6492,13 +6496,14 @@ function deleteAccountNow() {
   cloudInit().then(fb => {
     const u = fb.auth().currentUser;
     if (!u) throw new Error('nouser');
-    // La sauvegarde en ligne doit être effacée AVANT le compte : sinon elle resterait en base sans propriétaire.
-    // En cas d'échec : un nouvel essai, puis on arrête et on prévient (le compte reste, le joueur peut réessayer).
+    // 1. Révocation Sign in with Apple AVANT d'effacer la sauvegarde : en cas d'échec ou de reconnexion requise,
+    // le joueur ne perd pas sa progression et peut réessayer.
+    // 2. La sauvegarde en ligne est effacée AVANT le compte Firebase : sinon elle resterait en base sans propriétaire.
     const ref = CLOUD.db.collection('joueurs').doc(uid);
     const delSave = () => ref.delete().then(() => ref.get()).then(d => { if (d.exists) throw new Error('save-still-there'); });
-    return delSave().catch(() => new Promise(ok => setTimeout(ok, 1200)).then(delSave)).catch(err => {
+    return revokeAppleIfNeeded(u).then(() => delSave().catch(() => new Promise(ok => setTimeout(ok, 1200)).then(delSave)).catch(err => {
       const e = new Error('save-delete-failed'); e.code = 'zaki/save-delete-failed'; e.cause = err; throw e;
-    }).then(() => revokeAppleIfNeeded(u)).then(() => u.delete());
+    })).then(() => u.delete());
   }).then(() => {
     CLOUD.busy = false; CLOUD.user = null; CLOUD.prov = '';
     wipeLocalAccount();
@@ -6507,7 +6512,7 @@ function deleteAccountNow() {
     setTimeout(() => location.reload(), 900);
   }).catch(e => {
     CLOUD.busy = false;
-    if (e && e.code === 'auth/requires-recent-login') {
+    if (e && (e.code === 'auth/requires-recent-login' || e.code === 'zaki/apple-reauth-required')) {
       store.set('pendingDelete', true);
       toast(TR('del_reauth'));
       loginWindow(false);

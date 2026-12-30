@@ -12,3 +12,6 @@ window.ZAKI_FIREBASE = {
   googleRedirect: 'https://donchao30.github.io/zaki/',
   facebook: false // passer à true quand l'app Facebook est configurée dans Firebase (voir AUTH.md)
 };
+
+// Backend de révocation Sign in with Apple (validé par Ori le 30 décembre 2026).
+window.ZAKI_APPLE_REVOKE_URL = 'https://zaki-api-donchao30.vercel.app';
