@@ -3542,6 +3542,8 @@ function openQuests() {
 }
 // Passe de la semaine : 25 paliers gratuits + 25 Premium (le Premium n'a qu'UN skin par semaine : le grand skin vedette, au palier 25)
 const PW_N = 25, PW_STEP = 30, PW_PREM_EUR = '4,99'; // 25 x 30 = 750 XP : environ 1 tournoi + les quêtes du jour, chaque jour
+// Prix du Passe Premium dans la devise du joueur (prices.js) ; euros seulement en dernier recours.
+function premPriceLabel() { try { const t = window.ZakiPrices && window.ZakiPrices.label('pass_premium'); if (t) return t; } catch (e) {} return '€' + PW_PREM_EUR; }
 const PW_FEAT = 17; // DiamantZaki, Mythique
 const PW_FREE = [['coins', 40], ['gems', 5], ['emote', 'Rire'], ['coins', 50], ['gems', 8], ['coins', 60], ['emote', 'Lunettes'], ['gems', 10], ['coins', 70],
   ['char', 22], ['coins', 80], ['gems', 12], ['trail', 'etoiles'], ['coins', 90], ['emote', 'Cœur'], ['gems', 15], ['coins', 100], ['coins', 120],
@@ -3582,8 +3584,8 @@ function renderPass() {
     const featC = CHARS[PW_FEAT], featR = RAR6[CHAR_RAR[featC[3]]][0];
     const feat = document.createElement('div'); feat.className = 'pwfeat';
     feat.innerHTML = '<b>' + featC[0] + '</b><em class="rar r' + CHAR_RAR[featC[3]] + '">' + featR + '</em>';
-    const bt = document.createElement('button'); bt.className = 'cheq' + (p.prem ? ' on' : ''); bt.id = 'passPrem'; bt.textContent = p.prem ? 'ACTIF' : ('ACTIVER  €' + PW_PREM_EUR);
-    bt.setAttribute('aria-label', p.prem ? 'Passe Premium actif' : 'Activer le Passe Premium, ' + PW_PREM_EUR + ' euros');
+    const bt = document.createElement('button'); bt.className = 'cheq' + (p.prem ? ' on' : ''); bt.id = 'passPrem'; bt.textContent = p.prem ? 'ACTIF' : ('ACTIVER  ' + premPriceLabel());
+    bt.setAttribute('aria-label', p.prem ? 'Passe Premium actif' : 'Activer le Passe Premium, ' + premPriceLabel());
     bt.addEventListener('click', () => { if (p.prem) return; sfx('tap'); Billing.buy('pass_premium'); });
     L.append(feat, bt);
   }
@@ -3871,7 +3873,7 @@ $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
 $('tabSpecial').addEventListener('click', () => setTab('special'));
 $('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
-$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Paliers par semaine', pval(PW_N)); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval('€' + PW_PREM_EUR + ' dans l\'appli Android')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
+$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Paliers par semaine', pval(PW_N)); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval(premPriceLabel() + ' dans l\'appli')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
 
 /* ---------- Roue Zaki : 2 tours gratuits par jour + 3 avec une pub récompensée (cachés tant que la pub n'est pas branchée) ---------- */
 const WH_FREE = 2, WH_AD = 3, WH_SEC = 5.2;
