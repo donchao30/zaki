@@ -84,7 +84,7 @@ const UI = (() => {
   const mapCover = (r, id) => { const e = put('maps', 'div', 'map-i18n', r, id); e.setAttribute('aria-hidden', 'true'); return e; };
   mapCover([446, 110, 850, 168], 'mapsTitleCover');
   mapCover([398, 604, 572, 676], 'mapsRandomCover');
-  mapCover([740, 604, 914, 674], 'mapsPlayCover');
+  mapCover([708, 604, 914, 674], 'mapsPlayCover');
   const bakedCover = (page, r, id, text) => { const e = put(page, 'div', 'baked-i18n', r, id, text); e.setAttribute('aria-hidden', 'true'); return e; };
   bakedCover('lobby', [1018, 146, 1172, 200], 'lobbyFinishCover', 'ARRIVÉE');
   bakedCover('victory', [300, 8, 984, 168], 'vicTitleCover', 'VICTOIRE !');
