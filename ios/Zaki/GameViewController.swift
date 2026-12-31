@@ -31,6 +31,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         IOSAuth.shared.webView = webView
         IOSBilling.shared.webView = webView
         IOSBilling.shared.start()
+        IOSAds.shared.webView = webView
+        IOSAds.shared.presenter = self
+        IOSAds.shared.start()
         ZakiCallManager.shared.attach(webView: webView)
         NotificationCenter.default.addObserver(self, selector: #selector(loadIncomingCallURL(_:)), name: .zakiLoadIncomingCallURL, object: nil)
         loadGame()
@@ -65,6 +68,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         config.userContentController.add(self, name: "iosAuth")
         config.userContentController.add(self, name: "iosBilling")
         config.userContentController.add(self, name: "zakiNative")
+        config.userContentController.add(self, name: "iosAds")
+        config.userContentController.addUserScript(WKUserScript(source: IOSAds.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.addUserScript(WKUserScript(source: Self.bridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let wv = WKWebView(frame: .zero, configuration: config)
@@ -160,6 +165,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             }
             return
         }
+        if message.name == "iosAds" {
+            let body = message.body as? [String: Any] ?? [:]
+            Task { @MainActor in IOSAds.shared.handle(body) }
+            return
+        }
         if message.name == "zakiNative" {
             let body = message.body as? [String: Any] ?? [:]
             Task { @MainActor in ZakiCallManager.shared.handleJSMessage(body) }
@@ -196,6 +206,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         showOffline(false)
         ZakiCallManager.shared.markPageReady()
         Task { await IOSBilling.shared.deliverUnfinished() }
+        IOSAds.shared.pushState()
     }
 
     // MARK: - Media capture (Party vocale WebRTC)

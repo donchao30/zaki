@@ -16,6 +16,10 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:theme="@style/ZakiTheme">
+        <!-- AdMob : identifiant d'application de TEST Google. À remplacer par celui du compte AdMob de ZAKOM avant publication. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

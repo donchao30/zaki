@@ -1295,6 +1295,32 @@ body.lang-ar #lbLvl{font-size:2.1cqh;font-family:'Nunito',sans-serif;font-weight
 #whRN{display:block;font-size:5cqh;margin-bottom:2.4cqh}#whOk{position:relative;font:4cqh 'Lilita One',sans-serif;padding:1.6cqh 6cqh;border-radius:2.4cqh}
 .whodds{width:100%;border-collapse:collapse}.whodds td:first-child{text-align:left}.whodds td{padding:.35em .3em;border-bottom:1px solid rgba(120,90,200,.25);font-weight:800}.whodds td:last-child{text-align:right;white-space:nowrap}.whodds img{width:1.5em;height:1.5em;object-fit:contain;vertical-align:middle;margin-right:.45em}
 body.insalon #bWheel{display:none}
+/* ---- Roue : tours bonus par vidéo récompensée (applis natives uniquement) ---- */
+#whAd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;padding:.6cqh 1.6cqh;border-radius:2.6cqh;border:.45cqh solid #fff;background:linear-gradient(#ff7ad0,#d6249a);box-shadow:0 .6cqh 0 #7a0f55;color:#fff;font-family:'Lilita One',sans-serif;line-height:1.05;text-align:center;z-index:6}
+#whAd.hide{display:none}
+#whAd .whad-main{display:flex;align-items:center;justify-content:center;gap:1cqh;font-size:2.55cqh;max-width:100%}
+#whAd .whad-main span:last-child{min-width:0}
+#whAd .whad-ico{flex:none;width:4.2cqh;height:4.2cqh;border-radius:1cqh;background:#fff;color:#d6249a;font-size:2.3cqh;display:flex;align-items:center;justify-content:center;padding-left:.3cqh}
+#whAd .whad-sub{font-size:2.3cqh;opacity:.95}
+#whAd:disabled{filter:grayscale(.75) brightness(.85);cursor:default}
+#whAd.busy{opacity:.8}
+#whBonus{display:flex;align-items:center;justify-content:center;color:#ffe36a;font:2.8cqh 'Lilita One',sans-serif;-webkit-text-stroke:.55cqh #2a1470;paint-order:stroke fill;text-align:center}
+#whBonus.hide{display:none}
+#zakiAdDemo{position:fixed;inset:0;z-index:9999;background:#07031a;display:flex;align-items:center;justify-content:center;font-family:'Lilita One',sans-serif;color:#fff}
+#zakiAdDemo .zad-stage{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,#3b1d8f 0%,#7a3fd6 45%,#ff9a3c 100%)}
+#zakiAdDemo .zad-sky{position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(255,255,255,.25) 0 6%,transparent 7%),radial-gradient(circle at 75% 20%,rgba(255,255,255,.2) 0 5%,transparent 6%),radial-gradient(circle at 60% 70%,rgba(255,255,255,.15) 0 8%,transparent 9%)}
+#zakiAdDemo .zad-ball{position:absolute;left:-12%;bottom:18%;width:14cqh;height:14cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff27a,#ff5fa8 70%);box-shadow:0 0 4cqh rgba(255,255,255,.5);animation:zadroll 5s linear forwards}
+@keyframes zadroll{to{left:100%;transform:rotate(1080deg)}}
+#zakiAdDemo .zad-play{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);width:16cqh;height:16cqh;border-radius:50%;background:rgba(255,255,255,.92);color:#6a2fd6;font-size:8cqh;display:flex;align-items:center;justify-content:center;padding-left:1.2cqh}
+#zakiAdDemo .zad-title{position:absolute;left:0;right:0;top:50%;text-align:center;font-size:6cqh;text-shadow:0 .5cqh 0 rgba(40,8,80,.5)}
+#zakiAdDemo .zad-sub{position:absolute;left:0;right:0;top:60%;text-align:center;font-size:3cqh;opacity:.9}
+#zakiAdDemo .zad-bar{position:absolute;left:8%;right:8%;bottom:8%;height:2.2cqh;border-radius:999px;background:rgba(0,0,0,.35);overflow:hidden}
+#zakiAdDemo .zad-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe36a,#ff9a1a)}
+#zakiAdDemo .zad-tag{position:absolute;left:2.5%;top:4%;z-index:2;background:#ffe14a;color:#4a1d00;border:.35cqh solid #fff;border-radius:999px;padding:.8cqh 2cqh;font-size:2.8cqh;box-shadow:0 .4cqh 0 rgba(0,0,0,.3)}
+#zakiAdDemo .zad-count{position:absolute;right:2.5%;top:4%;z-index:2;background:rgba(0,0,0,.55);border:.3cqh solid rgba(255,255,255,.7);border-radius:999px;padding:.8cqh 2cqh;font-size:2.8cqh}
+#zakiAdDemo .zad-close{position:absolute;right:2.5%;top:4%;z-index:3;width:8cqh;height:8cqh;border-radius:50%;border:.4cqh solid #fff;background:rgba(0,0,0,.6);color:#fff;font-size:4cqh}
+#zakiAdDemo .zad-close[hidden]{display:none}
+#zakiAdDemo:has(.zad-close:not([hidden])) .zad-count{right:calc(2.5% + 10cqh)}
 </style>
 </head>
 <body>
@@ -1556,6 +1582,7 @@ body.insalon #bWheel{display:none}
 <script src="phrases-data.js"></script>
 <script src="phrases.js"></script>
 <script src="ui.js"></script>
+<script src="ads.js"></script>
 <script src="game.js"></script>
 <script src="purchase-verify.js"></script>
 <script src="prices.js"></script>

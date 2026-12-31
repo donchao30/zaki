@@ -196,6 +196,8 @@ const UI = (() => {
   put('wheel', 'div', 'whleft', [960, 520, 1316, 566], 'whLeft', '');
   put('wheel', 'button', 'cheq on', [970, 580, 1306, 672], 'whGo', 'TOURNER');
   put('wheel', 'button', 'pillbtn', [40, 640, 300, 700], 'whOdds', 'Lots et chances');
+  put('wheel', 'button', 'hide', [22, 236, 424, 392], 'whAd', '');
+  put('wheel', 'div', 'hide', [22, 400, 424, 440], 'whBonus', '');
   put('wheel', 'div', 'whres hide', [0, 0, 1344, 752], 'whRes').innerHTML = '<div class="whcard"><div class="whrays"></div><small id="whRT"></small><div id="whRI"></div><b id="whRN"></b><button type="button" class="cheq on" id="whOk">SUPER !</button></div>';
   let cur = null;
   function open(id) {

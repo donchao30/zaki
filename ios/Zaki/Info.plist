@@ -62,6 +62,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- AdMob : identifiant d'application de TEST Google. À remplacer par celui du compte AdMob de ZAKOM avant publication. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Ton autorisation permet d'afficher des publicités plus pertinentes. Tu peux refuser : les vidéos bonus restent disponibles.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Zaki utilise le micro pour les Party vocales et les appels entre amis. Aucun enregistrement n'est conservé.</string>
 	<key>UIBackgroundModes</key>

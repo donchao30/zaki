@@ -3897,21 +3897,22 @@ const WH_FREE = 2, WH_AD = 3, WH_SEC = 5.2;
 // [type, valeur, chance en %] ; case 0 en haut, puis dans le sens des aiguilles
 const WHEEL = [['best', 0, 1], ['coins', 20, 28], ['gems', 2, 17], ['coins', 40, 24], ['rare', 0, 2], ['coins', 80, 14], ['gems', 5, 10], ['fun', 0, 4]];
 const WH_T = {
-  fr: { b: 'Roue', go: 'TOURNER', ad: 'PUB + TOURNER', left: n => n + ' tour' + (n > 1 ? 's' : '') + ' gratuit' + (n > 1 ? 's' : ''), adl: n => n + ' avec une vidéo', no: 'Reviens demain !', odds: 'Lots et chances', win: 'Tu gagnes', ok: 'SUPER !', best: 'Skin Épique ou Légendaire', rare: 'Skin Rare', fun: 'Emote ou traînée', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRISE', c: 'pièces', g: 'gemmes', nt: '2 tours gratuits par jour. On gagne à chaque fois. Skin Épique ou Légendaire : 4 fois sur 5 un Épique. Si tu as déjà tous les skins, tu reçois des gemmes.' },
-  en: { b: 'Wheel', go: 'SPIN', ad: 'AD + SPIN', left: n => n + ' free spin' + (n > 1 ? 's' : ''), adl: n => n + ' with a video', no: 'Come back tomorrow!', odds: 'Prizes and odds', win: 'You win', ok: 'GREAT!', best: 'Epic or Legendary skin', rare: 'Rare skin', fun: 'Emote or trail', bs: 'TOP SKIN', rs: 'SKIN', fs: 'SURPRISE', c: 'coins', g: 'gems', nt: '2 free spins a day. You always win. Epic or Legendary skin: Epic 4 times out of 5. If you already own them all, you get gems instead.' },
-  es: { b: 'Ruleta', go: 'GIRAR', ad: 'ANUNCIO + GIRAR', left: n => n + (n > 1 ? ' tiradas gratis' : ' tirada gratis'), adl: n => n + ' con un vídeo', no: '¡Vuelve mañana!', odds: 'Premios y probabilidades', win: 'Has ganado', ok: '¡GENIAL!', best: 'Skin Épica o Legendaria', rare: 'Skin Rara', fun: 'Emote o estela', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SORPRESA', c: 'monedas', g: 'gemas', nt: '2 tiradas gratis al día. Siempre ganas. Skin Épica o Legendaria: Épica 4 de cada 5 veces. Si ya las tienes todas, recibes gemas.' },
-  pt: { b: 'Roleta', go: 'GIRAR', ad: 'ANÚNCIO + GIRAR', left: n => n + (n > 1 ? ' giros grátis' : ' giro grátis'), adl: n => n + ' com um vídeo', no: 'Volta amanhã!', odds: 'Prémios e chances', win: 'Ganhaste', ok: 'BOA!', best: 'Skin Épica ou Lendária', rare: 'Skin Rara', fun: 'Emote ou rasto', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRESA', c: 'moedas', g: 'gemas', nt: '2 giros grátis por dia. Ganhas sempre. Skin Épica ou Lendária: Épica 4 em cada 5 vezes. Se já tens todas, recebes gemas.' },
-  de: { b: 'Glücksrad', go: 'DREHEN', ad: 'VIDEO + DREHEN', left: n => n + ' gratis', adl: n => n + ' mit Video', no: 'Komm morgen wieder!', odds: 'Preise und Chancen', win: 'Du gewinnst', ok: 'SUPER!', best: 'Epischer oder legendärer Skin', rare: 'Seltener Skin', fun: 'Emote oder Spur', bs: 'TOP-SKIN', rs: 'SKIN', fs: 'ÜBERRASCHUNG', c: 'Münzen', g: 'Edelsteine', nt: '2 Gratis-Drehungen pro Tag. Du gewinnst immer. Epischer oder legendärer Skin: in 4 von 5 Fällen episch. Hast du schon alle, bekommst du Edelsteine.' },
-  ar: { b: 'العجلة', go: 'أدِر', ad: 'إعلان + أدِر', left: n => n + ' مجانًا', adl: n => n + ' مع فيديو', no: 'عد غدًا!', odds: 'الجوائز والفرص', win: 'ربحت', ok: 'رائع!', best: 'سكين ملحمي أو أسطوري', rare: 'سكين نادر', fun: 'إيموت أو أثر', bs: 'سكين مميز', rs: 'سكين', fs: 'مفاجأة', c: 'عملات', g: 'جواهر', nt: 'دورتان مجانيتان كل يوم. تربح دائمًا. سكين ملحمي أو أسطوري: ملحمي 4 مرات من 5. إذا كنت تملكها كلها تحصل على جواهر.' },
-  it: { b: 'Ruota', go: 'GIRA', ad: 'VIDEO + GIRA', left: n => n + (n > 1 ? ' giri gratis' : ' giro gratis'), adl: n => n + ' con un video', no: 'Torna domani!', odds: 'Premi e probabilità', win: 'Hai vinto', ok: 'FANTASTICO!', best: 'Skin Epica o Leggendaria', rare: 'Skin Rara', fun: 'Emote o scia', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SORPRESA', c: 'monete', g: 'gemme', nt: '2 giri gratis al giorno. Vinci sempre. Skin Epica o Leggendaria: Epica 4 volte su 5. Se le hai già tutte, ricevi gemme.' },
-  nl: { b: 'Rad', go: 'DRAAIEN', ad: 'VIDEO + DRAAIEN', left: n => n + ' gratis', adl: n => n + ' met een video', no: 'Kom morgen terug!', odds: 'Prijzen en kansen', win: 'Je wint', ok: 'SUPER!', best: 'Epische of legendarische skin', rare: 'Zeldzame skin', fun: 'Emote of spoor', bs: 'TOPSKIN', rs: 'SKIN', fs: 'VERRASSING', c: 'munten', g: 'edelstenen', nt: '2 gratis draaien per dag. Je wint altijd. Epische of legendarische skin: in 4 van de 5 gevallen episch. Heb je ze al allemaal, dan krijg je edelstenen.' }
+  fr: { b: 'Roue', go: 'TOURNER', ad: 'PUB + TOURNER', left: n => n + ' tour' + (n > 1 ? 's' : '') + ' gratuit' + (n > 1 ? 's' : ''), adl: n => n + ' avec une vidéo', no: 'Reviens demain !', odds: 'Lots et chances', win: 'Tu gagnes', ok: 'SUPER !', best: 'Skin Épique ou Légendaire', rare: 'Skin Rare', fun: 'Emote ou traînée', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRISE', c: 'pièces', g: 'gemmes', nt: '2 tours gratuits par jour. On gagne à chaque fois. Skin Épique ou Légendaire : 4 fois sur 5 un Épique. Si tu as déjà tous les skins, tu reçois des gemmes.', adv: 'Regarder une vidéo pour un tour bonus', adbusy: 'Chargement de la vidéo…', addone: '3 tours bonus utilisés aujourd’hui', adnone: 'Pas de vidéo disponible, réessaie plus tard.', adgot: 'Tour bonus débloqué !', adcancel: 'Vidéo non terminée, pas de tour bonus.', bl: n => n + ' tour' + (n > 1 ? 's' : '') + ' bonus' },
+  en: { b: 'Wheel', go: 'SPIN', ad: 'AD + SPIN', left: n => n + ' free spin' + (n > 1 ? 's' : ''), adl: n => n + ' with a video', no: 'Come back tomorrow!', odds: 'Prizes and odds', win: 'You win', ok: 'GREAT!', best: 'Epic or Legendary skin', rare: 'Rare skin', fun: 'Emote or trail', bs: 'TOP SKIN', rs: 'SKIN', fs: 'SURPRISE', c: 'coins', g: 'gems', nt: '2 free spins a day. You always win. Epic or Legendary skin: Epic 4 times out of 5. If you already own them all, you get gems instead.', adv: 'Watch a video for a bonus spin', adbusy: 'Loading video…', addone: '3 bonus spins used today', adnone: 'No video available, try again later.', adgot: 'Bonus spin unlocked!', adcancel: 'Video not finished: no bonus spin.', bl: n => n + ' bonus spin' + (n > 1 ? 's' : '') },
+  es: { b: 'Ruleta', go: 'GIRAR', ad: 'ANUNCIO + GIRAR', left: n => n + (n > 1 ? ' tiradas gratis' : ' tirada gratis'), adl: n => n + ' con un vídeo', no: '¡Vuelve mañana!', odds: 'Premios y probabilidades', win: 'Has ganado', ok: '¡GENIAL!', best: 'Skin Épica o Legendaria', rare: 'Skin Rara', fun: 'Emote o estela', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SORPRESA', c: 'monedas', g: 'gemas', nt: '2 tiradas gratis al día. Siempre ganas. Skin Épica o Legendaria: Épica 4 de cada 5 veces. Si ya las tienes todas, recibes gemas.', adv: 'Mira un vídeo para un giro extra', adbusy: 'Cargando el vídeo…', addone: '3 giros extra usados hoy', adnone: 'No hay vídeo disponible, inténtalo más tarde.', adgot: '¡Giro extra desbloqueado!', adcancel: 'Vídeo no terminado: sin giro extra.', bl: n => n + (n > 1 ? ' giros extra' : ' giro extra') },
+  pt: { b: 'Roleta', go: 'GIRAR', ad: 'ANÚNCIO + GIRAR', left: n => n + (n > 1 ? ' giros grátis' : ' giro grátis'), adl: n => n + ' com um vídeo', no: 'Volta amanhã!', odds: 'Prémios e chances', win: 'Ganhaste', ok: 'BOA!', best: 'Skin Épica ou Lendária', rare: 'Skin Rara', fun: 'Emote ou rasto', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SURPRESA', c: 'moedas', g: 'gemas', nt: '2 giros grátis por dia. Ganhas sempre. Skin Épica ou Lendária: Épica 4 em cada 5 vezes. Se já tens todas, recebes gemas.', adv: 'Vê um vídeo para um giro bónus', adbusy: 'A carregar o vídeo…', addone: '3 giros bónus usados hoje', adnone: 'Sem vídeo disponível, tenta mais tarde.', adgot: 'Giro bónus desbloqueado!', adcancel: 'Vídeo não terminado: sem giro bónus.', bl: n => n + (n > 1 ? ' giros bónus' : ' giro bónus') },
+  de: { b: 'Glücksrad', go: 'DREHEN', ad: 'VIDEO + DREHEN', left: n => n + ' gratis', adl: n => n + ' mit Video', no: 'Komm morgen wieder!', odds: 'Preise und Chancen', win: 'Du gewinnst', ok: 'SUPER!', best: 'Epischer oder legendärer Skin', rare: 'Seltener Skin', fun: 'Emote oder Spur', bs: 'TOP-SKIN', rs: 'SKIN', fs: 'ÜBERRASCHUNG', c: 'Münzen', g: 'Edelsteine', nt: '2 Gratis-Drehungen pro Tag. Du gewinnst immer. Epischer oder legendärer Skin: in 4 von 5 Fällen episch. Hast du schon alle, bekommst du Edelsteine.', adv: 'Video ansehen für eine Bonus-Drehung', adbusy: 'Video wird geladen…', addone: '3 Bonus-Drehungen heute genutzt', adnone: 'Kein Video verfügbar, versuch es später.', adgot: 'Bonus-Drehung freigeschaltet!', adcancel: 'Video nicht zu Ende gesehen: keine Bonus-Drehung.', bl: n => n + ' Bonus-Drehung' + (n > 1 ? 'en' : '') },
+  ar: { b: 'العجلة', go: 'أدِر', ad: 'إعلان + أدِر', left: n => n + ' مجانًا', adl: n => n + ' مع فيديو', no: 'عد غدًا!', odds: 'الجوائز والفرص', win: 'ربحت', ok: 'رائع!', best: 'سكين ملحمي أو أسطوري', rare: 'سكين نادر', fun: 'إيموت أو أثر', bs: 'سكين مميز', rs: 'سكين', fs: 'مفاجأة', c: 'عملات', g: 'جواهر', nt: 'دورتان مجانيتان كل يوم. تربح دائمًا. سكين ملحمي أو أسطوري: ملحمي 4 مرات من 5. إذا كنت تملكها كلها تحصل على جواهر.', adv: 'شاهد فيديو للحصول على دورة إضافية', adbusy: 'جارٍ تحميل الفيديو…', addone: 'استخدمت الدورات الإضافية الثلاث اليوم', adnone: 'لا يوجد فيديو متاح، حاول لاحقًا.', adgot: 'تم فتح دورة إضافية!', adcancel: 'لم يكتمل الفيديو: لا توجد دورة إضافية.', bl: n => n + ' دورة إضافية' },
+  it: { b: 'Ruota', go: 'GIRA', ad: 'VIDEO + GIRA', left: n => n + (n > 1 ? ' giri gratis' : ' giro gratis'), adl: n => n + ' con un video', no: 'Torna domani!', odds: 'Premi e probabilità', win: 'Hai vinto', ok: 'FANTASTICO!', best: 'Skin Epica o Leggendaria', rare: 'Skin Rara', fun: 'Emote o scia', bs: 'SKIN TOP', rs: 'SKIN', fs: 'SORPRESA', c: 'monete', g: 'gemme', nt: '2 giri gratis al giorno. Vinci sempre. Skin Epica o Leggendaria: Epica 4 volte su 5. Se le hai già tutte, ricevi gemme.', adv: 'Guarda un video per un giro bonus', adbusy: 'Caricamento del video…', addone: '3 giri bonus usati oggi', adnone: 'Nessun video disponibile, riprova più tardi.', adgot: 'Giro bonus sbloccato!', adcancel: 'Video non completato: nessun giro bonus.', bl: n => n + (n > 1 ? ' giri bonus' : ' giro bonus') },
+  nl: { b: 'Rad', go: 'DRAAIEN', ad: 'VIDEO + DRAAIEN', left: n => n + ' gratis', adl: n => n + ' met een video', no: 'Kom morgen terug!', odds: 'Prijzen en kansen', win: 'Je wint', ok: 'SUPER!', best: 'Epische of legendarische skin', rare: 'Zeldzame skin', fun: 'Emote of spoor', bs: 'TOPSKIN', rs: 'SKIN', fs: 'VERRASSING', c: 'munten', g: 'edelstenen', nt: '2 gratis draaien per dag. Je wint altijd. Epische of legendarische skin: in 4 van de 5 gevallen episch. Heb je ze al allemaal, dan krijg je edelstenen.', adv: 'Bekijk een video voor een bonusdraai', adbusy: 'Video laden…', addone: '3 bonusdraaien vandaag gebruikt', adnone: 'Geen video beschikbaar, probeer later.', adgot: 'Bonusdraai ontgrendeld!', adcancel: 'Video niet afgekeken: geen bonusdraai.', bl: n => n + ' bonusdraai' + (n > 1 ? 'en' : '') }
 };
 const whL = () => WH_T[window.__zakiI18n && window.__zakiI18n.getLang()] || WH_T.en;
-let wheel = store.get('wheel', { d: -1, f: 0, a: 0 }), whBusy = false, whAng = 0;
-function whDay() { const d = dayNum(); if (d > wheel.d) wheel = { d, f: 0, a: 0 }; return wheel; } // reculer la date du téléphone ne redonne pas de tours
+let wheel = store.get('wheel', { d: -1, f: 0, a: 0, b: 0 }), whBusy = false, whAdBusy = false, whAng = 0;
+function whDay() { const d = dayNum(); if (d > wheel.d) wheel = { d, f: 0, a: 0, b: 0 }; if (!(wheel.b >= 0)) wheel.b = 0; if (!(wheel.a >= 0)) wheel.a = 0; return wheel; } // reculer la date du téléphone ne redonne pas de tours
 const whFree = () => Math.max(0, WH_FREE - whDay().f);
-const whAdOn = () => !!(window.ZakiAds && window.ZakiAds.ready && window.ZakiAds.ready()); // pont natif AdMob, à venir dans l'appli
-const whAds = () => whAdOn() ? Math.max(0, WH_AD - whDay().a) : 0;
+const whAdOn = () => { try { return !!(window.ZakiAds && window.ZakiAds.ready && window.ZakiAds.ready()); } catch (e) { return false; } }; // pont natif AdMob (applis Android / iPhone) ; absent sur le site web
+const whAds = () => whAdOn() ? Math.max(0, WH_AD - whDay().a) : 0; // vidéos encore possibles aujourd'hui
+const whBonus = () => Math.max(0, whDay().b | 0); // tours bonus gagnés par vidéo et pas encore tournés
 const whSkins = rar => CHARS.map((c, i) => i).filter(i => rar.includes(CHARS[i][3]) && !hasChar(i) && i !== PW_FEAT && !PW_FREE.concat(PW_PREMR).some(x => x[0] === 'char' && x[1] === i));
 function whPick() { let x = Math.random() * WHEEL.reduce((a, s) => a + s[2], 0); for (let i = 0; i < WHEEL.length; i++) { x -= WHEEL[i][2]; if (x < 0) return i; } return 1; }
 function whPrize(i) { // lot réel de la case : jamais un doublon
@@ -3924,21 +3925,28 @@ function whPrize(i) { // lot réel de la case : jamais un doublon
 const WH_RARE = (CHARS.find(c => c[3] === 'Rare' && c[1] === 'marin') || CHARS.find(c => c[3] === 'Rare'))[1]; // skin montré sur la case Rare
 const whImg = k => k === 'coins' ? 'img/shop/coins.png' : k === 'gems' ? 'img/shop/gem.png' : k === 'fun' ? 'img/shop/cadeau.png' : thumb(CHARS.findIndex(c => c[1] === (k === 'best' ? 'reveil' : WH_RARE)));
 const whName = (k, v) => { const L = whL(); return k === 'coins' ? v + ' ' + L.c : k === 'gems' ? v + ' ' + L.g : L[k]; };
-function wheelBadge() { try { $('bWheel').dataset.n = whFree() + whAds() || ''; $('bWheelT').textContent = whL().b; } catch (e) { } } // (appelé aussi avant que la roue soit prête)
+function wheelBadge() { try { $('bWheel').dataset.n = whFree() + whBonus() || ''; $('bWheelT').textContent = whL().b; } catch (e) { } } // (appelé aussi avant que la roue soit prête)
 function renderWheel() {
   const L = whL(), f = whFree(), a = whAds(), D = $('whDisc');
   D.querySelectorAll('.whs').forEach(e => e.remove());
   WHEEL.forEach(([k, v], i) => { const e = document.createElement('div'); e.className = 'whs' + (k === 'rare' || k === 'best' || k === 'fun' ? ' sk' : ''); e.style.transform = 'rotate(' + i * 45 + 'deg)'; e.innerHTML = '<span><img src="' + whImg(k) + '" alt=""><b>' + (k === 'best' ? L.bs : k === 'rare' ? L.rs : k === 'fun' ? '?' : v) + '</b></span>'; D.appendChild(e); });
   $('whCoins').textContent = coins; $('whGems').textContent = gems; $('whOdds').textContent = L.odds; $('whOk').textContent = L.ok;
-  $('whLeft').textContent = f ? L.left(f) : a ? L.adl(a) : L.no;
-  $('whGo').textContent = f || !a ? L.go : L.ad; $('whGo').disabled = whBusy || !(f || a);
+  const bo = whBonus(), on = whAdOn(), used = Math.min(WH_AD, whDay().a);
+  $('whLeft').textContent = f ? L.left(f) : bo ? L.bl(bo) : L.no;
+  $('whGo').textContent = L.go; $('whGo').disabled = whBusy || whAdBusy || !(f || bo);
+  const B = $('whAd'); B.classList.toggle('hide', !on);
+  B.disabled = whBusy || whAdBusy || used >= WH_AD;
+  B.classList.toggle('busy', whAdBusy);
+  B.innerHTML = '<span class="whad-main"><span class="whad-ico">\u25B6</span><span></span></span><span class="whad-sub"></span>';
+  B.querySelector('.whad-main span:last-child').textContent = whAdBusy ? L.adbusy : used >= WH_AD ? L.addone : L.adv;
+  B.querySelector('.whad-sub').textContent = '(' + used + '/' + WH_AD + ')';
+  const N = $('whBonus'); N.classList.toggle('hide', !(on && bo && f)); N.textContent = '+ ' + L.bl(bo);
 }
 function whOdds() { const L = whL(); sfx('tap'); panel(L.odds, b => { const t = document.createElement('table'); t.className = 'whodds'; t.innerHTML = WHEEL.slice().sort((x, y) => y[2] - x[2]).map(([k, v, p]) => '<tr><td><img src="' + whImg(k) + '" alt="">' + whName(k, v) + '</td><td>' + p + ' %</td></tr>').join(''); b.appendChild(t); const n = document.createElement('p'); n.textContent = L.nt; b.appendChild(n); }); }
 async function whSpin() {
-  if (whBusy) return; const free = whFree() > 0; if (!free && !whAds()) return;
+  if (whBusy || whAdBusy) return; const free = whFree() > 0; if (!free && !whBonus()) return;
   whBusy = true; $('whGo').disabled = true; sfx('tap');
-  if (!free) { let ok = false; try { ok = await window.ZakiAds.show('roue'); } catch (e) { } if (!ok) { whBusy = false; renderWheel(); return; } }
-  whDay(); if (free) wheel.f++; else wheel.a++; store.set('wheel', wheel);
+  whDay(); if (free) wheel.f++; else wheel.b--; store.set('wheel', wheel);
   const i = whPick(), [k, v] = whPrize(i); giveReward(k, v); // gagné et sauvegardé tout de suite : fermer le jeu ne fait rien perdre
   const D = $('whDisc'), end = Math.ceil(whAng / 360) * 360 + 360 * 6 - i * 45 + (Math.random() - 0.5) * 32, from = whAng, t0 = performance.now(); let n = Math.floor((from + 22.5) / 45);
   const step = () => {
@@ -3956,6 +3964,29 @@ function whShow(k, v) {
 }
 $('bWheel').addEventListener('click', () => { sfx('tap'); openPage('wheel'); });
 $('whBack').addEventListener('click', () => { if (whBusy) return; sfx('tap'); stopConfetti(); show('whRes', false); openPage('lobby'); });
+// Tour bonus : une vidéo récompensée = un tour bonus, 3 par jour au maximum (compteur remis à zéro à minuit, heure du téléphone).
+function whNonce() { try { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return String(Date.now()) + Math.random().toString(16).slice(2); } }
+async function whAdSpin() {
+  if (whBusy || whAdBusy) return;
+  if (!whAdOn()) return;
+  if (whAds() <= 0) { renderWheel(); return; }
+  whAdBusy = true; renderWheel(); sfx('tap');
+  const nonce = whNonce(); let r = null;
+  try { r = await window.ZakiAds.show('roue', nonce); } catch (e) { r = null; }
+  const ok = r === true || !!(r && r.ok);
+  whAdBusy = false;
+  if (!ok) { renderWheel(); toast(!r || r.reason === 'unavailable' || r.reason === 'error' || r.reason === 'busy' ? whL().adnone : whL().adcancel); return; }
+  // Vérification serveur (SSV AdMob) : si le serveur est branché, le tour n'est accordé qu'après confirmation de Google.
+  if (window.ZakiAdsVerify && typeof window.ZakiAdsVerify.confirm === 'function') {
+    let vok = false; try { vok = await window.ZakiAdsVerify.confirm(nonce); } catch (e) { }
+    if (!vok) { renderWheel(); toast(whL().adnone); return; }
+  }
+  whDay(); if (wheel.a >= WH_AD) { renderWheel(); return; } // plafond quotidien, même si la pub a été vue
+  wheel.a++; wheel.b++; store.set('wheel', wheel);
+  renderWheel(); refreshLobby(); toast(whL().adgot); sfx('win'); buzz(40);
+}
+window.addEventListener('zakiadsstate', () => { try { if (UI.cur === 'wheel') renderWheel(); wheelBadge(); } catch (e) { } });
+$('whAd').addEventListener('click', whAdSpin);
 $('whGo').addEventListener('click', whSpin); $('whOdds').addEventListener('click', whOdds);
 $('whOk').addEventListener('click', () => { sfx('tap'); stopConfetti(); show('whRes', false); renderWheel(); });
 $('bQuest').addEventListener('click', openQuests);

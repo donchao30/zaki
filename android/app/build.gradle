@@ -50,4 +50,7 @@ dependencies {
     implementation 'com.android.billingclient:billing:8.0.0'
     implementation 'com.google.firebase:firebase-messaging:24.1.0'
     implementation 'androidx.browser:browser:1.8.0'
+    // Pubs vidéo récompensées AdMob + consentement RGPD (UMP) — désactivées par ZakiAdsBridge.ADS_ENABLED = false
+    implementation 'com.google.android.gms:play-services-ads:24.7.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
 }

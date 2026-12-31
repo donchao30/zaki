@@ -107,6 +107,10 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         web.addJavascriptInterface(new AuthBridge(), "AndroidAuth");
         web.addJavascriptInterface(new BillingBridge(), "AndroidBilling");
         web.addJavascriptInterface(new NativeCallBridge(), "ZakiNative");
+        // Pubs vidéo récompensées (Roue) : désactivées tant que ZakiAdsBridge.ADS_ENABLED vaut false.
+        ZakiAdsBridge adsBridge = new ZakiAdsBridge(this, web);
+        web.addJavascriptInterface(adsBridge.new JsApi(), "AndroidAds");
+        adsBridge.start();
 
         ZakiCallManager.setJsEventListener(this);
         ZakiCallManager.ensureNotificationChannel(this);
