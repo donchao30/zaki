@@ -377,6 +377,13 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         public void queryPurchases() {
             runOnUiThread(() -> ensureBillingConnected(() -> queryPendingPurchases()));
         }
+
+        /** Appelé par le jeu une fois l'achat vérifié et crédité par le serveur : consomme l'achat. */
+        @JavascriptInterface
+        public void confirm(String purchaseToken) {
+            if (purchaseToken == null || purchaseToken.isEmpty()) return;
+            runOnUiThread(() -> ensureBillingConnected(() -> consumeToken(purchaseToken)));
+        }
     }
 
     void initBilling() {
@@ -486,21 +493,22 @@ public class MainActivity extends Activity implements PurchasesUpdatedListener, 
         List<String> products = purchase.getProducts();
         String sku = (products != null && !products.isEmpty()) ? products.get(0) : "";
 
-        // Notifier le jeu puis consommer l'achat (packs de gemmes et pass_premium sont tous consommables)
+        // Notifier le jeu. L'achat n'est consommé qu'après vérification serveur (AndroidBilling.confirm).
+        // S'il ne l'est jamais, Google Play le rembourse automatiquement au bout de 3 jours.
         runOnUiThread(() -> js("window.onZakiPurchase&&window.onZakiPurchase({sku:"
                 + JSONObject.quote(sku)
                 + ",ok:true,purchaseToken:"
                 + JSONObject.quote(token)
                 + "})"));
 
+    }
+
+    void consumeToken(String token) {
+        if (billingClient == null || !billingClient.isReady()) return;
         ConsumeParams consumeParams = ConsumeParams.newBuilder()
                 .setPurchaseToken(token)
                 .build();
-        billingClient.consumeAsync(consumeParams, (billingResult, outToken) -> {
-            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                handledTokens.remove(token);
-            }
-        });
+        billingClient.consumeAsync(consumeParams, (billingResult, outToken) -> { });
     }
 
     void notifyPurchaseError(String sku, String message) {

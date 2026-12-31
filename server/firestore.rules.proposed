@@ -1,0 +1,25 @@
+rules_version = '2';
+// PROPOSITION — non déployée. À comparer avec les règles publiées dans la console Firebase avant tout changement.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Sauvegarde du joueur : inchangé, chacun ne lit et n'écrit que son propre document.
+    // Les gemmes/Passe achetés ne font plus foi ici : ils viennent de portefeuilles/{uid}, écrit par le serveur.
+    match /joueurs/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Portefeuille des achats vérifiés : lecture par le joueur lui-même seulement, aucune écriture client.
+    match /portefeuilles/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Registre des transactions vérifiées : serveur uniquement.
+    match /achats_verifies/{id} {
+      allow read, write: if false;
+    }
+
+    // Tout le reste est refusé par défaut (ajouter ici les règles existantes de callSignals / pushTokens si elles existent).
+  }
+}

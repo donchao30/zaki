@@ -4068,6 +4068,15 @@ window.onZakiPurchase = res => {
   Billing.confirmIos(sku, tid);
 };
 window.onZakiPurchaseError = () => { toast('Achat annulé'); };
+// Passerelle pour purchase-verify.js (game.js est dans un bloc, ses fonctions ne sont pas globales).
+window.ZakiIapHost = {
+  gems() { return gems; },
+  addGems(n, quiet) { gems += n; store.set('gems', gems); refreshLobby(); if (!quiet) { sfx('win'); buzz(40); toast('+' + n.toLocaleString('fr-FR') + ' gemmes !'); } },
+  unlockPass() { Billing.fulfill('pass_premium'); },
+  week() { return weekId(); },
+  isPack(sku) { return GEMPACKS.some(x => x.sku === sku); },
+  toast(s) { toast(s); }
+};
 window.onZakiRestoreDone = r => { toast((r && r.count) ? TR('pay_restore_ok') : TR('pay_restore_empty')); };
 GEMPACKS.forEach((pack, i) => { const b = $('shGb' + i) || ($('shG' + i) && $('shG' + i).querySelector('button')); if (b) b.addEventListener('click', () => { sfx('tap'); Billing.buy(pack.sku); }); });
 if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing.close(); });
@@ -6296,7 +6305,7 @@ requestAnimationFrame(loop);
    La configuration publique du projet Firebase est dans firebase-config.js (window.ZAKI_FIREBASE).
    Aucun mot de passe ni secret ici. Dans l'APK, un pont natif optionnel window.AndroidAuth est utilisé (voir AUTH.md). */
 var CLOUD = { user: null, prov: '', ready: null, db: null, timer: 0, busy: false, manualAuth: false }; // var : utilisé par store.set dès le démarrage
-var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState|pendingDelete|iapSeen)$/;
+var CLOUD_SKIP = /^zaki_(cloudT|cloudUid|authAsked|oauthState|pendingDelete|iapSeen|iapPending)$/;
 function cloudOn() { return !!(window.ZAKI_FIREBASE && window.ZAKI_FIREBASE.apiKey); }
 // ancienne appli Android sans pont natif : Google y refuse la connexion web, on ne la propose pas
 function oldApk() { return /ZakiApp/.test(navigator.userAgent) && !(window.AndroidAuth && typeof window.AndroidAuth.signIn === 'function'); }

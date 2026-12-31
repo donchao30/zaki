@@ -93,7 +93,7 @@ final class IOSBilling {
         guard Self.productIds.contains(transaction.productID) else { return false }
         let tid = String(transaction.id)
         pending[tid] = transaction
-        notifyPurchase(sku: transaction.productID, transactionId: tid)
+        notifyPurchase(sku: transaction.productID, transactionId: tid, jws: verification.jwsRepresentation)
         return true
     }
 
@@ -120,8 +120,9 @@ final class IOSBilling {
         }
     }
 
-    private func notifyPurchase(sku: String, transactionId: String) {
-        let payload: [String: Any] = ["sku": sku, "ok": true, "transactionId": transactionId, "platform": "ios"]
+    private func notifyPurchase(sku: String, transactionId: String, jws: String) {
+        // signedTransaction : preuve signée par Apple (JWS StoreKit 2), vérifiée par le serveur zaki-api.
+        let payload: [String: Any] = ["sku": sku, "ok": true, "transactionId": transactionId, "platform": "ios", "signedTransaction": jws]
         eval("window.onZakiPurchase(\(json(payload)))")
     }
 
