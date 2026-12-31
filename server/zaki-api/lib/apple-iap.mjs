@@ -16,8 +16,8 @@ function fail(msg, status = 400) { return Object.assign(new Error(msg), { status
 function decodePart(p) { return JSON.parse(Buffer.from(p, "base64url").toString("utf8")); }
 
 // Vérifie la chaîne x5c jusqu'à la racine Apple G3 puis la signature ES256 du JWS.
-export function verifyAppleJws(jws, { rootPem = APPLE_ROOT_PEM, nowMs = Date.now() } = {}) {
-  if (typeof jws !== "string" || jws.length > 16000) throw fail("apple_jws_invalid");
+export function verifyAppleJws(jws, { rootPem = APPLE_ROOT_PEM, nowMs = Date.now(), maxLen = 16000 } = {}) {
+  if (typeof jws !== "string" || jws.length > maxLen) throw fail("apple_jws_invalid");
   const parts = jws.split(".");
   if (parts.length !== 3) throw fail("apple_jws_invalid");
   let header;

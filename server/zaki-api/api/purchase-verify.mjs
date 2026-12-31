@@ -63,7 +63,7 @@ export function createPurchaseVerifyHandler(deps = {}) {
         }
         const t = checkAppleTransaction(tx, { allowSandbox: cfg.allowSandbox });
         if (t.productId !== sku) { sendJson(res, 400, { ok: false, error: "sku_mismatch" }); return; }
-        verified = { id: t.transactionId, environment: t.environment, meta: { originalTransactionId: t.originalTransactionId, purchaseDate: t.purchaseDate } };
+        verified = { id: t.transactionId, environment: t.environment, meta: { originalTransactionId: t.originalTransactionId, lookupId: t.transactionId, purchaseDate: t.purchaseDate } };
       } else {
         sendJson(res, 400, { ok: false, error: "unsupported_platform" }); return;
       }
@@ -72,6 +72,7 @@ export function createPurchaseVerifyHandler(deps = {}) {
       const key = ledgerKey(platform, verified.id);
       const result = await ledger.credit({ key, uid: auth.uid, platform, sku, gems: product.gems || 0, passWeek, meta: { environment: verified.environment, ...verified.meta } });
       if (result.status === "other_account") { sendJson(res, 409, { ok: false, error: "purchase_other_account" }); return; }
+      if (result.status === "refunded") { sendJson(res, 400, { ok: false, error: "purchase_refunded" }); return; }
 
       // Consommation Google côté serveur (les 7 produits sont consommables). Le client Android actuel consomme déjà lui-même : sans effet dans ce cas.
       let consumed = null;

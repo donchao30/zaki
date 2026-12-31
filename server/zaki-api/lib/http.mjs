@@ -41,7 +41,7 @@ export function extractBearerToken(req, body) {
   return "";
 }
 
-export async function readJsonBody(req) {
+export async function readJsonBody(req, maxBytes = 16384) {
   if (req.body && typeof req.body === "object") return req.body;
   if (typeof req.body === "string") {
     try { return JSON.parse(req.body); } catch { throw Object.assign(new Error("invalid_json"), { status: 400 }); }
@@ -50,7 +50,7 @@ export async function readJsonBody(req) {
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > 16384) throw Object.assign(new Error("payload_too_large"), { status: 413 });
+    if (total > maxBytes) throw Object.assign(new Error("payload_too_large"), { status: 413 });
     chunks.push(chunk);
   }
   if (!chunks.length) return {};

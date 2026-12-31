@@ -5,17 +5,31 @@
 (function () {
   'use strict';
   var API = String(window.ZAKI_PURCHASE_VERIFY_URL || '').replace(/\/+$/, '');
-  if (!API) return;
+  if (!API) {
+    // Vérification désactivée : le jeu crédite comme avant. La nouvelle appli Android ne consomme plus l'achat elle-même,
+    // donc on le consomme ici (sinon Google le rembourse au bout de 3 jours). Sans effet si l'appli l'a déjà consommé.
+    var legacyHandler = window.onZakiPurchase;
+    if (typeof legacyHandler === 'function') {
+      window.onZakiPurchase = function (res) {
+        legacyHandler(res);
+        try {
+          var tok = res && typeof res === 'object' ? res.purchaseToken : '';
+          if (tok && window.AndroidBilling && typeof window.AndroidBilling.confirm === 'function') window.AndroidBilling.confirm(String(tok));
+        } catch (e) { }
+      };
+    }
+    return;
+  }
   var legacyCredit = window.onZakiPurchase; // ancien crédit direct, conservé seulement pour diagnostic (jamais appelé ici)
   var MSG = {
-    fr: { wait: 'Achat en cours de vérification…', login: 'Connecte-toi pour recevoir ton achat', retry: 'Achat en attente de vérification', bad: 'Achat non reconnu', other: 'Achat lié à un autre compte', already: 'Achat déjà ajouté' },
-    en: { wait: 'Checking your purchase…', login: 'Sign in to receive your purchase', retry: 'Purchase awaiting verification', bad: 'Purchase not recognised', other: 'Purchase linked to another account', already: 'Purchase already added' },
-    es: { wait: 'Verificando tu compra…', login: 'Inicia sesión para recibir tu compra', retry: 'Compra pendiente de verificación', bad: 'Compra no reconocida', other: 'Compra vinculada a otra cuenta', already: 'Compra ya añadida' },
-    pt: { wait: 'A verificar a tua compra…', login: 'Inicia sessão para receberes a tua compra', retry: 'Compra a aguardar verificação', bad: 'Compra não reconhecida', other: 'Compra associada a outra conta', already: 'Compra já adicionada' },
-    de: { wait: 'Kauf wird überprüft…', login: 'Melde dich an, um deinen Kauf zu erhalten', retry: 'Kauf wartet auf Überprüfung', bad: 'Kauf nicht erkannt', other: 'Kauf mit anderem Konto verknüpft', already: 'Kauf bereits gutgeschrieben' },
-    ar: { wait: 'جارٍ التحقق من عملية الشراء…', login: 'سجّل الدخول لاستلام عملية الشراء', retry: 'الشراء في انتظار التحقق', bad: 'عملية شراء غير معروفة', other: 'الشراء مرتبط بحساب آخر', already: 'تمت إضافة عملية الشراء من قبل' },
-    it: { wait: 'Verifica dell\'acquisto in corso…', login: 'Accedi per ricevere il tuo acquisto', retry: 'Acquisto in attesa di verifica', bad: 'Acquisto non riconosciuto', other: 'Acquisto collegato a un altro account', already: 'Acquisto già aggiunto' },
-    nl: { wait: 'Aankoop wordt gecontroleerd…', login: 'Log in om je aankoop te ontvangen', retry: 'Aankoop wacht op controle', bad: 'Aankoop niet herkend', other: 'Aankoop gekoppeld aan ander account', already: 'Aankoop al toegevoegd' }
+    fr: { wait: 'Achat en cours de vérification…', login: 'Connecte-toi pour recevoir ton achat', retry: 'Achat en attente de vérification', bad: 'Achat non reconnu', other: 'Achat lié à un autre compte', already: 'Achat déjà ajouté', refund: 'Remboursement : gemmes retirées', refundPass: 'Remboursement : Passe Premium retiré' },
+    en: { wait: 'Checking your purchase…', login: 'Sign in to receive your purchase', retry: 'Purchase awaiting verification', bad: 'Purchase not recognised', other: 'Purchase linked to another account', already: 'Purchase already added', refund: 'Refund: gems removed', refundPass: 'Refund: Premium Pass removed' },
+    es: { wait: 'Verificando tu compra…', login: 'Inicia sesión para recibir tu compra', retry: 'Compra pendiente de verificación', bad: 'Compra no reconocida', other: 'Compra vinculada a otra cuenta', already: 'Compra ya añadida', refund: 'Reembolso: gemas retiradas', refundPass: 'Reembolso: Pase Premium retirado' },
+    pt: { wait: 'A verificar a tua compra…', login: 'Inicia sessão para receberes a tua compra', retry: 'Compra a aguardar verificação', bad: 'Compra não reconhecida', other: 'Compra associada a outra conta', already: 'Compra já adicionada', refund: 'Reembolso: gemas retiradas', refundPass: 'Reembolso: Passe Premium retirado' },
+    de: { wait: 'Kauf wird überprüft…', login: 'Melde dich an, um deinen Kauf zu erhalten', retry: 'Kauf wartet auf Überprüfung', bad: 'Kauf nicht erkannt', other: 'Kauf mit anderem Konto verknüpft', already: 'Kauf bereits gutgeschrieben', refund: 'Erstattung: Edelsteine entfernt', refundPass: 'Erstattung: Premium-Pass entfernt' },
+    ar: { wait: 'جارٍ التحقق من عملية الشراء…', login: 'سجّل الدخول لاستلام عملية الشراء', retry: 'الشراء في انتظار التحقق', bad: 'عملية شراء غير معروفة', other: 'الشراء مرتبط بحساب آخر', already: 'تمت إضافة عملية الشراء من قبل', refund: 'تم الاسترداد: أُزيلت الجواهر', refundPass: 'تم الاسترداد: أُزيلت التذكرة المميزة' },
+    it: { wait: 'Verifica dell\'acquisto in corso…', login: 'Accedi per ricevere il tuo acquisto', retry: 'Acquisto in attesa di verifica', bad: 'Acquisto non riconosciuto', other: 'Acquisto collegato a un altro account', already: 'Acquisto già aggiunto', refund: 'Rimborso: gemme rimosse', refundPass: 'Rimborso: Pass Premium rimosso' },
+    nl: { wait: 'Aankoop wordt gecontroleerd…', login: 'Log in om je aankoop te ontvangen', retry: 'Aankoop wacht op controle', bad: 'Aankoop niet herkend', other: 'Aankoop gekoppeld aan ander account', already: 'Aankoop al toegevoegd', refund: 'Terugbetaling: edelstenen verwijderd', refundPass: 'Terugbetaling: Premium-pas verwijderd' },
   };
   function lang() { try { var l = (localStorage.getItem('zaki_lang_v1') || document.documentElement.lang || 'fr').slice(0, 2); return MSG[l] ? l : 'fr'; } catch (e) { return 'fr'; } }
   function say(k) { try { window.ZakiIapHost.toast(MSG[lang()][k]); } catch (e) { } }
@@ -81,6 +95,47 @@
     window.ZakiIapHost.addGems(n, quiet);
   }
 
+  // Remboursements signalés par le serveur : retire ce qui avait été remis sur cet appareil (gemmes jamais sous 0).
+  // Si Apple annule le remboursement (REFUND_REVERSED), l'achat redevient valide et il est rendu.
+  function applyRefunds(wallet, week) {
+    var refunded = {};
+    (wallet.refunds || []).forEach(function (r) { refunded[r.key] = r; });
+    var applied = lsGet('zaki_iapApplied', []);
+    var taken = lsGet('zaki_iapRefunded', {});
+    var changed = false;
+    Object.keys(refunded).forEach(function (key) {
+      if (applied.indexOf(key) < 0 || taken[key]) return;
+      var r = refunded[key];
+      if (r.sku === 'pass_premium') {
+        var removed = false;
+        try { removed = !!window.ZakiIapHost.revokePass(r.passWeek); } catch (e) { }
+        taken[key] = { sku: r.sku, passWeek: r.passWeek, passRemoved: removed };
+        if (removed) say('refundPass');
+      } else {
+        var n = typeof r.gems === 'number' ? r.gems : 0;
+        var removedGems = 0;
+        try { removedGems = window.ZakiIapHost.removeGems(n) || 0; } catch (e) { }
+        taken[key] = { sku: r.sku, gems: removedGems };
+        if (removedGems > 0) say('refund');
+      }
+      changed = true;
+    });
+    Object.keys(taken).forEach(function (key) {
+      if (refunded[key]) return;
+      var g = (wallet.grants || []).filter(function (x) { return x.key === key && !x.refunded; })[0];
+      if (!g) return; // toujours remboursé, ou achat inconnu : on ne rend rien
+      var t = taken[key];
+      if (t.sku === 'pass_premium') { try { if (t.passRemoved && t.passWeek === week) window.ZakiIapHost.unlockPass(); } catch (e) { } }
+      else if (t.gems > 0) { try { window.ZakiIapHost.addGems(t.gems, true); } catch (e) { } }
+      delete taken[key];
+      changed = true;
+    });
+    if (changed) lsSet('zaki_iapRefunded', taken);
+  }
+  function isRefunded(wallet, key) {
+    return (wallet.refunds || []).some(function (r) { return r.key === key; });
+  }
+
   var busy = {};
   function verify(p, quiet) {
     if (busy[p.id]) return Promise.resolve();
@@ -108,6 +163,7 @@
         return;
       }
       if (r.st === 409) { dropPending(p.id); say('other'); if (p.platform === 'ios') confirmIos(p.sku, p.transactionId); return; }
+      if (r.st === 400 && d.error === 'purchase_refunded') { dropPending(p.id); say('bad'); if (p.platform === 'ios') confirmIos(p.sku, p.transactionId); else confirmAndroid(p.purchaseToken); return; }
       if (r.st === 400 || r.st === 401 || r.st === 403) {
         // 401 = jeton Firebase expiré : on garde en attente ; 400 = preuve refusée
         if (r.st === 400) { dropPending(p.id); say('bad'); } else say('retry');
@@ -127,7 +183,11 @@
       return fetch(API + '/api/wallet', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ tzOffset: new Date().getTimezoneOffset() }) });
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || !d.ok || !d.wallet) return;
-      (d.wallet.grants || []).forEach(function (g) { deliver(g.key, g.sku, g.gems, g.sku === 'pass_premium' ? d.week === g.passWeek ? g.passWeek : -1 : null, true); });
+      applyRefunds(d.wallet, d.week);
+      (d.wallet.grants || []).forEach(function (g) {
+        if (g.refunded || isRefunded(d.wallet, g.key)) return;
+        deliver(g.key, g.sku, g.gems, g.sku === 'pass_premium' ? d.week === g.passWeek ? g.passWeek : -1 : null, true);
+      });
     }).catch(function () { }).then(function () { walletBusy = false; });
   }
 
@@ -148,7 +208,21 @@
     addPending(p); // gardé tant que le serveur n'a pas répondu (Android actuel consomme tout de suite)
     verify(p, false);
   };
-  window.ZakiPurchases = { retryPending: retryPending, syncWallet: syncWallet, legacyCreditDisabled: true, legacy: typeof legacyCredit === 'function' };
+  // Suppression de compte : efface/anonymise les achats du joueur côté serveur AVANT de supprimer le compte.
+  // En cas d'échec, la promesse est rejetée et le jeu n'efface rien (le joueur peut réessayer).
+  function forgetBeforeDelete(user) {
+    if (!user || typeof user.getIdToken !== 'function') return Promise.reject(new Error('nouser'));
+    return user.getIdToken().then(function (tok) {
+      return fetch(API + '/api/account-purchases-delete', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: '{}' });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.status === 200 && d && d.ok) return true;
+        throw new Error('purchases_delete_failed:' + r.status);
+      });
+    });
+  }
+
+  window.ZakiPurchases = { retryPending: retryPending, syncWallet: syncWallet, forgetBeforeDelete: forgetBeforeDelete, legacyCreditDisabled: true, legacy: typeof legacyCredit === 'function' };
 
   window.addEventListener('online', retryPending);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { retryPending(); syncWallet(true); } });

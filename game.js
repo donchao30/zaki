@@ -4073,6 +4073,8 @@ window.ZakiIapHost = {
   gems() { return gems; },
   addGems(n, quiet) { gems += n; store.set('gems', gems); refreshLobby(); if (!quiet) { sfx('win'); buzz(40); toast('+' + n.toLocaleString('fr-FR') + ' gemmes !'); } },
   unlockPass() { Billing.fulfill('pass_premium'); },
+  removeGems(n) { const before = gems; gems = Math.max(0, gems - Math.max(0, n | 0)); store.set('gems', gems); refreshLobby(); return before - gems; },
+  revokePass(week) { const p = passW(); if (!p.prem || (week != null && p.wk !== week)) return false; p.prem = false; store.set('pw', p); refreshLobby(); if (UI.cur === 'pass') renderPass(); return true; },
   week() { return weekId(); },
   isPack(sku) { return GEMPACKS.some(x => x.sku === sku); },
   toast(s) { toast(s); }
@@ -6529,7 +6531,11 @@ function deleteAccountNow() {
     // 2. La sauvegarde en ligne est effacée AVANT le compte Firebase : sinon elle resterait en base sans propriétaire.
     const ref = CLOUD.db.collection('joueurs').doc(uid);
     const delSave = () => ref.delete().then(() => ref.get()).then(d => { if (d.exists) throw new Error('save-still-there'); });
-    return revokeAppleIfNeeded(u).then(() => delSave().catch(() => new Promise(ok => setTimeout(ok, 1200)).then(delSave)).catch(err => {
+    // 1b. Achats vérifiés par le serveur : effacés/anonymisés avant la sauvegarde (seulement si la vérification serveur est activée).
+    const forgetPurchases = () => (window.ZakiPurchases && typeof window.ZakiPurchases.forgetBeforeDelete === 'function')
+      ? window.ZakiPurchases.forgetBeforeDelete(u).catch(err => { const e = new Error('purchases-delete-failed'); e.code = 'zaki/purchases-delete-failed'; e.cause = err; throw e; })
+      : Promise.resolve();
+    return revokeAppleIfNeeded(u).then(forgetPurchases).then(() => delSave().catch(() => new Promise(ok => setTimeout(ok, 1200)).then(delSave)).catch(err => {
       const e = new Error('save-delete-failed'); e.code = 'zaki/save-delete-failed'; e.cause = err; throw e;
     })).then(() => u.delete());
   }).then(() => {
