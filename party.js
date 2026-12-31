@@ -489,15 +489,15 @@
     const reasonLabel = T('p_report_' + (entry.reason || 'other'));
     const subject = 'Zaki Party — ' + T('p_report') + ' — ' + (entry.targetName || '');
     const body = [
-      'Signalement Party Zaki',
-      'Date: ' + new Date(entry.ts).toISOString(),
-      'Salon: ' + (entry.partyCode || ''),
-      'Joueur: ' + (entry.targetName || ''),
-      'ID session: ' + (entry.targetId || ''),
-      'Code ami: ' + (entry.targetFriendCode || ''),
-      'Motif: ' + reasonLabel,
-      'Commentaire: ' + (entry.comment || ''),
-      'Message: ' + (entry.messageText || '')
+      T('tx_report'),
+      T('tx_rep_date') + ': ' + new Date(entry.ts).toISOString(),
+      T('tx_rep_room') + ': ' + (entry.partyCode || ''),
+      T('tx_player') + ': ' + (entry.targetName || ''),
+      T('tx_rep_session') + ': ' + (entry.targetId || ''),
+      T('tx_rep_friend') + ': ' + (entry.targetFriendCode || ''),
+      T('tx_rep_reason') + ': ' + reasonLabel,
+      T('tx_rep_comment') + ': ' + (entry.comment || ''),
+      T('tx_message') + ': ' + (entry.messageText || '')
     ].join('\n');
     const href = 'mailto:' + REPORT_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     try {

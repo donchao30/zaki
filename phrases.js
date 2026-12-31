@@ -13,7 +13,54 @@
   const tier = (name, L) => (TIERS[name] && TIERS[name][L]) || name;
   const day = { en: 'd', es: 'd', pt: 'd', de: 'T', ar: 'ي', it: 'g', nl: 'd' };
 
+  function i18nPattern(key) {
+    const m = {};
+    LANGS.forEach(l => { const v = window.__zakiI18n && window.__zakiI18n.patternText(key, l); if (v != null) m[l] = v; });
+    return m;
+  }
+
   const PATTERNS = [
+    [/^PARTY · (\d+)$/, i18nPattern('txp_party_count')],
+    [/^(.+) dans l'appli$/, i18nPattern('txp_in_app')],
+    [/^\+(\d+(?:[ \u00a0\u202f.,]\d+)*) gemmes !$/, i18nPattern('txp_plus_gems')],
+    [/^\+(\d+) gemmes$/, i18nPattern('txp_add_gems')],
+    [/^\+(\d+(?:[ \u00a0\u202f.,]\d+)*) pièces$/, i18nPattern('txp_add_coins')],
+    [/^Il te manque (\d+) pièces$/, i18nPattern('txp_miss_coins')],
+    [/^Il te manque (\d+) gemmes$/, i18nPattern('txp_miss_gems')],
+    [/^(\d+) pièces · (.+)$/, i18nPattern('txp_coins_desc')],
+    [/^(\d+) pièces$/, i18nPattern('txp_coins')],
+    [/^(\d+) gemmes$/, i18nPattern('txp_gems')],
+    [/^Emote (.+) achetée !$/, i18nPattern('txp_emote_bought')],
+    [/^Emote (.+) !$/, i18nPattern('txp_emote')],
+    [/^Skin (.+) !$/, i18nPattern('txp_skin')],
+    [/^Palier (\d+) : encore (\d+) XP$/, i18nPattern('txp_tier_left')],
+    [/^(.+) · Verrouillé$/, i18nPattern('txp_locked')],
+    [/^(.+) \(Toi\)$/, i18nPattern('txp_you')],
+    [/^Niv\. (\d+) · (\d+) pièces · (\d+) gemmes$/, i18nPattern('txp_lvl_all')],
+    [/^Niv\. (\d+) · (\d+) XP$/, i18nPattern('txp_lvl_xp')],
+    [/^En ligne : (.+)$/, i18nPattern('txp_online_save')],
+    [/^Manche (\d+) · Qualifié · (\d+)(?:er|e)$/, i18nPattern('txp_round_qual')],
+    [/^Manche (\d+) · Participation$/, i18nPattern('txp_round_part')],
+    [/^(\d+) pts · Max$/, i18nPattern('txp_rank_max')],
+    [/^(\d+) pts · (\d+) → (.+)$/, i18nPattern('txp_rank_next')],
+    [/^Salon ([A-Z0-9]+)$/, i18nPattern('txp_room')],
+    [/^Relié à (.+)$/, i18nPattern('txp_linked')],
+    [/^Joueur (\d+) \((.+)\)$/, i18nPattern('txp_player_n')],
+    [/^Hôte \((.+)\)$/, i18nPattern('txp_host')],
+    [/^Compte Zaki \((.+)\)$/, i18nPattern('txp_account')],
+    [/^Code : (.+)$/, i18nPattern('txp_code')],
+    [/^Code (.+) copié !$/, i18nPattern('txp_code_copied')],
+    [/^Serveur : (.+)$/, i18nPattern('txp_server')],
+    [/^🔒 Code (.+) · Vocal & Chat chiffrés$/, i18nPattern('txp_invite_code')],
+    [/^🔒 Connexion chiffrée à la Party (.+)…$/, i18nPattern('txp_party_join')],
+    [/^PARTY DU SALON \((.+)\)$/, i18nPattern('txp_party_room')],
+    [/^En Party · (.+)$/, i18nPattern('txp_in_party')],
+    [/^Retirer (.+)$/, i18nPattern('txp_remove')],
+    [/^Rétablir le son de (.+)$/, i18nPattern('txp_unmute')],
+    [/^Couper le son de (.+)$/, i18nPattern('txp_mute')],
+    [/^Envoyé : (.+)$/, i18nPattern('txp_sent')],
+    [/^Ami (.+) ajouté !$/, i18nPattern('txp_friend_added')],
+    [/^Époque #(\d+) · Clé #(\d+)$/, i18nPattern('txp_epoch')],
     [/^Jour (\d+)$/, { en: 'Day {1}', es: 'Día {1}', pt: 'Dia {1}', de: 'Tag {1}', ar: 'اليوم {1}', it: 'Giorno {1}', nl: 'Dag {1}' }],
     [/^Série : jour (\d+) sur 7$/, { en: 'Streak: day {1} of 7', es: 'Racha: día {1} de 7', pt: 'Série: dia {1} de 7', de: 'Serie: Tag {1} von 7', ar: 'السلسلة: اليوم {1} من 7', it: 'Serie: giorno {1} di 7', nl: 'Reeks: dag {1} van 7' }],
     [/^Reviens demain pour le jour (\d+)$/, { en: 'Come back tomorrow for day {1}', es: 'Vuelve mañana para el día {1}', pt: 'Volta amanhã para o dia {1}', de: 'Komm morgen für Tag {1} wieder', ar: 'عد غدًا لليوم {1}', it: 'Torna domani per il giorno {1}', nl: 'Kom morgen terug voor dag {1}' }],
@@ -36,19 +83,19 @@
     [/^Palier (\d+) du Passe atteint !$/, { en: 'Pass tier {1} reached!', es: '¡Nivel {1} del Pase alcanzado!', pt: 'Nível {1} do Passe alcançado!', de: 'Pass-Stufe {1} erreicht!', ar: 'تم بلوغ المستوى {1} من التذكرة!', it: 'Livello {1} del Pass raggiunto!', nl: 'Pasniveau {1} bereikt!' }],
     [/^ACTIVER\s+(\S.*)$/, { en: 'ACTIVATE {1}', es: 'ACTIVAR {1}', pt: 'ATIVAR {1}', de: 'AKTIVIEREN {1}', ar: 'تفعيل {1}', it: 'ATTIVA {1}', nl: 'ACTIVEREN {1}' }],
     [/^Activer le Passe Premium, (.+)$/, { en: 'Activate the Premium Pass, {1}', es: 'Activar el Pase Premium, {1}', pt: 'Ativar o Passe Premium, {1}', de: 'Premium-Pass aktivieren, {1}', ar: 'تفعيل التذكرة المميزة، {1}', it: 'Attiva il Pass Premium, {1}', nl: 'Premium-pas activeren, {1}' }],
-    [/^Traînée (.+) !$/, { en: 'Trail {1}!', es: '¡Estela {1}!', pt: 'Rasto {1}!', de: 'Spur {1}!', ar: 'أثر {1}!', it: 'Scia {1}!', nl: 'Spoor {1}!' }],
-    [/^Traînée (.+) achetée !$/, { en: 'Trail {1} purchased!', es: '¡Estela {1} comprada!', pt: 'Rasto {1} comprado!', de: 'Spur {1} gekauft!', ar: 'تم شراء الأثر {1}!', it: 'Scia {1} acquistata!', nl: 'Spoor {1} gekocht!' }],
+    [/^Traînée (.+) !$/, { en: 'Trail {X1}!', es: '¡Estela {X1}!', pt: 'Rasto {X1}!', de: 'Spur {X1}!', ar: 'أثر {X1}!', it: 'Scia {X1}!', nl: 'Spoor {X1}!' }],
+    [/^Traînée (.+) achetée !$/, { en: 'Trail {X1} purchased!', es: '¡Estela {X1} comprada!', pt: 'Rasto {X1} comprado!', de: 'Spur {X1} gekauft!', ar: 'تم شراء الأثر {X1}!', it: 'Scia {X1} acquistata!', nl: 'Spoor {X1} gekocht!' }],
     [/^(.+) achetée !$/, { en: '{1} purchased!', es: '¡{1} comprado!', pt: '{1} comprado!', de: '{1} gekauft!', ar: 'تم شراء {1}!', it: '{1} acquistato!', nl: '{1} gekocht!' }],
-    [/^(.+) débloqué et équipé !$/, { en: '{1} unlocked and equipped!', es: '¡{1} desbloqueado y equipado!', pt: '{1} desbloqueado e equipado!', de: '{1} freigeschaltet und ausgerüstet!', ar: 'تم فتح {1} وتجهيزه!', it: '{1} sbloccato ed equipaggiato!', nl: '{1} ontgrendeld en uitgerust!' }],
+    [/^(.+) débloqué et équipé !$/, { en: '{X1} unlocked and equipped!', es: '¡{X1} desbloqueado y equipado!', pt: '{X1} desbloqueado e equipado!', de: '{X1} freigeschaltet und ausgerüstet!', ar: 'تم فتح {X1} وتجهيزه!', it: '{X1} sbloccato ed equipaggiato!', nl: '{X1} ontgrendeld en uitgerust!' }],
     [/^(.+) débloqué !$/, { en: '{1} unlocked!', es: '¡{1} desbloqueado!', pt: '{1} desbloqueado!', de: '{1} freigeschaltet!', ar: 'تم فتح {1}!', it: '{1} sbloccato!', nl: '{1} ontgrendeld!' }],
-    [/^(.+) équipée !$/, { en: '{1} equipped!', es: '¡{1} equipada!', pt: '{1} equipada!', de: '{1} ausgerüstet!', ar: 'تم تجهيز {1}!', it: '{1} equipaggiata!', nl: '{1} uitgerust!' }],
-    [/^(.+) équipé !$/, { en: '{1} equipped!', es: '¡{1} equipado!', pt: '{1} equipado!', de: '{1} ausgerüstet!', ar: 'تم تجهيز {1}!', it: '{1} equipaggiato!', nl: '{1} uitgerust!' }],
-    [/^(.+) retirée$/, { en: '{1} removed', es: '{1} quitada', pt: '{1} removida', de: '{1} entfernt', ar: 'تمت إزالة {1}', it: '{1} rimossa', nl: '{1} verwijderd' }],
+    [/^(.+) équipée !$/, { en: '{X1} equipped!', es: '¡{X1} equipada!', pt: '{X1} equipada!', de: '{X1} ausgerüstet!', ar: 'تم تجهيز {X1}!', it: '{X1} equipaggiata!', nl: '{X1} uitgerust!' }],
+    [/^(.+) équipé !$/, { en: '{X1} equipped!', es: '¡{X1} equipado!', pt: '{X1} equipado!', de: '{X1} ausgerüstet!', ar: 'تم تجهيز {X1}!', it: '{X1} equipaggiato!', nl: '{X1} uitgerust!' }],
+    [/^(.+) retirée$/, { en: '{X1} removed', es: '{X1} quitada', pt: '{X1} removida', de: '{X1} entfernt', ar: 'تمت إزالة {X1}', it: '{X1} rimossa', nl: '{X1} verwijderd' }],
     [/^(.+) copié !$/, { en: '{1} copied!', es: '¡{1} copiado!', pt: '{1} copiado!', de: '{1} kopiert!', ar: 'تم نسخ {1}!', it: '{1} copiato!', nl: '{1} gekopieerd!' }],
     [/^(.+) est là !$/, { en: '{1} is here!', es: '¡{1} está aquí!', pt: '{1} está aqui!', de: '{1} ist da!', ar: '{1} هنا!', it: '{1} è qui!', nl: '{1} is er!' }],
     [/^(\d+) joueurs dans le salon ✔$/, { en: '{1} players in the room ✔', es: '{1} jugadores en la sala ✔', pt: '{1} jogadores na sala ✔', de: '{1} Spieler im Raum ✔', ar: '{1} لاعبين في الغرفة ✔', it: '{1} giocatori nella stanza ✔', nl: '{1} spelers in de kamer ✔' }],
     [/^Tu regardes : (.+)$/, { en: 'You are watching: {1}', es: 'Estás mirando: {1}', pt: 'Estás a ver: {1}', de: 'Du schaust zu: {1}', ar: 'أنت تشاهد: {1}', it: 'Stai guardando: {1}', nl: 'Je kijkt naar: {1}' }],
-    [/^Ce téléphone : (.+)$/, { en: 'This phone: {1}', es: 'Este teléfono: {1}', pt: 'Este telemóvel: {1}', de: 'Dieses Telefon: {1}', ar: 'هذا الهاتف: {1}', it: 'Questo telefono: {1}', nl: 'Deze telefoon: {1}' }],
+    [/^Ce téléphone : (.+)$/, { en: 'This phone: {X1}', es: 'Este teléfono: {X1}', pt: 'Este telemóvel: {X1}', de: 'Dieses Telefon: {X1}', ar: 'هذا الهاتف: {X1}', it: 'Questo telefono: {X1}', nl: 'Deze telefoon: {X1}' }],
     [/^✓ Relié à (.+)$/, { en: '✓ Linked to {1}', es: '✓ Vinculado a {1}', pt: '✓ Associado a {1}', de: '✓ Verknüpft mit {1}', ar: '✓ مرتبط بـ {1}', it: '✓ Collegato a {1}', nl: '✓ Gekoppeld aan {1}' }],
     [/^(.+) t’invite dans sa Party$/, { en: '{1} invites you to their Party', es: '{1} te invita a su Party', pt: '{1} convida-te para a sua Party', de: '{1} lädt dich in seine Party ein', ar: '{1} يدعوك إلى حفلته', it: '{1} ti invita nella sua Party', nl: '{1} nodigt je uit voor zijn Party' }],
     [/^(.+) ajouté !$/, { en: '{1} added!', es: '¡{1} añadido!', pt: '{1} adicionado!', de: '{1} hinzugefügt!', ar: 'تمت إضافة {1}!', it: '{1} aggiunto!', nl: '{1} toegevoegd!' }],
@@ -79,9 +126,18 @@
   }
 
   function fill(tpl, m, L) {
-    return tpl.replace(/\{D\}/g, day[L] || 'd').replace(/\{T(\d)\}/g, (_, i) => tier(m[Number(i)], L)).replace(/\{(\d)\}/g, (_, i) => m[Number(i)] == null ? '' : m[Number(i)]);
+    return tpl.replace(/\{X(\d+)\}/g, (_, i) => {
+      const v = m[Number(i)] == null ? '' : m[Number(i)];
+      return translateInner(v, L);
+    }).replace(/\{D\}/g, day[L] || 'd').replace(/\{T(\d)\}/g, (_, i) => tier(m[Number(i)], L)).replace(/\{(\d)\}/g, (_, i) => m[Number(i)] == null ? '' : m[Number(i)]);
   }
 
+  let depth = 0;
+  function translateInner(v, L) {
+    if (depth >= 3) return v;
+    depth++;
+    try { return translate(v, L); } finally { depth--; }
+  }
   function translate(src, L) {
     if (!src || L === 'fr' || !LANGS.includes(L)) return src;
     const lead = src.match(/^\s*/)[0];
@@ -90,9 +146,18 @@
     if (!key) return src;
     const row = RAW[key];
     if (row && row[L]) return lead + localizeDays(row[L], L) + tail;
+    const I = window.__zakiI18n;
+    const fromI18n = I && I.fromFrench ? I.fromFrench(key, L) : null;
+    if (fromI18n != null) return lead + localizeDays(fromI18n, L) + tail;
     for (const [re, map] of PATTERNS) {
       const m = key.match(re);
       if (m && map[L]) return lead + localizeDays(fill(map[L], m, L), L) + tail;
+    }
+    // Texte précédé d'un emoji ou d'un symbole (ex. « 😂 Rire »)
+    const pre = key.match(/^([^\p{L}\p{N}]+?)([\p{L}].*)$/u);
+    if (pre) {
+      const inner = translateInner(pre[2], L);
+      if (inner !== pre[2]) return lead + pre[1] + inner + tail;
     }
     return localizeDays(src, L);
   }
@@ -180,6 +245,7 @@
   }
 
   if (window.__zakiI18n) window.__zakiI18n.onChange(() => schedule());
+  window.__zakiTranslate = text => translate(text, lang());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

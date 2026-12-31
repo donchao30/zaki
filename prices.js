@@ -36,6 +36,27 @@
     return null;
   }
 
+  // ---- Prix Google Play pour Android ----
+  // Inactif tant que GOOGLE_PLAY_PRICES vaut null : Android affiche alors les prix App Store.
+  // Format attendu : { "gems_250": { "FR": { "currency": "EUR", "price": 1.99 }, "US": { "currency": "USD", "price": 1.99 } }, ... }
+  // productId : un des 7 SKUS ; countryCode : ISO 3166-1 alpha-2 ; price : nombre dans l'unité principale de la devise.
+  const GOOGLE_PLAY_PRICES = null; /* GOOGLE_PLAY_PRICES */
+
+  function isAndroidPlayer() {
+    try {
+      if (window.AndroidBilling || window.AndroidAuth) return true;
+      if (window.IOSBilling || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosBilling)) return false;
+      return /Android/i.test(navigator.userAgent || '');
+    } catch (e) { return false; }
+  }
+  function googlePlayPrice(sku, country) {
+    if (!GOOGLE_PLAY_PRICES || !country || !isAndroidPlayer()) return null;
+    const products = GOOGLE_PLAY_PRICES[sku];
+    const e = products && Object.prototype.hasOwnProperty.call(products, country) ? products[country] : null;
+    if (!e || typeof e.price !== 'number' || !isFinite(e.price) || e.price < 0 || !/^[A-Z]{3}$/.test(e.currency || '')) return null;
+    return { text: format(e.price, e.currency, country), source: 'google-play', country, currency: e.currency };
+  }
+
   // ---- 1) prix fourni par le pont natif ----
   let native = {}; // sku -> texte
   let nativeCountry = null;
@@ -135,6 +156,8 @@
     if (!SKUS.includes(sku)) return null;
     if (native[sku]) return { text: native[sku], source: 'native' };
     const c = deviceCountry();
+    const google = googlePlayPrice(sku, c);
+    if (google) return google;
     let row = c && table[c], key = c;
     if (!row && c && EURO.includes(c)) { row = table.FR; key = 'FR'; }
     if (!row && !c) { row = table.FR; key = 'FR'; } // dernier recours : pays inconnu

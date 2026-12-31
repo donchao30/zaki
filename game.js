@@ -3873,7 +3873,24 @@ $('tabEmotes').addEventListener('click', () => setTab('emotes'));
 $('tabTrails').addEventListener('click', () => setTab('trails'));
 $('tabSpecial').addEventListener('click', () => setTab('special'));
 $('chFilt').addEventListener('click', () => panel('Filtrer', b => { [['all', 'Tous']].concat(Object.keys(RAR6).map(k => [k, RAR6[k][0]])).forEach(([k, n]) => prow(b, n, pbtn(chFilt === k ? '✓' : 'Choisir', '', () => { chFilt = k; show('panel', false); sfx('tap'); buildGrid(); }))); }));
-$('passInfo').addEventListener('click', () => panel('Le Passe de la semaine', b => { prow(b, 'Comment gagner de l\'XP', pval('Parties et quêtes du jour')); prow(b, 'Paliers par semaine', pval(PW_N)); prow(b, 'Un palier', pval(PW_STEP + ' XP')); prow(b, 'Premium', pval(premPriceLabel() + ' dans l\'appli')); prow(b, 'Nouveau Passe', pval('chaque lundi')); }));
+function fillPassInfo() {
+  const b = $('pnB'); if (!b) return;
+  $('pnT').textContent = TR('tx_passinfo_title');
+  b.textContent = '';
+  const rows = [
+    ['tx_passinfo_earn', TR('tx_passinfo_sources')],
+    ['tx_passinfo_tiers', PW_N],
+    ['tx_passinfo_tier', (window.__zakiI18n && window.__zakiI18n.getLang() === 'ar' ? '\u2066' + PW_STEP + ' XP' + '\u2069' : PW_STEP + ' XP')],
+    ['tx_passinfo_premium', TR('txp_in_app').replace('{1}', () => (window.__zakiI18n && window.__zakiI18n.getLang() === 'ar' ? '\u2066' + premPriceLabel() + '\u2069' : premPriceLabel()))],
+    ['tx_passinfo_new', TR('tx_passinfo_monday')]
+  ];
+  rows.forEach(([k, v]) => prow(b, TR(k), pval(v)));
+}
+$('passInfo').addEventListener('click', () => panel(TR('tx_passinfo_title'), () => { fillPassInfo(); $('panel').dataset.passInfo = '1'; }));
+if (window.__zakiI18n) window.__zakiI18n.onChange(() => {
+  const p = $('panel');
+  if (p && p.dataset.passInfo === '1' && !p.classList.contains('hide')) fillPassInfo();
+});
 
 /* ---------- Roue Zaki : 2 tours gratuits par jour + 3 avec une pub récompensée (cachés tant que la pub n'est pas branchée) ---------- */
 const WH_FREE = 2, WH_AD = 3, WH_SEC = 5.2;
@@ -3934,7 +3951,7 @@ async function whSpin() {
 function whShow(k, v) {
   whBusy = false; refreshLobby(); if (UI.cur !== 'wheel') { toast(k === 'char' ? CHARS[v][0] : whL().win + ' ' + whName(k, v)); return; }
   renderWheel(); const L = whL(), big = k === 'char', it = k === 'emote' ? EMOTES.find(e => e.id === v) : k === 'trail' ? TRAILS.find(t => t.id === v) : null;
-  $('whRT').textContent = big ? L.win + ' · ' + CHARS[v][3] : L.win; $('whRI').innerHTML = big ? '<img src="' + thumb(v) + '" alt="">' : it ? it.e : '<img src="' + whImg(k) + '" alt="">';
+  $('whRT').textContent = big ? L.win + ' · ' + (window.__zakiTranslate ? window.__zakiTranslate(CHARS[v][3]) : CHARS[v][3]) : L.win; $('whRI').innerHTML = big ? '<img src="' + thumb(v) + '" alt="">' : it ? it.e : '<img src="' + whImg(k) + '" alt="">';
   $('whRN').textContent = big ? CHARS[v][0] : it ? it.n : whName(k, v); show('whRes', true); sfx('win'); buzz(big ? 90 : 40); if (big || it) startConfetti();
 }
 $('bWheel').addEventListener('click', () => { sfx('tap'); openPage('wheel'); });
@@ -4057,7 +4074,7 @@ if ($('payOk')) $('payOk').addEventListener('click', () => { sfx('tap'); Billing
 $('shGoQ').addEventListener('click', () => openQuests());
 $('sh3').addEventListener('click', () => { const t = new Date().toDateString(); if (store.get('gift', '') === t) { toast('Reviens demain !'); return; } store.set('gift', t); coins += 30; store.set('coins', coins); refreshLobby(); sfx('win'); toast('+30 pièces !'); });
 /* ---- fenêtre générique ---- */
-function panel(title, build) { clearQuestTimer(); const card = document.querySelector('#panel .pcard'); if (card) card.classList.remove('qmodal'); $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }
+function panel(title, build) { if ($('panel')) delete $('panel').dataset.passInfo;  clearQuestTimer(); const card = document.querySelector('#panel .pcard'); if (card) card.classList.remove('qmodal'); $('pnT').textContent = title; const b = $('pnB'); b.textContent = ''; build(b); show('panel', true); sfx('tap'); }
 $('pnX').addEventListener('click', () => { clearQuestTimer(); const card = document.querySelector('#panel .pcard'); if (card) card.classList.remove('qmodal'); show('panel', false); sfx('tap'); });
 function prow(b, label, right) { const r = document.createElement('div'); r.className = 'prow'; const l = document.createElement('span'); l.textContent = label; r.appendChild(l); if (right) r.appendChild(right); b.appendChild(r); return r; }
 function pbtn(txt, cls, fn) { const x = document.createElement('button'); x.className = 'pbtn ' + (cls || ''); x.textContent = txt; x.addEventListener('click', fn); return x; }
@@ -4769,7 +4786,7 @@ function disposeNameTag(r) {
 function makeNameTag(r, isMe) {
   disposeNameTag(r);
   const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
-  const txt = String(r.name || '').slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
+  const rawName = String(r.name || ''); const txt = (window.__zakiTranslate && /^(Joueur( \d+( \(.+\))?)?|Hôte \(.+\))$/.test(rawName) ? window.__zakiTranslate(rawName) : rawName).slice(0, 16); x.font = 'bold 34px Nunito, system-ui, sans-serif';
   const w = Math.min(248, x.measureText(txt).width + 28);
   x.fillStyle = isMe ? 'rgba(106,47,214,.85)' : 'rgba(20,10,40,.65)';
   const x0 = (256 - w) / 2, rr = 18; x.beginPath(); x.moveTo(x0 + rr, 8); x.arcTo(x0 + w, 8, x0 + w, 56, rr); x.arcTo(x0 + w, 56, x0, 56, rr); x.arcTo(x0, 56, x0, 8, rr); x.arcTo(x0, 8, x0 + w, 8, rr); x.fill();
