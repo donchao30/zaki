@@ -3541,9 +3541,9 @@ function openQuests() {
   });
 }
 // Passe de la semaine : 25 paliers gratuits + 25 Premium (le Premium n'a qu'UN skin par semaine : le grand skin vedette, au palier 25)
-const PW_N = 25, PW_STEP = 30, PW_PREM_EUR = '4,99'; // 25 x 30 = 750 XP : environ 1 tournoi + les quêtes du jour, chaque jour
-// Prix du Passe Premium dans la devise du joueur (prices.js) ; euros seulement en dernier recours.
-function premPriceLabel() { try { const t = window.ZakiPrices && window.ZakiPrices.label('pass_premium'); if (t) return t; } catch (e) {} return '€' + PW_PREM_EUR; }
+const PW_N = 25, PW_STEP = 30; // 25 x 30 = 750 XP : environ 1 tournoi + les quêtes du jour, chaque jour
+// Prix du Passe Premium dans la devise du joueur (prices.js).
+function premPriceLabel() { try { const t = window.ZakiPrices && window.ZakiPrices.label('pass_premium'); if (t) return t; } catch (e) {} return '…'; }
 const PW_FEAT = 17; // DiamantZaki, Mythique
 const PW_FREE = [['coins', 40], ['gems', 5], ['emote', 'Rire'], ['coins', 50], ['gems', 8], ['coins', 60], ['emote', 'Lunettes'], ['gems', 10], ['coins', 70],
   ['char', 22], ['coins', 80], ['gems', 12], ['trail', 'etoiles'], ['coins', 90], ['emote', 'Cœur'], ['gems', 15], ['coins', 100], ['coins', 120],
@@ -3997,12 +3997,12 @@ function ensureRestoreBtn() {
   b.classList.toggle('hide', !(UI.cur === 'shop'));
 }
 const GEMPACKS = [
-  { sku: 'gems_250', gems: 100, eur: '1,99' },
-  { sku: 'gems_800', gems: 280, eur: '4,99' },
-  { sku: 'gems_1600', gems: 480, eur: '7,99' },
-  { sku: 'gems_3500', gems: 950, eur: '14,99' },
-  { sku: 'gems_7500', gems: 2000, eur: '29,99' },
-  { sku: 'gems_16000', gems: 4200, eur: '59,99' }
+  { sku: 'gems_250', gems: 100 },
+  { sku: 'gems_800', gems: 280 },
+  { sku: 'gems_1600', gems: 480 },
+  { sku: 'gems_3500', gems: 950 },
+  { sku: 'gems_7500', gems: 2000 },
+  { sku: 'gems_16000', gems: 4200 }
 ];
 function isIosDevice() {
   return /ZakiIOS|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
